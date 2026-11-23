@@ -1,0 +1,153 @@
+/*
+ * RedSim Design Tokens
+ * Satu sumber kebenaran untuk seluruh sistem desain.
+ * Semua komponen hanya boleh menggunakan var(--rs-*).
+ * Jangan hardcode hex/px di komponen manapun.
+ */
+
+/* ── Import IBM Plex Sans & Mono via Bunny Fonts ── */
+@import url('https://fonts.bunny.net/css?family=ibm-plex-sans:400,500,600,700|ibm-plex-mono:400,500&display=swap');
+
+:root {
+    color-scheme: dark;
+
+    /* ══ Tipografi ══ */
+    --rs-font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --rs-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Consolas, monospace;
+
+    /* ══ Permukaan: naik satu tingkat = lebih terang ══ */
+    --rs-canvas:          #0E0C0D;   /* latar aplikasi */
+    --rs-surface-1:       #151213;   /* sidebar, panel */
+    --rs-surface-2:       #1C1819;   /* kartu, hover baris */
+    --rs-surface-3:       #262021;   /* input, dropdown, elemen terangkat */
+    --rs-border-subtle:   #2A2425;
+    --rs-border:          #3A3234;
+    --rs-border-strong:   #54494C;
+
+    /* ══ Teks (kontras ≥ 4.5:1 di atas surface-1) ══ */
+    --rs-text:            #F3EEEE;
+    --rs-text-2:          #B8AEB0;
+    --rs-text-3:          #90858A;
+    --rs-text-disabled:   #5E5457;
+
+    /* ══ Merah brand: sinyal, bukan latar ══ */
+    --rs-red-300:         #F58A8C;
+    --rs-red-400:         #F0575A;   /* teks/ikon merah, tautan, hover */
+    --rs-red-500:         #D92D31;   /* tombol utama, bar aktif */
+    --rs-red-600:         #B5242A;   /* pressed */
+    --rs-red-700:         #861B20;
+    --rs-red-tint:        rgba(217, 45, 49, 0.10);
+    --rs-red-tint-strong: rgba(217, 45, 49, 0.18);
+    --rs-red-ring:        rgba(240, 87, 90, 0.55);
+
+    /* ══ Severity: sistem terpisah dari brand ══ */
+    --rs-sev-critical:    #FF4D6A;
+    --rs-sev-high:        #F28C28;
+    --rs-sev-medium:      #E9C03F;
+    --rs-sev-low:         #3DB7A4;
+    --rs-sev-info:        #6EA8E0;
+
+    /* ══ Status fungsional ══ */
+    --rs-success:         #3DBE7A;
+    --rs-warning:         #E9C03F;
+    --rs-danger:          #F0575A;
+    --rs-info:            #6EA8E0;
+
+    /* ══ Radius berjenjang ══ */
+    --rs-r-xs:   4px;    /* chip, badge, tag */
+    --rs-r-sm:   6px;    /* tombol, input, select */
+    --rs-r-md:   10px;   /* panel, kartu */
+    --rs-r-lg:   14px;   /* modal, popover, drawer */
+
+    /* ══ Gerak ══ */
+    --rs-ease:      cubic-bezier(0.2, 0.7, 0.2, 1);
+    --rs-dur-fast:  120ms;
+    --rs-dur-base:  200ms;
+    --rs-dur-slow:  320ms;
+
+    /* ══ Elevasi ══ */
+    --rs-shadow-overlay: 0 12px 40px rgba(0, 0, 0, 0.55);
+    --rs-glow-red:        0 0 0 1px var(--rs-red-500), 0 0 24px var(--rs-red-tint-strong);
+
+    /* ══ Z-index scale ══ */
+    --rs-z-sticky:   10;
+    --rs-z-sidebar:  20;
+    --rs-z-dropdown: 30;
+    --rs-z-drawer:   40;
+    --rs-z-modal:    50;
+    --rs-z-toast:    60;
+}
+
+/* ══ Reset dasar ══ */
+html { color-scheme: dark; }
+
+body {
+    background-color: var(--rs-canvas);
+    color: var(--rs-text);
+    font-family: var(--rs-font-sans);
+    font-size: 14px;
+    line-height: 22px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    margin: 0;
+    padding: 0;
+}
+
+/* ══ Seleksi teks ══ */
+::selection {
+    background: var(--rs-red-tint-strong);
+    color: var(--rs-text);
+}
+
+/* ══ Fokus keyboard ══ */
+*:focus-visible {
+    outline: 2px solid var(--rs-red-ring);
+    outline-offset: 2px;
+}
+
+/* ══ Scrollbar tipis ══ */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+    background: var(--rs-border-strong);
+    border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--rs-text-disabled); }
+
+/* ══ Mono untuk data teknis ══ */
+code, pre, kbd, samp, .rs-mono {
+    font-family: var(--rs-font-mono);
+    font-size: 13px;
+    line-height: 20px;
+}
+
+/* ══ Tabular nums ══ */
+.rs-tabular { font-variant-numeric: tabular-nums; }
+
+/* ══ Reduced motion ══ */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ══ Keyframes ══ */
+@keyframes rs-dot-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.4; transform: scale(0.7); }
+}
+@keyframes rs-scan-bar {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+}
+@keyframes rs-fade-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ══ Utility ══ */
+.rs-pulse-dot { animation: rs-dot-pulse 1s ease-in-out infinite; }
+.rs-animate-once { animation: rs-fade-in var(--rs-dur-base) var(--rs-ease) both; }

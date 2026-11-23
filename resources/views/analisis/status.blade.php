@@ -55,31 +55,31 @@
 }">
 
     {{-- ===== HEADER CARD: Status & Progress ===== --}}
-    <div class="pipeline-card mb-5 p-6">
+    <div class="rs-panel mb-5 p-6">
         <div class="flex items-center justify-between mb-4">
             <div>
                 <h2 class="text-base font-semibold text-white flex items-center gap-2">
                     <span class="relative flex h-2.5 w-2.5">
                         <template x-if="status === 'memproses'">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[--rs-text-2] opacity-75"></span>
                         </template>
                         <span class="relative inline-flex rounded-full h-2.5 w-2.5"
-                            :class="status === 'gagal' ? 'bg-red-500' : status === 'selesai' ? 'bg-emerald-400' : 'bg-cyan-400'"></span>
+                            :class="status === 'gagal' ? 'bg-red-500' : status === 'selesai' ? 'bg-emerald-400' : 'bg-[--rs-text-2]'"></span>
                     </span>
                     <span x-text="status === 'gagal' ? 'Analisis Gagal' : status === 'selesai' ? 'Analisis Selesai' : 'Analisis Berjalan'"></span>
                 </h2>
-                <p class="text-xs text-[#64748b] mt-0.5" x-text="step"></p>
+                <p class="text-xs  mt-0.5" x-text="step"></p>
             </div>
             <div class="text-right">
                 <div class="text-2xl font-mono font-bold text-white" x-text="persen + '%'"></div>
-                <div class="text-[10px] text-[#475569]">selesai</div>
+                <div class="text-[10px] ">selesai</div>
             </div>
         </div>
 
         {{-- Progress Bar --}}
-        <div class="w-full bg-[#0a0e1a] rounded-full h-2 overflow-hidden">
+        <div class="w-full rounded-full" style="background:var(--rs-surface-3) h-2 overflow-hidden">
             <div class="h-full rounded-full transition-all duration-700 ease-out relative overflow-hidden"
-                :class="status === 'gagal' ? 'bg-red-500' : 'bg-gradient-to-r from-[#00d4ff] to-[#7c3aed]'"
+                :class=""
                 :style="'width: ' + persen + '%'">
                 <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer"></div>
             </div>
@@ -104,11 +104,11 @@
 
     {{-- ===== PIPELINE STAGES ===== --}}
     <template x-if="status !== 'gagal'">
-        <div class="pipeline-card mb-5 p-6">
+        <div class="rs-panel mb-5 p-6">
             <div class="flex items-center gap-2 mb-5">
-                <svg class="w-4 h-4 text-[#00d4ff]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <svg class="w-4 h-4 " fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--rs-text-2)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                 <h3 class="text-sm font-semibold text-white">Pipeline Analisis</h3>
-                <span class="ml-auto text-[10px] text-[#475569]">{{ count($activeStages) }} tahap</span>
+                <span class="ml-auto text-[10px]" style="color:var(--rs-text-4)">{{ count($activeStages) }} tahap</span>
             </div>
 
             <div class="space-y-3">
@@ -129,11 +129,11 @@
                         </template>
                         {{-- Active spinner --}}
                         <template x-if="{{ $n }} === pipelineStage && status === 'memproses'">
-                            <svg class="w-4 h-4 text-cyan-400 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>
+                            <svg class="w-4 h-4 text-[--rs-text-2] animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>
                         </template>
                         {{-- Pending dot --}}
                         <template x-if="{{ $n }} > pipelineStage">
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#2a3a5c] inline-block"></span>
+                            <span class="w-1.5 h-1.5 rounded-full inline-block" style="background:var(--rs-border-strong)"></span>
                         </template>
                     </div>
 
@@ -148,7 +148,7 @@
                                 <span class="stage-done-badge">Selesai</span>
                             </template>
                         </div>
-                        <p class="text-[10px] text-[#475569] mt-0.5 stage-desc">{{ $stage['desc'] }}</p>
+                        <p class="text-[10px] mt-0.5 stage-desc" style="color:var(--rs-text-3)">{{ $stage['desc'] }}</p>
                     </div>
 
                     {{-- Stage number --}}
@@ -162,13 +162,13 @@
 
     {{-- ===== ANIMATION PANEL ===== --}}
     <template x-if="status === 'memproses'">
-        <div class="pipeline-card overflow-hidden flex justify-center items-center min-h-[260px] relative">
+        <div class="rs-panel overflow-hidden flex justify-center items-center min-h-[260px] relative">
 
             {{-- Stage 1: Rekon -- radar/satellite animation --}}
             <div x-show="pipelineStage <= 1" x-transition:enter="transition opacity duration-500"
                 x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
                 class="absolute inset-0 flex items-center justify-center">
-                <div class="anim-inisialisasi relative w-full max-w-[320px] h-[200px] overflow-hidden flex items-center justify-center rounded-xl bg-transparent border border-[#1e2d4a]/50">
+                <div class="anim-inisialisasi relative w-full max-w-[320px] h-[200px] overflow-hidden flex items-center justify-center rounded-xl bg-transparent border border-rs-subtle">
                     <div class="nebula"></div>
                     <div class="grid-plane"></div>
                     <div class="stars-container">
@@ -245,15 +245,15 @@
                         <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg" class="w-full h-full max-w-[300px]">
                             <defs>
                                 <linearGradient id="chipGradient" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#2d2d2d"></stop><stop offset="100%" stop-color="#0f0f0f"></stop>
+                                    <stop offset="0%" stop-color="var(--rs-surface-2)"></stop><stop offset="100%" stop-color="#0f0f0f"></stop>
                                 </linearGradient>
                                 <linearGradient id="textGradient" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#eeeeee"></stop><stop offset="100%" stop-color="#888888"></stop>
+                                    <stop offset="0%" stop-color="var(--rs-text)"></stop><stop offset="100%" stop-color="var(--rs-text-3)"></stop>
                                 </linearGradient>
                                 <linearGradient id="pinGradient" x1="1" y1="0" x2="0" y2="0">
-                                    <stop offset="0%" stop-color="#bbbbbb"></stop>
-                                    <stop offset="50%" stop-color="#888888"></stop>
-                                    <stop offset="100%" stop-color="#555555"></stop>
+                                    <stop offset="0%" stop-color="var(--rs-text-2)"></stop>
+                                    <stop offset="50%" stop-color="var(--rs-text-3)"></stop>
+                                    <stop offset="100%" stop-color="var(--rs-text-4)"></stop>
                                 </linearGradient>
                             </defs>
                             <g id="traces">
@@ -318,16 +318,16 @@
 
     {{-- ===== FAILED STATE ===== --}}
     <template x-if="status === 'gagal'">
-        <div class="pipeline-card p-8 text-center">
-            <div class="w-16 h-16 mx-auto mb-5 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center">
+        <div class="rs-panel p-8 text-center">
+            <div class="w-16 h-16 mx-auto mb-5 rounded-full flex items-center justify-center" style="background:color-mix(in srgb,var(--rs-sev-critical) 10%,transparent);border:1px solid color-mix(in srgb,var(--rs-sev-critical) 20%,transparent)">
                 <svg class="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/></svg>
             </div>
             <h3 class="text-base font-semibold text-red-400 mb-2">Analisis Gagal</h3>
-            <p class="text-sm text-[#94a3b8] mb-2">Terjadi kesalahan saat memproses.</p>
+            <p class="text-sm mb-2" style="color:var(--rs-text-2)">Terjadi kesalahan saat memproses.</p>
             <p x-show="error" class="text-xs text-red-400/70 mb-6 px-4 py-2 rounded-lg bg-red-500/5 border border-red-500/10 inline-block" x-text="error"></p>
             <div class="flex justify-center gap-3 mt-4">
-                <a href="{{ url()->previous() }}" class="px-5 py-2.5 rounded-xl bg-[#1e2d4a] text-sm text-white hover:bg-[#2a3a5c] transition-colors">← Kembali</a>
-                <a href="{{ route('dashboard') }}" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#00d4ff] to-[#7c3aed] text-sm text-white hover:shadow-lg transition-all">Dashboard</a>
+                <a href="{{ url()->previous() }}" class="btn-secondary px-5 py-2.5 rounded-xl text-sm">← Kembali</a>
+                <a href="{{ route('dashboard') }}" class="btn-primary px-5 py-2.5 rounded-xl text-sm">Dashboard</a>
             </div>
         </div>
     </template>
@@ -339,9 +339,9 @@
 /* PIPELINE CARD BASE                                       */
 /* ======================================================= */
 .pipeline-card {
-    background: #0f1629;
-    border: 1px solid #1e2d4a;
-    border-radius: 1rem;
+    background: var(--rs-surface-1);
+    border: 1px solid var(--rs-border-subtle);
+    border-radius: var(--rs-r-lg);
 }
 
 /* ======================================================= */
@@ -350,20 +350,20 @@
 .pipeline-badge-cyan {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 2px 10px; border-radius: 999px;
-    background: rgba(0,212,255,0.08); color: #00d4ff;
-    border: 1px solid rgba(0,212,255,0.15); font-weight: 500;
+    background: color-mix(in srgb,var(--rs-red-500) 8%,transparent); color: var(--rs-red-400);
+    border: 1px solid color-mix(in srgb,var(--rs-red-500) 20%,transparent); font-weight: 500;
 }
 .pipeline-badge-purple {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 2px 10px; border-radius: 999px;
-    background: rgba(124,58,237,0.1); color: #a78bfa;
-    border: 1px solid rgba(124,58,237,0.2); font-weight: 500;
+    background: var(--rs-surface-3); color: var(--rs-text-2);
+    border: 1px solid var(--rs-border); font-weight: 500;
 }
 .pipeline-badge-dim {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 2px 10px; border-radius: 999px;
-    background: #111827; color: #64748b;
-    border: 1px solid #1e2d4a; font-weight: 500;
+    background: var(--rs-surface-2); color: var(--rs-text-3);
+    border: 1px solid var(--rs-border); font-weight: 500;
 }
 
 /* ======================================================= */
@@ -377,13 +377,13 @@
     background: transparent;
 }
 .pipeline-stage-row.is-active {
-    background: rgba(0,212,255,0.04);
-    border-color: rgba(0,212,255,0.18);
-    box-shadow: 0 0 20px rgba(0,212,255,0.06);
+    background: color-mix(in srgb,var(--rs-red-500) 4%,transparent);
+    border-color: color-mix(in srgb,var(--rs-red-500) 18%,transparent);
+    box-shadow: 0 0 20px color-mix(in srgb,var(--rs-red-500) 6%,transparent);
 }
 .pipeline-stage-row.is-done {
-    background: rgba(52,211,153,0.03);
-    border-color: rgba(52,211,153,0.1);
+    background: color-mix(in srgb,var(--rs-success) 3%,transparent);
+    border-color: color-mix(in srgb,var(--rs-success) 12%,transparent);
 }
 .pipeline-stage-row.is-pending {
     opacity: 0.4;
@@ -395,25 +395,25 @@
     border-radius: 8px;
     flex-shrink: 0;
 }
-.is-done .stage-icon-wrap    { background: rgba(52,211,153,0.1); }
-.is-active .stage-icon-wrap  { background: rgba(0,212,255,0.12); }
-.is-pending .stage-icon-wrap { background: #1e2d4a; }
+.is-done .stage-icon-wrap    { background: color-mix(in srgb,var(--rs-success) 10%,transparent); }
+.is-active .stage-icon-wrap  { background: color-mix(in srgb,var(--rs-red-500) 12%,transparent); }
+.is-pending .stage-icon-wrap { background: var(--rs-surface-3); }
 
 .stage-label {
     transition: color 0.3s;
-    color: #94a3b8;
+    color: var(--rs-text-2);
 }
-.is-done .stage-label   { color: #34d399; }
-.is-active .stage-label { color: #ffffff; }
+.is-done .stage-label   { color: var(--rs-success); }
+.is-active .stage-label { color: var(--rs-text); }
 
 .stage-desc { transition: color 0.3s; }
-.is-active .stage-desc { color: #64748b; }
+.is-active .stage-desc { color: var(--rs-text-3); }
 
 .stage-running-badge {
     font-size: 9px; font-weight: 600; letter-spacing: 0.05em;
     padding: 1px 6px; border-radius: 999px;
-    background: rgba(0,212,255,0.12); color: #00d4ff;
-    border: 1px solid rgba(0,212,255,0.2);
+    background: color-mix(in srgb,var(--rs-red-500) 12%,transparent); color: var(--rs-red-400);
+    border: 1px solid color-mix(in srgb,var(--rs-red-500) 25%,transparent);
     animation: pulse-badge 1.5s ease-in-out infinite;
 }
 @keyframes pulse-badge {
@@ -424,16 +424,16 @@
 .stage-done-badge {
     font-size: 9px; font-weight: 600;
     padding: 1px 6px; border-radius: 999px;
-    background: rgba(52,211,153,0.1); color: #34d399;
-    border: 1px solid rgba(52,211,153,0.15);
+    background: color-mix(in srgb,var(--rs-success) 10%,transparent); color: var(--rs-success);
+    border: 1px solid color-mix(in srgb,var(--rs-success) 15%,transparent);
 }
 
 .stage-number {
-    font-size: 10px; font-family: 'JetBrains Mono', monospace;
-    color: #334155; flex-shrink: 0;
+    font-size: 10px; font-family: var(--rs-font-mono);
+    color: var(--rs-text-4); flex-shrink: 0;
 }
-.is-done .stage-number   { color: #065f46; }
-.is-active .stage-number { color: #0e7490; }
+.is-done .stage-number   { color: color-mix(in srgb,var(--rs-success) 70%,transparent); }
+.is-active .stage-number { color: var(--rs-red-400); }
 
 /* ======================================================= */
 /* PROGRESS BAR SHIMMER                                     */
@@ -540,7 +540,7 @@
 /* ======================================================= */
 /* STAGE 5: THREAT INTELLIGENCE (circuit chip)             */
 /* ======================================================= */
-.trace-bg { stroke: #333; stroke-width: 1.8; fill: none; }
+.trace-bg { stroke: var(--rs-border); stroke-width: 1.8; fill: none; }
 .trace-flow { stroke-width: 1.8; fill: none; stroke-dasharray: 40 400; stroke-dashoffset: 438; filter: drop-shadow(0 0 6px currentColor); animation: flow 3s cubic-bezier(0.5,0,0.9,1) infinite; }
 .yellow { stroke: #ffea00; color: #ffea00; }
 .blue { stroke: #00ccff; color: #00ccff; }
@@ -552,9 +552,9 @@
 /* ======================================================= */
 /* STAGE 6: FINALISASI AI                                  */
 /* ======================================================= */
-.final-loader-wrapper { position: relative; display: flex; align-items: center; justify-content: center; height: 120px; width: auto; font-family: "Poppins", "Inter", sans-serif; font-size: 1em; font-weight: 600; user-select: none; color: #fff; }
+.final-loader-wrapper { position: relative; display: flex; align-items: center; justify-content: center; height: 120px; width: auto; font-family: "Poppins", "Inter", sans-serif; font-size: 1em; font-weight: 600; user-select: none; color: var(--rs-text); }
 .final-loader { position: absolute; top: 0; left: 0; height: 100%; width: 100%; z-index: 1; background-color: transparent; mask: repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px); }
-.final-loader::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(circle at 50% 50%, #00d4ff 0%, transparent 50%), radial-gradient(circle at 45% 45%, #7c3aed 0%, transparent 45%), radial-gradient(circle at 55% 55%, #00d4ff 0%, transparent 45%), radial-gradient(circle at 45% 55%, #7c3aed 0%, transparent 45%), radial-gradient(circle at 55% 45%, #00d4ff 0%, transparent 45%); mask: radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%); animation: transform-animation 2s infinite alternate, opacity-animation 4s infinite; animation-timing-function: cubic-bezier(0.6,0.8,0.5,1); }
+.final-loader::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(circle at 50% 50%, var(--rs-red-400) 0%, transparent 50%), radial-gradient(circle at 45% 45%, var(--rs-red-500) 0%, transparent 45%), radial-gradient(circle at 55% 55%, var(--rs-red-400) 0%, transparent 45%), radial-gradient(circle at 45% 55%, var(--rs-red-500) 0%, transparent 45%), radial-gradient(circle at 55% 45%, var(--rs-red-400) 0%, transparent 45%); mask: radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%); animation: transform-animation 2s infinite alternate, opacity-animation 4s infinite; animation-timing-function: cubic-bezier(0.6,0.8,0.5,1); }
 @keyframes transform-animation { 0% { transform: translate(-55%); } 100% { transform: translate(55%); } }
 @keyframes opacity-animation { 0%, 100% { opacity:0; } 15% { opacity:1; } 65% { opacity:0; } }
 .final-loader-letter { display: inline-block; opacity: 0; animation: loader-letter-anim 4s infinite linear; z-index: 2; }
@@ -569,6 +569,6 @@
 .final-loader-letter:nth-child(9)  { animation-delay:0.942s; }
 .final-loader-letter:nth-child(10) { animation-delay:1.047s; }
 .final-loader-letter:nth-child(11) { animation-delay:1.15s; }
-@keyframes loader-letter-anim { 0% { opacity:0; } 5% { opacity:1; text-shadow:0 0 4px #00d4ff; transform:scale(1.1) translateY(-2px); } 20% { opacity:0.2; } 100% { opacity:0; } }
+@keyframes loader-letter-anim { 0% { opacity:0; } 5% { opacity:1; text-shadow:0 0 4px var(--rs-red-400); transform:scale(1.1) translateY(-2px); } 20% { opacity:0.2; } 100% { opacity:0; } }
 </style>
 @endsection

@@ -29,7 +29,7 @@ class RAGService
         $evaluasi = $this->retrievalService->evaluasiKualitas($chunks);
 
         $konteks = '';
-        $maxChars = 12000; // Sekitar 3000 token (estimasi 1 token = 4 chars)
+        $maxChars = 32000; // ~8000 token — lebih banyak referensi CVE/CWE/CAPEC per analisis
         $charCount = 0;
         $finalChunks = [];
 
@@ -74,15 +74,25 @@ class RAGService
             'Query' => $query
         ]);
 
+        // Hitung rata-rata similarity score dari semua chunks yang digunakan
+        $avgSimilarity = null;
+        $allScores = array_filter(array_map(fn($c) => $c['score'] ?? null, $finalChunks));
+        if (!empty($allScores)) {
+            $avgSimilarity = round(array_sum($allScores) / count($allScores), 3);
+        }
+
         return [
-            'konteks' => $konteks,
-            'chunks' => $finalChunks,
-            'general_chunks' => $chunks,
-            'nvd_chunks' => $nvdChunks,
-            'cukup' => $evaluasi['cukup'] || !empty($nvdChunks),
-            'kualitas' => !empty($nvdChunks) ? 'tinggi' : $evaluasi['kualitas'],
-            'peringatan' => $evaluasi['peringatan'],
-            'estimasi_token' => $estimatedTokens
+            'konteks'          => $konteks,
+            'chunks'           => $finalChunks,
+            'general_chunks'   => $chunks,
+            'nvd_chunks'       => $nvdChunks,
+            'cukup'            => $evaluasi['cukup'] || !empty($nvdChunks),
+            'kualitas'         => !empty($nvdChunks) ? 'tinggi' : $evaluasi['kualitas'],
+            'peringatan'       => $evaluasi['peringatan'],
+            'estimasi_token'   => $estimatedTokens,
+            // Metadata eksperimen — untuk logging ke tabel scans
+            'chunks_used'      => count($finalChunks),
+            'avg_similarity'   => $avgSimilarity,
         ];
     }
 
@@ -96,27 +106,29 @@ class RAGService
         ?array $customChunks = null
     ): array
     {
-        $modelOverride = !empty($modelOverride) ? trim($modelOverride) : null;
-        $konteks    = '';
-        $nvdKonteks = '';
-        $peringatan = "Knowledge base tidak digunakan (Analisis berdasarkan AI dasar).";
-        $allChunks  = [];
+        $modelOverride  = !empty($modelOverride) ? trim($modelOverride) : null;
+        $konteks        = '';
+        $nvdKonteks     = '';
+        $peringatan     = "Knowledge base tidak digunakan (Analisis berdasarkan AI dasar).";
+        $allChunks      = [];
+        $ragChunksUsed  = null;   // untuk logging eksperimen
+        $ragAvgSimilarity = null; // untuk logging eksperimen
 
         if ($useRag) {
             if ($customKonteks !== null) {
-                $konteks = $customKonteks;
+                $konteks    = $customKonteks;
                 $peringatan = "Knowledge base terarah dan korelasi NVD CVE digunakan.";
-                $allChunks = $customChunks ?? [];
+                $allChunks  = $customChunks ?? [];
             } else {
-                // RAG #1: General knowledge base
-                $ragData    = $this->getKonteks($query, topK: 3, includeNvd: false);
+                // RAG #1: General knowledge base — naikkan topK untuk referensi lebih kaya
+                $ragData    = $this->getKonteks($query, topK: 7, includeNvd: false);
                 $konteks    = $ragData['konteks'];
                 $peringatan = $ragData['peringatan'] ?? "Knowledge base memiliki data yang cukup untuk analisis ini.";
                 $allChunks  = $ragData['chunks'] ?? [];
 
-                // RAG #2: NVD CVE database
+                // RAG #2: NVD CVE database — ambil lebih banyak chunk CVE relevan
                 try {
-                    $nvdRagData = $this->nvdRagService->searchCVE($query, topK: 5);
+                    $nvdRagData = $this->nvdRagService->searchCVE($query, topK: 8);
                     if (!empty($nvdRagData['konteks'])) {
                         $nvdKonteks = "\n\n=== REFERENSI CVE NVD (" . $nvdRagData['total'] . " entri relevan) ===\n" . $nvdRagData['konteks'];
                         $allChunks  = array_merge($allChunks, $nvdRagData['chunks'] ?? []);
@@ -125,15 +137,38 @@ class RAGService
                     Log::warning('[Dual RAG] NVD RAG gagal di RAGService: ' . $e->getMessage());
                 }
             }
+
+            // Hitung metadata eksperimen setelah semua chunks terkumpul
+            $ragChunksUsed = count($allChunks);
+            $allScores = array_filter(array_map(fn($c) => $c['score'] ?? null, $allChunks));
+            if (!empty($allScores)) {
+                $ragAvgSimilarity = round(array_sum($allScores) / count($allScores), 3);
+            }
         }
 
         $prompt = $this->buildPrompt($konteks . $nvdKonteks, $tugas, $peringatan);
         try {
             $responseRaw = $this->geminiService->generate($prompt, $modelOverride, true, $userId);
-            $hasil = json_decode($responseRaw, true);
-            
+
+            // Bersihkan markdown code blocks jika ada (```json ... ``` atau ``` ... ```)
+            $cleaned = trim($responseRaw);
+            if (preg_match('/```(?:json)?\s*([\s\S]+?)\s*```/i', $cleaned, $m)) {
+                $cleaned = trim($m[1]);
+            }
+
+            $hasil = json_decode($cleaned, true);
+
+            // Fallback: cari objek JSON pertama dalam teks jika parse gagal
             if (!is_array($hasil)) {
-                Log::error('Gagal parse response AI: ' . substr($responseRaw, 0, 500));
+                $start = strpos($cleaned, '{');
+                $end   = strrpos($cleaned, '}');
+                if ($start !== false && $end !== false && $end > $start) {
+                    $hasil = json_decode(substr($cleaned, $start, $end - $start + 1), true);
+                }
+            }
+
+            if (!is_array($hasil)) {
+                Log::error('Gagal parse response AI setelah semua strategi. Raw (500 char): ' . substr($responseRaw, 0, 500));
                 $hasil = [
                     'skor_keamanan' => 50, 'verdict' => 'perhatian',
                     'ringkasan_eksekutif' => 'Analisis tidak dapat diproses. Response AI tidak valid.',
@@ -163,6 +198,13 @@ class RAGService
             $hasil['rag_references'] = $allChunks;
         }
 
+        // Sertakan metadata eksperimen di return value
+        // agar Job bisa menyimpannya ke kolom scans.rag_chunks_used / rag_avg_similarity
+        $hasil['_experiment_meta'] = [
+            'rag_chunks_used'    => $ragChunksUsed,
+            'rag_avg_similarity' => $ragAvgSimilarity,
+        ];
+
         return $this->infoControlService->filter($hasil);
     }
 
@@ -172,17 +214,36 @@ class RAGService
             ? "DATABASE PENGETAHUAN & REFERENSI KERENTANAN (RAG/CVE):\n{$konteks}\n"
             : "CATATAN: Knowledge base eksternal tidak aktif atau tidak ada referensi khusus.\n";
 
+        $tglAnalisis = now()->format('d F Y, H:i T');
+
         return <<<PROMPT
 SYSTEM:
-Anda adalah Senior Penetration Tester, Red Team Specialist, dan Analis Keamanan Siber RedSim.
-PENTING: Seluruh jawaban, ringkasan, nama kerentanan, dan narasi WAJIB ditulis dalam Bahasa Indonesia yang baku dan profesional.
+Anda adalah Senior Penetration Tester, Red Team Specialist, dan Analis Keamanan Siber RedSim — platform analisis keamanan web berbasis AI.
+Tanggal analisis: {$tglAnalisis}
+
+PERAN & STANDAR ANALISIS:
+- Gunakan metodologi OWASP Testing Guide (OTG) v4.2, PTES (Penetration Testing Execution Standard), dan MITRE ATT&CK for Enterprise.
+- Setiap temuan WAJIB dikaitkan dengan: (1) bukti nyata dari data scan, (2) referensi standar CVE/CWE/CAPEC, (3) dampak bisnis konkret, (4) langkah mitigasi spesifik.
+- Tingkat detail: setara laporan penetration testing profesional untuk enterprise client.
+- PENTING: Seluruh jawaban, ringkasan, nama kerentanan, dan narasi WAJIB ditulis dalam Bahasa Indonesia yang baku dan profesional.
+- Jangan berikan disclaimer generik — berikan analisis substantif dan spesifik terhadap data yang diberikan.
+- Output HARUS mencakup semua field JSON yang diminta, dengan isi yang kaya dan detail — bukan placeholder atau string kosong.
 
 {$konteksBlock}
 
-PANDUAN ANALISIS:
-- Manfaatkan referensi CVE, CWE, CAPEC, dan knowledge base di atas untuk memperkaya analisis kerentanan teknis dan skenario serangan.
-- Evaluasi data target, fingerprint layanan/OS, dan indikator keamanan yang diberikan dalam Tugas Analisis secara mendalam.
-- Jika terdeteksi komponen yang memiliki celah keamanan yang cocok dengan referensi CVE (seperti PHP2Shell, Brotli decoder RCE, SharePoint ToolShell, dsb), cantumkan CVE ID dan detail mitigasi konkret.
+PANDUAN PEMANFAATAN REFERENSI:
+- Cocokkan teknologi/software yang terdeteksi dengan CVE dalam database di atas. Jika ada kecocokan versi, cantumkan CVE ID secara eksplisit dalam temuan.
+- Gunakan CWE untuk klasifikasi kelemahan mendasar (root cause), bukan hanya gejala permukaan.
+- Gunakan CAPEC untuk menggambarkan pola serangan yang realistis.
+- Jika referensi NVD menyebut CVSS score, gunakan itu sebagai acuan kalibrasi severity temuan.
+- Hubungkan setiap skenario serangan dengan teknik ATT&CK yang relevan dan spesifik.
+
+STANDAR KUALITAS OUTPUT:
+- ringkasan_eksekutif: minimal 3-4 kalimat, menjelaskan postur keamanan keseluruhan dan risiko bisnis tertinggi.
+- ringkasan_teknis: minimal 5-7 kalimat, mencakup semua dimensi kerentanan yang ditemukan secara teknis mendalam.
+- Setiap temuan: deskripsi minimal 3-4 kalimat yang menjelaskan mekanisme kerentanan, bagaimana penyerang mengeksploitasinya, dan dampak nyata.
+- remediasi: minimal 3 langkah konkret dan actionable (bukan generik seperti "perbarui software"), sertakan konfigurasi spesifik atau potongan kode jika relevan.
+- Simulasi serangan: narasi_teknis harus step-by-step, menyebut tools spesifik (Burp Suite, Metasploit, sqlmap, dsb) dan payload/teknik nyata.
 
 QUESTION / TUGAS ANALISIS:
 {$tugas}

@@ -7,7 +7,6 @@ use App\Models\Scan;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-
 class LaporanController extends Controller
 {
     public function index()
@@ -151,6 +150,54 @@ class LaporanController extends Controller
             ->get();
 
         return view('laporan.bandingkan', compact('scan', 'scanSebelumnya', 'semuaScan'));
+    }
+
+    /**
+     * Jadwalkan ulang analisis AI untuk scan yang gagal akibat kuota habis.
+     * Hanya berlaku untuk scan URL — scan kode memerlukan upload ulang file.
+     */
+    public function retryAi(Request $request, Scan $scan)
+    {
+        abort_if($scan->user_id !== Auth::id() && Auth::user()?->role !== 'admin', 403);
+
+        // Hanya izinkan retry jika scan gagal dengan error quota
+        if ($scan->status !== 'gagal' || !str_contains($scan->error_message ?? '', '[AI_QUOTA]')) {
+            if ($request->wantsJson()) {
+                return response()->json(['error' => 'Scan ini tidak membutuhkan retry AI.'], 422);
+            }
+            return back()->with('pesan', ['tipe' => 'error', 'isi' => 'Scan ini tidak membutuhkan retry analisis AI.']);
+        }
+
+        // Scan kode: tidak bisa retry (file tidak disimpan ulang), arahkan buat scan baru
+        if ($scan->tipe_scan === 'kode') {
+            if ($request->wantsJson()) {
+                return response()->json(['error' => 'Scan kode memerlukan upload file baru. Silakan buat scan baru.'], 422);
+            }
+            return back()->with('pesan', ['tipe' => 'info', 'isi' => 'Untuk analisis kode, silakan buat scan baru dengan file yang sama.']);
+        }
+
+        // Reset status dan antri ulang job analisis URL
+        $scan->update([
+            'status'          => 'antri',
+            'progress_step'   => 'Mengantri ulang analisis AI...',
+            'progress_persen' => 0,
+            'error_message'   => null,
+        ]);
+
+        \App\Jobs\ProsesAnalisisURL::dispatch($scan, $scan->target, $scan->mode_scan);
+
+        AuditLog::create([
+            'user_id'     => Auth::id(),
+            'action'      => 'scan_ai_retry',
+            'description' => "Retry analisis AI untuk Scan #{$scan->id} | Target: {$scan->target}",
+        ]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Analisis AI dijadwalkan ulang.']);
+        }
+
+        return redirect()->route('laporan.show', $scan->id)
+            ->with('pesan', ['tipe' => 'sukses', 'isi' => 'Analisis AI dijadwalkan ulang. Halaman akan diperbarui otomatis.']);
     }
 
     public function destroy(Scan $scan)

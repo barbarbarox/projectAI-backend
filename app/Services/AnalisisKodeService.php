@@ -16,61 +16,91 @@ class AnalisisKodeService
         $framework = $this->detectFramework($kode, $bahasa);
 
         $tugas = <<<PROMPT_KODE
-Kamu adalah Senior Penetration Tester dan Red Team Specialist dengan pengalaman 10+ tahun.
-Analisis kode berikut dari sudut pandang penyerang (adversarial mindset):
+Kamu adalah Senior Penetration Tester dan Red Team Specialist dengan pengalaman 15+ tahun dalam Code Security Review dan Secure Code Audit.
+Lakukan analisis keamanan kode mendalam setara laporan audit keamanan profesional (SAST — Static Application Security Testing).
 
 FRAMEWORK TERDETEKSI: {$framework}
 BAHASA PEMROGRAMAN: {$bahasa}
 
-INSTRUKSI ANALISIS:
-1. Identifikasi SEMUA kerentanan keamanan menggunakan taint analysis
-2. Lacak alur data dari input pengguna ke sink berbahaya (SQL query, exec(), eval(), dll)
-3. Buat Proof of Concept (PoC) exploit yang BENAR-BENAR BISA DIJALANKAN, bukan contoh fiktif
-4. Rating CVSS v3.1 dengan justifikasi vektor yang tepat (AV/AC/PR/UI/S/C/I/A)
-5. Jelaskan skenario serangan realistis yang bisa dilakukan penyerang sungguhan
-6. Buat simulasi rantai serangan (kill chain) yang mendetail
+═══════════════════════════════════════════════════════════
+INSTRUKSI ANALISIS MENDALAM (WAJIB DIPATUHI):
+═══════════════════════════════════════════════════════════
+
+1. TAINT ANALYSIS KOMPREHENSIF:
+   - Lacak SEMUA alur data dari sumber tidak tepercaya (input pengguna: $_GET, $_POST, $_REQUEST, $_FILES, $_COOKIE, $_SERVER, argv, stdin, database, API external) ke sink berbahaya
+   - Sink berbahaya: SQL query (PDO/mysqli), exec/system/passthru/popen/proc_open, eval/assert, include/require dinamis, header(), file_put_contents, preg_replace dengan /e, unserialize(), LDAP query, XPath query, template engine
+   - Jika input melewati beberapa layer fungsi sebelum mencapai sink, ikuti alurnya secara lengkap
+
+2. PROOF OF CONCEPT (PoC) EXPLOIT:
+   - Untuk setiap temuan KRITIS/TINGGI: buat PoC yang BENAR-BENAR BISA DIEKSEKUSI — bukan contoh fiktif
+   - PoC harus mencakup: metode HTTP, endpoint, parameter, payload yang tepat, kondisi yang diperlukan
+   - Contoh PoC SQLi: "POST /login HTTP/1.1\nusername=admin'--&password=x" atau "sqlmap -u 'http://target/page?id=1' --dbs"
+   - Contoh PoC RCE: payload `; id` atau `$(id)` pada parameter yang rentan
+   - Simpan PoC di field kode_rentan untuk kode rentan dan kode_aman untuk kode yang sudah diperbaiki
+
+3. CVSS v3.1 SCORING WAJIB (untuk temuan kritis/tinggi/sedang):
+   - Hitung vektor CVSS: AV (Network/Adjacent/Local/Physical) / AC (Low/High) / PR (None/Low/High) / UI (None/Required) / S (Unchanged/Changed) / C (None/Low/High) / I (None/Low/High) / A (None/Low/High)
+   - Cantumkan vector string di field deskripsi, contoh: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H (Base Score: 9.8)
+
+4. KUALITAS DESKRIPSI:
+   - Minimal 5-6 kalimat per temuan kritis/tinggi: (a) mekanisme kerentanan, (b) alur taint analysis, (c) kondisi eksploitasi, (d) dampak teknis, (e) dampak bisnis, (f) kategori OWASP Top 10
+   - Nomor baris WAJIB diisi jika teridentifikasi (scan kode statis)
+   - kode_rentan: potongan kode bermasalah PERSIS dari input, dengan konteks 2-3 baris sebelum/sesudah
+   - kode_aman: kode yang telah diperbaiki dengan penjelasan perubahan sebagai komentar
+
+5. REMEDIASI SPESIFIK:
+   - Berikan kode fix yang langsung bisa diterapkan
+   - Sebutkan library/fungsi keamanan yang tepat (htmlspecialchars, PDO prepare, password_hash, dll)
+   - Minimal 3 langkah perbaikan dengan contoh kode spesifik untuk bahasa {$bahasa}
+
+6. SIMULASI SERANGAN REALISTIS:
+   - Gunakan tools nyata: Burp Suite, sqlmap, Metasploit, XSSer, Nikto, OWASP ZAP, Gobuster
+   - Deskripsikan payload spesifik yang akan digunakan penyerang
+   - Jelaskan teknik bypass WAF/filter jika relevan
 
 FORMAT OUTPUT JSON yang WAJIB dikembalikan (tanpa markdown, hanya JSON murni):
 {
-  "skor_keamanan": <0-100, semakin rendah semakin berbahaya>,
+  "skor_keamanan": <0-100, semakin rendah semakin berbahaya — kritis=0-24, tinggi=25-44, sedang=45-64, rendah=65-84, aman=85-100>,
   "verdict": "<aman|perhatian|berbahaya>",
-  "ringkasan_eksekutif": "<ringkasan risiko dalam 2-3 kalimat bahasa Indonesia>",
-  "ringkasan_teknis": "<penjelasan teknis mendalam tentang kerentanan yang ditemukan, dalam bahasa Indonesia>",
+  "ringkasan_eksekutif": "<min 4 kalimat: postur keamanan keseluruhan, kerentanan paling kritis, dampak bisnis tertinggi, prioritas perbaikan utama — bahasa Indonesia>",
+  "ringkasan_teknis": "<min 6 kalimat: semua kerentanan teknis yang ditemukan, pola taint analysis, teknologi/framework yang memperburuk risiko, vektor serangan utama — bahasa Indonesia>",
   "confidence_score": <0.0-1.0>,
   "temuan": [
     {
-      "tipe": "<sql_injection|xss|rce|ssrf|idor|auth_bypass|dll>",
+      "tipe": "<sql_injection|xss|rce|ssrf|idor|auth_bypass|path_traversal|deserialization|xxe|ssti|command_injection|dll>",
       "tingkat_keparahan": "<kritis|tinggi|sedang|rendah|informasi>",
-      "judul": "<judul singkat kerentanan dalam bahasa Indonesia>",
-      "deskripsi": "<deskripsi detail kerentanan dalam bahasa Indonesia>",
-      "lokasi": "<nama fungsi/file/baris yang rentan>",
+      "judul": "<judul singkat dan deskriptif, bahasa Indonesia>",
+      "deskripsi": "<min 5 kalimat untuk kritis/tinggi: mekanisme, taint flow, kondisi eksploitasi, dampak teknis, OWASP kategori + CVSS vector jika berlaku — bahasa Indonesia>",
+      "lokasi": "<nama fungsi/class/file dan nomor baris yang rentan, contoh: 'Fungsi loginUser() baris 45-52'>",
       "nomor_baris": <nomor baris atau null>,
-      "kode_rentan": "<potongan kode yang rentan>",
-      "kode_aman": "<potongan kode yang sudah diperbaiki>",
+      "kode_rentan": "<kode bermasalah dengan konteks, langsung dari input — atau null jika tidak relevan>",
+      "kode_aman": "<kode yang telah diperbaiki lengkap dengan komentar penjelasan — atau null jika tidak relevan>",
       "cve_id": "<CVE-xxxx-xxxx jika relevan atau null>",
       "cwe_id": "<CWE-xxx>",
       "teknik_attck": "<MITRE ATT&CK technique ID dan nama>",
-      "remediasi": "<langkah-langkah perbaikan dalam bahasa Indonesia>",
+      "remediasi": "<min 3 langkah dengan kode fix spesifik bahasa {$bahasa}, bahasa Indonesia>",
       "estimasi_usaha": "<mudah|sedang|sulit>",
       "tingkat_kepercayaan": "<rendah|sedang|tinggi>"
     }
   ],
   "simulasi_serangan": [
     {
-      "nama_skenario": "<nama skenario serangan dalam bahasa Indonesia>",
+      "nama_skenario": "<nama skenario realistis, bahasa Indonesia>",
       "profil_penyerang": "<script_kiddie|penyerang_oportunistik|penyerang_tertarget|ancaman_internal>",
-      "narasi_eksekutif": "<narasi eksekutif serangan dalam bahasa Indonesia, 2-3 kalimat, menjelaskan dampak bisnis>",
-      "narasi_teknis": "<narasi teknis lengkap dan detail: bagaimana penyerang mengeksploitasi celah step-by-step, termasuk tools yang digunakan, teknik evasion, dll — dalam bahasa Indonesia>",
+      "narasi_eksekutif": "<2-3 kalimat dampak bisnis, bahasa Indonesia>",
+      "narasi_teknis": "<step-by-step dengan tools nyata (sqlmap/Burp/Metasploit), payload spesifik, bypass teknik — min 5 kalimat, bahasa Indonesia>",
       "skor_kemungkinan": <1-10>,
       "skor_dampak": <1-10>,
       "rantai_serangan": [
-        "Langkah 1: Deskripsi dalam bahasa Indonesia",
-        "Langkah 2: Deskripsi dalam bahasa Indonesia"
+        "Langkah 1: Rekon — identifikasi endpoint dan parameter dari kode sumber",
+        "Langkah 2: Probe — fuzzing input dengan payload deteksi",
+        "Langkah 3: Eksploitasi — eksekusi payload untuk mengkonfirmasi kerentanan",
+        "Langkah 4: Eskalasi — pivot dari initial access ke privilege escalation",
+        "Langkah 5: Post-Exploitation — data exfiltration, persistence, lateral movement"
       ],
       "fase_attck": [
         "TA0001 - Initial Access: T1190 Exploit Public-Facing Application",
-        "TA0002 - Execution: T1059 Command and Scripting Interpreter",
-        "TA0005 - Defense Evasion: T1027 Obfuscated Files or Information"
+        "TA0002 - Execution: T1059 Command and Scripting Interpreter"
       ]
     }
   ]

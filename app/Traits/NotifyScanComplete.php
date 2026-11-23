@@ -15,12 +15,14 @@ trait NotifyScanComplete
     {
         try {
             $user = $scan->user;
-            if (!$user || empty($user->phone)) return;
+            $phone = $user->phone ?? \App\Models\AppSetting::getValue('wa_sender_number');
+            if (empty($phone)) return;
 
+            $userName = $user->name ?? 'Admin';
             $wa = app(WhatsappService::class);
             $wa->sendScanComplete(
-                $user->phone,
-                $user->name,
+                $phone,
+                $userName,
                 $scan->target ?? 'Unknown',
                 ucfirst($scan->tipe_scan ?? 'scan'),
                 $scan->skor_keamanan

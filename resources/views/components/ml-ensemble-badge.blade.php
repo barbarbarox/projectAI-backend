@@ -1,137 +1,78 @@
-{{-- 
-    views/components/ml-ensemble-badge.blade.php
-    Badge kompak untuk menampilkan hasil Ensemble ML (RF + XGBoost)
-    di kartu temuan / laporan scan RedSim.
-
-    Usage:
-      <x-ml-ensemble-badge :prediction="$mlResult" />
-
-    Props:
-      $prediction : array|null — hasil dari MLPredictionService::predict()
+{{--
+    ml-ensemble-badge.blade.php
+    Badge kompak untuk menampilkan hasil Ensemble ML (RF + XGBoost).
+    Usage: <x-ml-ensemble-badge :prediction="$mlResult" />
+    Props: $prediction : array|null
 --}}
-
 @props(['prediction' => null])
 
 @if($prediction)
-    @php
-        $ensembleSev  = $prediction['ensemble_severity']    ?? $prediction['ml_predicted_severity'] ?? 'UNKNOWN';
-        $ensembleConf = $prediction['ensemble_confidence']  ?? $prediction['ml_confidence'] ?? 0;
-        $rfSev        = data_get($prediction, 'rf.severity',  '?');
-        $xgbSev       = data_get($prediction, 'xgb.severity', '?');
-        $modelsAgree  = $prediction['models_agree'] ?? ($rfSev === $xgbSev);
-        $konsensus    = $prediction['konsensus']    ?? $ensembleSev;
-        $agreement    = $prediction['agreement']    ?? false;
-        $confPct      = round($ensembleConf * 100, 1);
+@php
+    $ensembleSev  = $prediction['ensemble_severity']   ?? $prediction['ml_predicted_severity'] ?? 'UNKNOWN';
+    $ensembleConf = $prediction['ensemble_confidence'] ?? $prediction['ml_confidence'] ?? 0;
+    $rfSev        = data_get($prediction, 'rf.severity',  '?');
+    $xgbSev       = data_get($prediction, 'xgb.severity', '?');
+    $agreement    = $prediction['agreement'] ?? ($rfSev === $xgbSev);
+    $konsensus    = $prediction['konsensus'] ?? $ensembleSev;
+    $confPct      = round($ensembleConf * 100, 1);
 
-        $colorMap = [
-            'CRITICAL' => ['bg' => '#ff4444', 'text' => '#fff',    'glow' => 'rgba(255,68,68,0.4)'],
-            'HIGH'     => ['bg' => '#ff8800', 'text' => '#fff',    'glow' => 'rgba(255,136,0,0.4)'],
-            'MEDIUM'   => ['bg' => '#ffc107', 'text' => '#1a1a1a', 'glow' => 'rgba(255,193,7,0.3)'],
-            'LOW'      => ['bg' => '#28a745', 'text' => '#fff',    'glow' => 'rgba(40,167,69,0.3)'],
-            'NONE'     => ['bg' => '#6c757d', 'text' => '#fff',    'glow' => 'none'],
-        ];
-        $colors = $colorMap[$ensembleSev] ?? $colorMap['NONE'];
+    // Map UPPERCASE severity → RS token colors
+    $sevMap = [
+        'CRITICAL' => ['color' => 'var(--rs-sev-critical)', 'tint' => 'rgba(255,77,106,.12)', 'label' => 'Kritis'],
+        'HIGH'     => ['color' => 'var(--rs-sev-high)',     'tint' => 'rgba(242,140,40,.12)',  'label' => 'Tinggi'],
+        'MEDIUM'   => ['color' => 'var(--rs-sev-medium)',   'tint' => 'rgba(233,192,63,.12)',  'label' => 'Sedang'],
+        'LOW'      => ['color' => 'var(--rs-sev-low)',      'tint' => 'rgba(61,183,164,.12)',  'label' => 'Rendah'],
+        'NONE'     => ['color' => 'var(--rs-text-3)',       'tint' => 'var(--rs-surface-2)',   'label' => 'Aman'],
+    ];
+    $col = $sevMap[$ensembleSev] ?? $sevMap['NONE'];
 
-        $labelId = 'ml-badge-' . uniqid();
-    @endphp
+    $modelAgrees = fn($sev) => $sev === $ensembleSev;
+@endphp
 
-    <div class="ml-ensemble-badge" id="{{ $labelId }}"
-         title="Ensemble: RF={{ $rfSev }} | XGB={{ $xgbSev }} | Konsensus={{ $konsensus }}">
+<div class="flex items-center gap-2 flex-wrap text-xs"
+     title="Ensemble: RF={{ $rfSev }} | XGB={{ $xgbSev }} | Konsensus={{ $konsensus }}">
 
-        {{-- Severity chip --}}
-        <span class="ml-severity-chip"
-              style="background:{{ $colors['bg'] }};color:{{ $colors['text'] }};
-                     box-shadow: 0 0 8px {{ $colors['glow'] }};">
-            🤖 {{ $ensembleSev }}
+    {{-- Chip severity ensemble --}}
+    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded font-semibold rs-mono"
+          style="background:{{ $col['tint'] }};color:{{ $col['color'] }};border:1px solid {{ $col['color'] }}40;">
+        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+        </svg>
+        {{ $col['label'] }}
+    </span>
+
+    {{-- Bar confidence --}}
+    <span class="inline-flex items-center gap-1.5" title="Confidence: {{ $confPct }}%">
+        <span class="rs-tabular text-xs" style="color:var(--rs-text-2);">{{ $confPct }}%</span>
+        <span class="relative h-1.5 w-16 rounded-full overflow-hidden"
+              style="background:var(--rs-border-subtle);">
+            <span class="absolute inset-y-0 left-0 rounded-full"
+                  style="width:{{ $confPct }}%;background:{{ $col['color'] }};transition:width .4s ease;"></span>
         </span>
+    </span>
 
-        {{-- Confidence bar --}}
-        <span class="ml-conf-bar" title="Confidence: {{ $confPct }}%">
-            <span class="ml-conf-fill"
-                  style="width:{{ $confPct }}%;
-                         background:{{ $colors['bg'] }};opacity:0.8;">
-            </span>
-            <span class="ml-conf-label">{{ $confPct }}%</span>
+    {{-- Model agreement pills --}}
+    <span class="inline-flex items-center gap-1">
+        {{-- RF --}}
+        <span class="rs-mono text-[10px] px-1.5 py-0.5 rounded"
+              style="background:var(--rs-surface-2);border:1px solid var(--rs-border);color:var(--rs-text-2);"
+              title="Random Forest: {{ $rfSev }}">
+            RF {{ $modelAgrees($rfSev) ? '✓' : '≠' }}
         </span>
-
-        {{-- Agreement indicators --}}
-        <span class="ml-model-pills">
-            <span class="ml-pill" title="Random Forest: {{ $rfSev }}">
-                RF {{ $rfSev === $ensembleSev ? '✅' : '⚠️' }}
-            </span>
-            <span class="ml-pill" title="XGBoost: {{ $xgbSev }}">
-                XGB {{ $xgbSev === $ensembleSev ? '✅' : '⚠️' }}
-            </span>
-            @if($agreement)
-                <span class="ml-pill ml-pill-llm" title="LLM sepakat dengan Ensemble">LLM ✅</span>
-            @else
-                <span class="ml-pill ml-pill-llm ml-pill-warn" title="LLM tidak sepakat dengan Ensemble">LLM ⚠️</span>
-            @endif
+        {{-- XGB --}}
+        <span class="rs-mono text-[10px] px-1.5 py-0.5 rounded"
+              style="background:var(--rs-surface-2);border:1px solid var(--rs-border);color:var(--rs-text-2);"
+              title="XGBoost: {{ $xgbSev }}">
+            XGB {{ $modelAgrees($xgbSev) ? '✓' : '≠' }}
         </span>
-    </div>
-
-    <style>
-    #{{ $labelId }} {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
-        font-family: 'Inter', sans-serif;
-        font-size: 11px;
-    }
-    #{{ $labelId }} .ml-severity-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 3px 10px;
-        border-radius: 20px;
-        font-weight: 700;
-        font-size: 11px;
-        letter-spacing: 0.5px;
-        white-space: nowrap;
-    }
-    #{{ $labelId }} .ml-conf-bar {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        width: 80px;
-        height: 16px;
-        background: rgba(255,255,255,0.1);
-        border-radius: 8px;
-        overflow: hidden;
-        border: 1px solid rgba(255,255,255,0.15);
-    }
-    #{{ $labelId }} .ml-conf-fill {
-        position: absolute;
-        left: 0; top: 0; bottom: 0;
-        border-radius: 8px;
-        transition: width 0.4s ease;
-    }
-    #{{ $labelId }} .ml-conf-label {
-        position: relative;
-        z-index: 1;
-        font-size: 9px;
-        font-weight: 600;
-        color: #fff;
-        width: 100%;
-        text-align: center;
-    }
-    #{{ $labelId }} .ml-model-pills {
-        display: flex;
-        gap: 4px;
-    }
-    #{{ $labelId }} .ml-pill {
-        padding: 2px 7px;
-        border-radius: 10px;
-        background: rgba(255,255,255,0.08);
-        border: 1px solid rgba(255,255,255,0.12);
-        color: rgba(255,255,255,0.75);
-        font-size: 10px;
-        font-weight: 500;
-    }
-    #{{ $labelId }} .ml-pill-warn {
-        border-color: rgba(255,193,7,0.5);
-        color: #ffc107;
-    }
-    </style>
+        {{-- LLM --}}
+        <span class="rs-mono text-[10px] px-1.5 py-0.5 rounded"
+              style="background:var(--rs-surface-2);border:1px solid {{ $agreement ? 'var(--rs-success)' : 'var(--rs-sev-high)' }};
+                     color:{{ $agreement ? 'var(--rs-success)' : 'var(--rs-sev-high)' }};"
+              title="{{ $agreement ? 'LLM sepakat dengan ensemble' : 'LLM tidak sepakat dengan ensemble' }}">
+            LLM {{ $agreement ? '✓' : '≠' }}
+        </span>
+    </span>
+</div>
 @endif

@@ -30,6 +30,14 @@ class AdminUserController extends Controller
 
     public function verify(User $user, WhatsappService $wa)
     {
+        // Blokir persetujuan jika user belum punya nomor WhatsApp
+        if (empty($user->phone)) {
+            return back()->with('error',
+                "Tidak dapat menyetujui akun {$user->name}. Pengguna belum mendaftarkan nomor WhatsApp. " .
+                "Minta pengguna untuk mendaftar ulang dengan nomor WhatsApp yang valid."
+            );
+        }
+
         $user->update(['is_verified' => true]);
         
         if ($user->phone) {
@@ -130,7 +138,35 @@ class AdminUserController extends Controller
 
     public function checkWaStatus(WhatsappService $wa)
     {
-        $status = $wa->checkSessionStatus();
-        return response()->json($status);
+        try {
+            $status = $wa->checkSessionStatus();
+            if (($status['status'] ?? '') === 'qr_ready') {
+                $status['qr_code'] = $wa->getQrCode();
+            } elseif (in_array($status['status'] ?? '', ['ready', 'connected']) && !empty($status['phone'])) {
+                // Otomatis sinkronkan nomor WhatsApp yang berhasil ditautkan ke setting
+                $currentPhone = AppSetting::getValue('wa_sender_number');
+                if (empty($currentPhone) || $currentPhone !== $status['phone']) {
+                    AppSetting::setValue('wa_sender_number', $status['phone']);
+                }
+            }
+            return response()->json($status);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal menghubungi service: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function startWaSession(WhatsappService $wa)
+    {
+        $res = $wa->startSession();
+        return response()->json($res);
+    }
+
+    public function logoutWaSession(WhatsappService $wa)
+    {
+        $res = $wa->logoutSession();
+        return response()->json($res);
     }
 }

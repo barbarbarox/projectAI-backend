@@ -18,11 +18,11 @@
                 <h3 class="text-base font-semibold text-white">Tantangan Keamanan</h3>
                 <span class="badge-security text-[9px]">CTF</span>
             </div>
-            <p class="text-sm leading-relaxed" style="color:#94a3b8;">
+            <p class="text-sm leading-relaxed" style="color:var(--rs-text-2);">
                 Temukan bug dan perbaiki kode yang rentan. Dapatkan poin dan naik peringkat!
             </p>
         </div>
-        <div class="flex items-center gap-1 text-xs font-medium mt-auto" style="color:#ef4444;">
+        <div class="flex items-center gap-1 text-xs font-medium mt-auto" style="color:var(--rs-red-500);">
             Mulai Tantangan
             <svg class="w-3 h-3 ml-0.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -35,18 +35,18 @@
        class="scan-module-card ai-module rs-card rs-card-ai rounded-xl p-6 flex flex-col gap-4 group cursor-pointer">
         <div class="w-12 h-12 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
              style="background:rgba(6,182,212,0.12);">
-            <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <svg class="w-6 h-6 text-[--rs-text-2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
         </div>
         <div>
             <div class="flex items-center gap-2 mb-2">
                 <h3 class="text-base font-semibold text-white">Ensiklopedia</h3>
                 <span class="badge-ai text-[9px]">AI</span>
             </div>
-            <p class="text-sm leading-relaxed" style="color:#94a3b8;">
+            <p class="text-sm leading-relaxed" style="color:var(--rs-text-2);">
                 Database lengkap kerentanan, teknik serangan, dan panduan keamanan siber.
             </p>
         </div>
-        <div class="flex items-center gap-1 text-xs font-medium mt-auto" style="color:#22d3ee;">
+        <div class="flex items-center gap-1 text-xs font-medium mt-auto" style="color:var(--rs-red-400);">
             Jelajahi
             <svg class="w-3 h-3 ml-0.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -68,9 +68,9 @@
             <div class="flex items-center gap-2 mb-2">
                 <h3 class="text-base font-semibold text-white">Papan Peringkat</h3>
                 <span class="px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase"
-                      style="background:rgba(234,179,8,0.10);color:#fbbf24;border:1px solid rgba(234,179,8,0.2);">Ranking</span>
+                      style="background:rgba(234,179,8,0.10);color:var(--rs-warning);border:1px solid rgba(234,179,8,0.2);">Ranking</span>
             </div>
-            <p class="text-sm leading-relaxed" style="color:#94a3b8;">
+            <p class="text-sm leading-relaxed" style="color:var(--rs-text-2);">
                 Lihat peringkat pengguna berdasarkan poin tantangan keamanan.
             </p>
         </div>

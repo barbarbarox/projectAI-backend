@@ -34,13 +34,11 @@
 
         <div class="status-layanan-dan">
             {{-- AI Aktif Pill --}}
-            <div class="status-AI"
-                 :class="aiStatus === 'available' ? 'border-[#3a1f1f] bg-[#1b1212]' : (aiStatus === 'checking' ? 'border-[#2a2a2a] bg-[#161616]' : 'border-red-900/40 bg-red-950/20')">
-                <div class="div"
-                     :class="aiStatus === 'available' ? 'bg-[#ef4444] shadow-[0_0_8px_rgba(239,68,68,0.5)]' : (aiStatus === 'checking' ? 'bg-[#ef4444] animate-pulse' : 'bg-red-400')"></div>
-                <span class="status-layanan"
-                      :class="aiStatus === 'available' ? 'text-[#ef4444]' : (aiStatus === 'checking' ? 'text-[#ef4444]' : 'text-red-400')"
-                      x-text="aiStatus === 'available' ? 'AI Aktif' : (aiStatus === 'checking' ? 'Memeriksa...' : 'AI Terbatas')">AI Aktif</span>
+            <div class="status-AI rs-status"
+                 style="border: 1px solid color-mix(in srgb, var(--rs-red-500) 25%, transparent); background: var(--rs-red-tint);">
+                <span class="rs-status-dot" :class="aiStatus === 'checking' ? 'rs-pulse-dot' : ''" style="background: var(--rs-red-500);"></span>
+                <span class="status-layanan" style="color: var(--rs-red-400);"
+                      x-text="aiStatus === 'available' ? 'AI aktif' : (aiStatus === 'checking' ? 'Memeriksa...' : 'AI terbatas')">AI aktif</span>
             </div>
 
             {{-- Daily Usage Counter --}}
@@ -111,7 +109,7 @@
                                     @click="$dispatch('open-help', { feature: 'pemindai-url' })"
                                     class="circle-help hover:opacity-80 transition-opacity"
                                     title="Panduan Target URL">
-                                <svg class="vector w-3.5 h-3.5 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="vector w-3.5 h-3.5" style="color:var(--rs-red-500)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
                             </button>
@@ -119,7 +117,7 @@
 
                         <div class="masukan-URL-kosong">
                             <div class="vector-wrapper">
-                                <svg class="img w-4 h-4 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="img w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9"/>
                                 </svg>
                             </div>
@@ -130,7 +128,7 @@
                                    required
                                    autocomplete="url"
                                    placeholder="https://contoh.com"
-                                   class="bg-transparent border-none outline-none text-[#edf4fc] font-mono text-sm w-full placeholder-[#555]">
+                                   class="bg-transparent border-none outline-none font-mono text-sm w-full">
                         </div>
                         <p class="petunjuk-URL">
                             <span class="text-wrapper-4">Masukkan URL lengkap termasuk </span>
@@ -150,7 +148,7 @@
                                 
                                 <div class="identitas-pilihan">
                                     <div class="vector-wrapper">
-                                        <svg class="vector-2 w-4 h-4 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="vector-2 w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                                         </svg>
                                     </div>
@@ -178,12 +176,12 @@
                                 
                                 <div class="identitas-pilihan">
                                     <div class="vector-wrapper">
-                                        <svg class="vector-3 w-4 h-4 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="vector-3 w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                                         </svg>
                                     </div>
                                     <span class="nama-pilihan">Scan Intens</span>
-                                    <div class="tombol-radio" :class="modeScan === 'intens' ? 'border-[#ef4444]' : 'border-[#555]'">
+                                    <div class="tombol-radio" :class="modeScan === 'intens' ? '' : 'opacity-60'">
                                         <div x-show="modeScan === 'intens'" class="pilihan-aktif"></div>
                                     </div>
                                 </div>
@@ -200,11 +198,11 @@
                         </div>
 
                         {{-- Notice when Intens is chosen --}}
-                        <div x-show="modeScan === 'intens'" x-transition class="w-full mt-2 p-3.5 rounded-lg border border-[#6e2a36]/40 bg-[#1b1212]/60 flex items-start gap-2.5">
-                            <svg class="w-4 h-4 text-[#ef4444] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div x-show="modeScan === 'intens'" x-transition class="w-full mt-2 p-3.5 rounded-lgflex items-start gap-2.5" style="border: 1px solid color-mix(in srgb, var(--rs-red-500) 25%, transparent); background: var(--rs-red-tint)">
+                            <svg class="w-4 h-4 text-rs-red shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
-                            <p class="text-xs text-[#ef4444] leading-relaxed">
+                            <p class="text-xs leading-relaxed" style="color:var(--rs-red-400)">
                                 <strong>Catatan Scan Intens:</strong> Memerlukan verifikasi kepemilikan domain. Anda akan diarahkan ke langkah verifikasi DNS atau meta-tag/file HTML sebelum pemindaian aktif berjalan.
                             </p>
                         </div>
@@ -225,15 +223,14 @@
 
                     {{-- AI Connection Status Bar --}}
                     <div class="koneksi-penyedia-AI"
-                         :class="aiStatus === 'available' ? 'bg-[#1b1212] border border-[#3a1f1f]' : (aiStatus === 'checking' ? 'bg-[#161616] border border-[#2a2a2a]' : 'bg-red-950/20 border border-red-900/30')">
-                        <div class="div"
-                             :class="aiStatus === 'available' ? 'bg-[#ef4444]' : (aiStatus === 'checking' ? 'bg-[#ef4444] animate-pulse' : 'bg-red-400')"></div>
+                         style="background: var(--rs-red-tint); border: 1px solid color-mix(in srgb, var(--rs-red-500) 20%, transparent);">
+                        <div class="div rs-status-dot" :class="aiStatus === 'checking' ? 'rs-pulse-dot' : ''" style="background: var(--rs-red-500);"></div>
                         <span class="penyedia-aktif"
-                              :class="aiStatus === 'available' ? 'text-[#ef4444]' : (aiStatus === 'checking' ? 'text-[#888]' : 'text-red-300')"
+                              style="color: var(--rs-red-400);"
                               x-text="aiMessage">AI terhubung: google (gemini-3.5-flash-lite)</span>
                         <span class="status-koneksi"
-                              :class="aiStatus === 'available' ? 'text-[#ef4444]' : (aiStatus === 'checking' ? 'text-[#ef4444]' : 'text-red-400')"
-                              x-text="aiStatus === 'available' ? 'TERHUBUNG' : (aiStatus === 'checking' ? 'MEMERIKSA' : 'OFFLINE')">TERHUBUNG</span>
+                              style="color: var(--rs-red-400);"
+                              x-text="aiStatus === 'available' ? 'Terhubung' : (aiStatus === 'checking' ? 'Memeriksa' : 'Offline')">Terhubung</span>
                     </div>
 
                     {{-- AI Mode (Scan + AI vs Scan Tanpa AI) --}}
@@ -245,7 +242,7 @@
                             <input type="radio" name="mode_ai" value="dengan_ai" class="sr-only" :checked="modeAi === 'dengan_ai'">
                             <div class="identitas-pilihan">
                                 <div class="vector-wrapper">
-                                    <svg class="vector-4 w-4 h-4 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="vector-4 w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                                     </svg>
                                 </div>
@@ -264,12 +261,12 @@
                             <input type="radio" name="mode_ai" value="tanpa_ai" class="sr-only" :checked="modeAi === 'tanpa_ai'">
                             <div class="identitas-pilihan">
                                 <div class="vector-wrapper">
-                                    <svg class="vector-5 w-4 h-4 text-[#555]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="vector-5 w-4 h-4 text-rs-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                                     </svg>
                                 </div>
                                 <span class="nama-pilihan">Scan Tanpa AI</span>
-                                <div class="tombol-radio" :class="modeAi === 'tanpa_ai' ? 'border-[#ef4444]' : 'border-[#555]'">
+                                <div class="tombol-radio" :class="modeAi === 'tanpa_ai' ? '' : 'opacity-60'">
                                     <div x-show="modeAi === 'tanpa_ai'" class="pilihan-aktif"></div>
                                 </div>
                             </div>
@@ -284,7 +281,7 @@
                             <select name="model_ai"
                                     x-model="selectedModel"
                                     @change="updateModelName()"
-                                    class="pemilih-model w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3.5 py-2.5 text-[#edf4fc] text-xs font-sans appearance-none outline-none focus:border-[#ef4444] cursor-pointer">
+                                    class="pemilih-model rs-input w-full text-xs font-sans appearance-none cursor-pointer">
                                 <template x-if="availableModels.length === 0">
                                     <option :value="selectedModel" x-text="selectedModelName || 'Google AI (Gemini) — Default'"></option>
                                 </template>
@@ -293,7 +290,7 @@
                                 </template>
                             </select>
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5">
-                                <svg class="w-4 h-4 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                 </svg>
                             </div>
@@ -311,7 +308,7 @@
                                 <input type="radio" name="mode_rag" value="dengan_rag" class="sr-only" :checked="modeRag === 'dengan_rag'">
                                 <div class="identitas-pilihan">
                                     <div class="vector-wrapper">
-                                        <svg class="vector-7 w-4 h-4 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="vector-7 w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
                                         </svg>
                                     </div>
@@ -337,12 +334,12 @@
                                 <input type="radio" name="mode_rag" value="tanpa_rag" class="sr-only" :checked="modeRag === 'tanpa_rag'">
                                 <div class="identitas-pilihan">
                                     <div class="vector-wrapper">
-                                        <svg class="vector-8 w-4 h-4 text-[#555]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="vector-8 w-4 h-4 text-rs-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                         </svg>
                                     </div>
                                     <span class="nama-pilihan">Tanpa RAG</span>
-                                    <div class="tombol-radio" :class="modeRag === 'tanpa_rag' ? 'border-[#ef4444]' : 'border-[#555]'">
+                                    <div class="tombol-radio" :class="modeRag === 'tanpa_rag' ? '' : 'opacity-60'">
                                         <div x-show="modeRag === 'tanpa_rag'" class="pilihan-aktif"></div>
                                     </div>
                                 </div>
@@ -364,7 +361,7 @@
                         <div class="div-5">
                             <h3 class="text-wrapper-2">Ringkasan konfigurasi</h3>
                             <div class="vector-wrapper">
-                                <svg class="vector-9 w-4 h-4 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="vector-9 w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
                                 </svg>
                             </div>
@@ -375,12 +372,12 @@
                             <span class="label-target">URL TARGET</span>
                             <div class="div-6 w-full overflow-hidden">
                                 <div class="img-wrapper shrink-0">
-                                    <svg class="vector-10 w-3.5 h-3.5 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="vector-10 w-3.5 h-3.5 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
                                     </svg>
                                 </div>
                                 <span x-show="!targetUrl" class="target-belum-diisi">Belum diisi</span>
-                                <span x-show="targetUrl" x-text="targetUrl" class="text-sm font-mono text-[#ef4444] truncate block w-full" :title="targetUrl"></span>
+                                <span x-show="targetUrl" x-text="targetUrl" class="text-sm font-mono truncate block w-full" style="color:var(--rs-red-400)" :title="targetUrl"></span>
                             </div>
                         </div>
 
@@ -421,7 +418,7 @@
                                 <span class="text-wrapper-8">Otorisasi pengguna</span>
                                 <div class="nilai-konfigurasi">
                                     <span class="text-xs font-medium"
-                                          :class="disclaimerAccepted ? 'text-[#ef4444]' : 'text-[#555]'"
+                                          :class="disclaimerAccepted ? 'text-rs-red' : 'text-rs-muted'"
                                           x-text="disclaimerAccepted ? 'Disetujui' : 'Belum disetujui'">Belum disetujui</span>
                                 </div>
                             </div>
@@ -430,7 +427,7 @@
                         {{-- Readiness Hint --}}
                         <div class="pengingat-persiapan">
                             <div class="img-wrapper shrink-0 mt-0.5">
-                                <svg class="vector-10 w-4 h-4 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="vector-10 w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                                 </svg>
                             </div>
@@ -446,7 +443,7 @@
                     <div class="div-4 items-start">
                         <div class="lambang-panduan shrink-0">
                             <div class="img-wrapper">
-                                <svg class="vector-11 w-4 h-4 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="vector-11 w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                                 </svg>
                             </div>
@@ -460,7 +457,7 @@
                     <div class="div-4 items-start">
                         <div class="lambang-panduan shrink-0">
                             <div class="img-wrapper">
-                                <svg class="vector-12 w-4 h-4 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="vector-12 w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                                 </svg>
                             </div>
@@ -474,7 +471,7 @@
                     <div class="div-4 items-start">
                         <div class="lambang-panduan shrink-0">
                             <div class="img-wrapper">
-                                <svg class="vector-13 w-4 h-4 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="vector-13 w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
                                 </svg>
                             </div>
@@ -497,7 +494,7 @@
             {{-- Otorisasi & Tanggung Jawab Pengguna --}}
             <div class="otorisasi-dan">
                 <div class="shield-alert shrink-0">
-                    <svg class="vector-14 w-5 h-5 text-[#ef4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="vector-14 w-5 h-5 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
                 </div>
@@ -509,7 +506,7 @@
                                name="disclaimer_check"
                                x-model="disclaimerAccepted"
                                required
-                               class="mt-1 w-4 h-4 rounded bg-[#111111] border border-[#3a3a3a] text-[#ef4444] focus:ring-0 focus:ring-offset-0 cursor-pointer">
+                               class="mt-1 w-4 h-4 rounded cursor-pointer" style="accent-color:var(--rs-red-500);">
                         <p class="pernyataan-otorisasi">
                             <span class="text-wrapper-4">Saya menyatakan bahwa saya </span>
                             <span class="text-wrapper-9">memiliki izin eksplisit</span>
@@ -527,7 +524,7 @@
             <div class="div-5 flex-col sm:flex-row gap-4 items-center">
                 <div class="div-6">
                     <div class="img-wrapper shrink-0">
-                        <svg class="vector-13 w-4 h-4 text-[#555]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="vector-13 w-4 h-4 text-rs-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                         </svg>
                     </div>
@@ -556,15 +553,7 @@
 
 <style>
 /* ═══════════════════════════════════════════════════════════════
-   PEMINDAIAN URL — RED THEME (Rombak Besar-Besaran)
-   Color Palette:
-   - Page bg    : #111216
-   - Card bg    : #161616
-   - Input bg   : #111111
-   - Border     : #2a2a2a
-   - Accent red : #ef4444 / #dc2626
-   - Active card: #1b1212 bg / #6e2a36 border
-   - Text muted : #888 / #666 / #555
+   PEMINDAIAN URL — Token-based styles (all colors via CSS vars)
    ═══════════════════════════════════════════════════════════════ */
 
 /* Page Root */
@@ -575,17 +564,17 @@
   gap: 24px;
   padding: 32px;
   position: relative;
-  background-color: #111216;
-  border-radius: 16px;
+  background-color: var(--rs-surface-1);
+  border-radius: var(--rs-r-lg);
   overflow: hidden;
-  border: 1px solid #2a2a2a;
+  border: 1px solid var(--rs-border-subtle);
   width: 100%;
 }
 
 @media (max-width: 768px) {
   .pemindaian-URL {
     padding: 20px 16px;
-    border-radius: 12px;
+    border-radius: var(--rs-r-md);
   }
 }
 
@@ -600,7 +589,7 @@
   width: 100%;
   flex: 0 0 auto;
   padding-bottom: 24px;
-  border-bottom: 1px solid #242424;
+  border-bottom: 1px solid var(--rs-border-subtle);
   flex-wrap: wrap;
 }
 
@@ -615,26 +604,18 @@
   min-width: 200px;
 }
 
+/* konteks-produk: removed — anti-pattern (ALL-CAPS breadcrumb). Hide it. */
 .pemindaian-URL .konteks-produk {
-  position: relative;
-  width: fit-content;
-  font-family: "IBM Plex Mono", monospace;
-  font-weight: 500;
-  color: #ef4444;
-  font-size: 11px;
-  letter-spacing: 0.15em;
-  line-height: normal;
-  margin: 0;
-  text-transform: uppercase;
+  display: none;
 }
 
 .pemindaian-URL .judul-halaman {
   position: relative;
   align-self: stretch;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 700;
-  color: #f6f6f8;
-  font-size: 28px;
+  color: var(--rs-text);
+  font-size: clamp(22px, 1.4rem + 0.5vw, 28px);
   letter-spacing: -0.02em;
   line-height: 1.2;
   margin: 0;
@@ -643,9 +624,9 @@
 .pemindaian-URL .deskripsi-halaman {
   position: relative;
   width: fit-content;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 400;
-  color: #666;
+  color: var(--rs-text-3);
   font-size: 14px;
   letter-spacing: 0;
   line-height: 1.5;
@@ -687,7 +668,7 @@
 .pemindaian-URL .status-layanan {
   position: relative;
   width: fit-content;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--rs-font-mono);
   font-weight: 500;
   font-size: 11px;
   letter-spacing: 0.08em;
@@ -703,9 +684,9 @@
   position: relative;
   flex: 0 0 auto;
   padding: 8px 14px;
-  background-color: #161616;
-  border-radius: 8px;
-  border: 1px solid #2a2a2a;
+  background-color: var(--rs-surface-2);
+  border-radius: var(--rs-r-sm);
+  border: 1px solid var(--rs-border);
 }
 
 .pemindaian-URL .div-2 {
@@ -719,9 +700,9 @@
 .pemindaian-URL .label-penggunaan {
   position: relative;
   width: fit-content;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 400;
-  color: #666;
+  color: var(--rs-text-3);
   font-size: 11px;
   letter-spacing: 0;
   line-height: normal;
@@ -731,7 +712,7 @@
 .pemindaian-URL .nilai-penggunaan {
   position: relative;
   width: fit-content;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--rs-font-mono);
   font-size: 12px;
   letter-spacing: 0;
   line-height: normal;
@@ -741,19 +722,19 @@
 
 .pemindaian-URL .nilai-penggunaan .text-wrapper {
   font-weight: 600;
-  color: #f6f6f8;
+  color: var(--rs-text);
 }
 
 .pemindaian-URL .nilai-penggunaan .span {
   font-weight: 400;
-  color: #555;
+  color: var(--rs-text-4);
 }
 
 .pemindaian-URL .kuota-penggunaan {
   position: relative;
   width: 80px;
   height: 4px;
-  background-color: #2a2a2a;
+  background-color: var(--rs-border);
   border-radius: 2px;
   overflow: hidden;
   flex-shrink: 0;
@@ -764,7 +745,7 @@
   top: 0;
   left: 0;
   height: 100%;
-  background: linear-gradient(90deg, #ef4444, #dc2626);
+  background-color: var(--rs-red-500);
   border-radius: 2px;
   transition: width 0.4s ease;
 }
@@ -810,10 +791,10 @@
   align-self: stretch;
   width: 100%;
   flex: 0 0 auto;
-  background-color: #161616;
-  border-radius: 10px;
+  background-color: var(--rs-surface-2);
+  border-radius: var(--rs-r-md);
   overflow: hidden;
-  border: 1px solid #2a2a2a;
+  border: 1px solid var(--rs-border);
 }
 
 /* Step Header */
@@ -835,17 +816,17 @@
   justify-content: center;
   position: relative;
   flex: 0 0 auto;
-  background-color: #1f1414;
-  border-radius: 6px;
-  border: 1px solid #2a2a2a;
+  background-color: var(--rs-red-tint);
+  border-radius: var(--rs-r-sm);
+  border: 1px solid var(--rs-border);
 }
 
 .pemindaian-URL .nomor-langkah {
   position: relative;
   width: fit-content;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--rs-font-mono);
   font-weight: 700;
-  color: #ef4444;
+  color: var(--rs-red-500);
   font-size: 13px;
   letter-spacing: 0.05em;
   line-height: normal;
@@ -864,9 +845,9 @@
 .pemindaian-URL .text-wrapper-2 {
   position: relative;
   width: fit-content;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 600;
-  color: #f6f6f8;
+  color: var(--rs-text);
   font-size: 15px;
   letter-spacing: 0;
   line-height: normal;
@@ -877,9 +858,9 @@
 .pemindaian-URL .petunjuk-bagian {
   position: relative;
   align-self: stretch;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 400;
-  color: #666;
+  color: var(--rs-text-3);
   font-size: 13px;
   letter-spacing: 0;
   line-height: 1.5;
@@ -911,16 +892,16 @@
 .pemindaian-URL .label-kolom .text-wrapper {
   position: relative;
   width: fit-content;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 500;
-  color: #aaa;
+  color: var(--rs-text-2);
   font-size: 12px;
   letter-spacing: 0.03em;
   line-height: normal;
 }
 
 .pemindaian-URL .label-kolom .text-wrapper-3 {
-  color: #ef4444;
+  color: var(--rs-red-500);
   font-size: 12px;
   font-weight: 700;
 }
@@ -947,16 +928,16 @@
   align-self: stretch;
   width: 100%;
   flex: 0 0 auto;
-  background-color: #111111;
-  border-radius: 8px;
+  background-color: var(--rs-surface-3);
+  border-radius: var(--rs-r-sm);
   overflow: hidden;
-  border: 1px solid #2a2a2a;
+  border: 1px solid var(--rs-border);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .pemindaian-URL .masukan-URL-kosong:focus-within {
-  border-color: #ef4444;
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.15);
+  border-color: var(--rs-red-400);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rs-red-500) 15%, transparent);
 }
 
 .pemindaian-URL .vector-wrapper {
@@ -972,7 +953,7 @@
 .pemindaian-URL .petunjuk-URL {
   position: relative;
   width: fit-content;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-size: 11px;
   letter-spacing: 0;
   line-height: normal;
@@ -980,12 +961,12 @@
 }
 
 .pemindaian-URL .petunjuk-URL .text-wrapper-4 {
-  color: #555;
+  color: var(--rs-text-4);
 }
 
 .pemindaian-URL .petunjuk-URL .text-wrapper-5 {
-  color: #ef4444;
-  font-family: "IBM Plex Mono", monospace;
+  color: var(--rs-red-500);
+  font-family: var(--rs-font-mono);
   font-weight: 500;
 }
 
@@ -1004,21 +985,20 @@
 .pemindaian-URL .text-wrapper-6 {
   position: relative;
   width: fit-content;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 500;
-  color: #aaa;
+  color: var(--rs-text-2);
   font-size: 12px;
   letter-spacing: 0.03em;
   line-height: normal;
-  text-transform: uppercase;
 }
 
 .pemindaian-URL .text-wrapper-7 {
   position: relative;
   width: fit-content;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 500;
-  color: #aaa;
+  color: var(--rs-text-2);
   font-size: 12px;
   letter-spacing: 0.03em;
   line-height: normal;
@@ -1045,11 +1025,10 @@
   position: relative;
   flex: 1;
   flex-grow: 1;
-  background-color: #1b1212;
-  border-radius: 8px;
+  background-color: var(--rs-red-tint);
+  border-radius: var(--rs-r-sm);
   overflow: hidden;
-  border: 1.5px solid #6e2a36;
-  box-shadow: 0 0 12px rgba(239, 68, 68, 0.12);
+  border: 2px solid var(--rs-red-500);
 }
 
 /* Inactive option card */
@@ -1062,15 +1041,15 @@
   position: relative;
   flex: 1;
   flex-grow: 1;
-  background-color: #111111;
-  border-radius: 8px;
+  background-color: var(--rs-surface-3);
+  border-radius: var(--rs-r-sm);
   overflow: hidden;
-  border: 1px solid #2a2a2a;
+  border: 1px solid var(--rs-border);
   transition: border-color 0.2s ease;
 }
 
 .pemindaian-URL .pilihan-konfigurasi-2:hover {
-  border-color: #3a2020;
+  border-color: var(--rs-border-strong);
 }
 
 /* Option Card internals */
@@ -1087,9 +1066,9 @@
 .pemindaian-URL .nama-pilihan {
   position: relative;
   flex: 1;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 600;
-  color: #f6f6f8;
+  color: var(--rs-text);
   font-size: 13px;
   letter-spacing: 0;
   line-height: normal;
@@ -1101,7 +1080,7 @@
   width: 16px;
   height: 16px;
   border-radius: 8px;
-  border: 1.5px solid #ef4444;
+  border: 1.5px solid var(--rs-red-500);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1112,7 +1091,7 @@
   position: relative;
   width: 8px;
   height: 8px;
-  background-color: #ef4444;
+  background-color: var(--rs-red-500);
   border-radius: 4px;
 }
 
@@ -1120,33 +1099,31 @@
 .pemindaian-URL .kategori-pilihan {
   position: relative;
   width: fit-content;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--rs-font-mono);
   font-weight: 500;
-  color: #ef4444;
+  color: var(--rs-red-500);
   font-size: 10px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   line-height: normal;
-  text-transform: uppercase;
 }
 
 .pemindaian-URL .kategori-pilihan-2 {
   position: relative;
   width: fit-content;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--rs-font-mono);
   font-weight: 500;
-  color: #444;
+  color: var(--rs-text-4);
   font-size: 10px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   line-height: normal;
-  text-transform: uppercase;
 }
 
 .pemindaian-URL .deskripsi-pilihan {
   position: relative;
   align-self: stretch;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 400;
-  color: #666;
+  color: var(--rs-text-3);
   font-size: 12px;
   letter-spacing: 0;
   line-height: 1.5;
@@ -1172,21 +1149,20 @@
   padding: 3px 8px;
   position: relative;
   flex: 0 0 auto;
-  background-color: #2b161c;
-  border-radius: 4px;
-  border: 1px solid #3a1f1f;
+  background-color: var(--rs-red-tint);
+  border-radius: var(--rs-r-xs);
+  border: 1px solid color-mix(in srgb, var(--rs-red-500) 25%, transparent);
 }
 
 .pemindaian-URL .nama-cakupan {
   position: relative;
   width: fit-content;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--rs-font-mono);
   font-weight: 500;
-  color: #ef4444;
+  color: var(--rs-red-400);
   font-size: 10px;
   letter-spacing: 0.08em;
   line-height: normal;
-  text-transform: uppercase;
 }
 
 .pemindaian-URL .nama-cakupan-wrapper {
@@ -1196,21 +1172,20 @@
   padding: 3px 8px;
   position: relative;
   flex: 0 0 auto;
-  background-color: #1a1a1a;
-  border-radius: 4px;
-  border: 1px solid #2a2a2a;
+  background-color: var(--rs-surface-3);
+  border-radius: var(--rs-r-xs);
+  border: 1px solid var(--rs-border);
 }
 
 .pemindaian-URL .nama-cakupan-2 {
   position: relative;
   width: fit-content;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--rs-font-mono);
   font-weight: 500;
-  color: #444;
+  color: var(--rs-text-4);
   font-size: 10px;
   letter-spacing: 0.08em;
   line-height: normal;
-  text-transform: uppercase;
 }
 
 /* AI Connection Bar */
@@ -1223,7 +1198,7 @@
   align-self: stretch;
   width: 100%;
   flex: 0 0 auto;
-  border-radius: 8px;
+  border-radius: var(--rs-r-sm);
   overflow: hidden;
   transition: all 0.3s ease;
 }
@@ -1240,7 +1215,7 @@
 .pemindaian-URL .penyedia-aktif {
   position: relative;
   flex: 1;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--rs-font-mono);
   font-weight: 400;
   font-size: 11px;
   letter-spacing: 0.03em;
@@ -1253,13 +1228,12 @@
 .pemindaian-URL .status-koneksi {
   position: relative;
   width: fit-content;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--rs-font-mono);
   font-weight: 600;
   font-size: 10px;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.12em;
   line-height: normal;
   flex-shrink: 0;
-  text-transform: uppercase;
 }
 
 /* Model Selector */
@@ -1268,7 +1242,7 @@
 }
 
 .pemindaian-URL .pemilih-model:focus {
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.15);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rs-red-500) 15%, transparent);
 }
 
 /* img-wrapper generic */
@@ -1306,18 +1280,18 @@
   align-self: stretch;
   width: 100%;
   flex: 0 0 auto;
-  background-color: #161616;
-  border-radius: 10px;
+  background-color: var(--rs-surface-2);
+  border-radius: var(--rs-r-md);
   overflow: hidden;
-  border: 1px solid #2a2a2a;
+  border: 1px solid var(--rs-border);
 }
 
 .pemindaian-URL .aksen-ringkasan {
   position: relative;
   align-self: stretch;
   width: 100%;
-  height: 3px;
-  background: linear-gradient(90deg, #ef4444, #dc2626);
+  height: 2px;
+  background-color: var(--rs-red-500);
 }
 
 .pemindaian-URL .isi-ringkasan {
@@ -1352,23 +1326,22 @@
   align-self: stretch;
   width: 100%;
   flex: 0 0 auto;
-  background-color: #111111;
-  border-radius: 6px;
+  background-color: var(--rs-surface-3);
+  border-radius: var(--rs-r-sm);
   overflow: hidden;
-  border: 1px solid #2a2a2a;
+  border: 1px solid var(--rs-border);
 }
 
 .pemindaian-URL .label-target {
   position: relative;
   width: fit-content;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--rs-font-mono);
   font-weight: 500;
-  color: #555;
+  color: var(--rs-text-4);
   font-size: 10px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   line-height: normal;
   white-space: nowrap;
-  text-transform: uppercase;
 }
 
 .pemindaian-URL .div-6 {
@@ -1382,9 +1355,9 @@
 .pemindaian-URL .target-belum-diisi {
   position: relative;
   width: fit-content;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 400;
-  color: #444;
+  color: var(--rs-text-4);
   font-size: 13px;
   letter-spacing: 0;
   line-height: normal;
@@ -1409,15 +1382,15 @@
   align-self: stretch;
   width: 100%;
   flex: 0 0 auto;
-  border-bottom: 1px solid #242424;
+  border-bottom: 1px solid var(--rs-border-subtle);
 }
 
 .pemindaian-URL .text-wrapper-8 {
   position: relative;
   width: fit-content;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 400;
-  color: #666;
+  color: var(--rs-text-3);
   font-size: 12px;
   letter-spacing: 0;
   line-height: normal;
@@ -1436,16 +1409,16 @@
   position: relative;
   width: 5px;
   height: 5px;
-  background-color: #ef4444;
+  background-color: var(--rs-red-500);
   border-radius: 2.5px;
 }
 
 .pemindaian-URL .nilai-rincian {
   position: relative;
   width: fit-content;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 500;
-  color: #ef4444;
+  color: var(--rs-red-400);
   font-size: 13px;
   letter-spacing: 0;
   line-height: normal;
@@ -1460,17 +1433,17 @@
   width: 100%;
   flex: 0 0 auto;
   padding: 10px 12px;
-  background: rgba(239, 68, 68, 0.05);
-  border: 1px solid rgba(239, 68, 68, 0.18);
-  border-radius: 6px;
+  background: color-mix(in srgb, var(--rs-red-500) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rs-red-500) 20%, transparent);
+  border-radius: var(--rs-r-sm);
 }
 
 .pemindaian-URL .petunjuk-mulai {
   flex: 1;
-  color: #666;
+  color: var(--rs-text-3);
   line-height: 1.5;
   position: relative;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 400;
   font-size: 12px;
   letter-spacing: 0;
@@ -1482,10 +1455,10 @@
   flex-direction: column;
   gap: 18px;
   padding: 24px;
-  background-color: #161616;
-  border-radius: 10px;
+  background-color: var(--rs-surface-2);
+  border-radius: var(--rs-r-md);
   overflow: hidden;
-  border: 1px solid #2a2a2a;
+  border: 1px solid var(--rs-border);
   display: flex;
   align-items: flex-start;
   position: relative;
@@ -1495,9 +1468,9 @@
 }
 
 .pemindaian-URL .judul-panduan {
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 600;
-  color: #f6f6f8;
+  color: var(--rs-text);
   font-size: 15px;
   letter-spacing: 0;
   white-space: nowrap;
@@ -1514,10 +1487,10 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  background-color: #1f1414;
-  border-radius: 6px;
+  background-color: var(--rs-red-tint);
+  border-radius: var(--rs-r-sm);
   overflow: hidden;
-  border: 1px solid #2a2a2a;
+  border: 1px solid var(--rs-border);
 }
 
 .pemindaian-URL .isi-panduan {
@@ -1533,9 +1506,9 @@
 .pemindaian-URL .keterangan-panduan {
   position: relative;
   align-self: stretch;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 400;
-  color: #666;
+  color: var(--rs-text-3);
   font-size: 12px;
   letter-spacing: 0;
   line-height: 1.5;
@@ -1563,10 +1536,10 @@
   align-self: stretch;
   width: 100%;
   flex: 0 0 auto;
-  background-color: #1b1212;
-  border-radius: 10px;
+  background-color: var(--rs-red-tint);
+  border-radius: var(--rs-r-md);
   overflow: hidden;
-  border: 1px solid #3a1f1f;
+  border: 1px solid color-mix(in srgb, var(--rs-red-500) 25%, transparent);
 }
 
 .pemindaian-URL .shield-alert {
@@ -1586,9 +1559,9 @@
 }
 
 .pemindaian-URL .judul-legal {
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 600;
-  color: #ef4444;
+  color: var(--rs-red-400);
   font-size: 14px;
   letter-spacing: 0;
   position: relative;
@@ -1600,7 +1573,7 @@
 .pemindaian-URL .pernyataan-otorisasi {
   position: relative;
   flex: 1;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 400;
   font-size: 13px;
   letter-spacing: 0;
@@ -1609,30 +1582,30 @@
 }
 
 .pemindaian-URL .text-wrapper-9 {
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 600;
-  color: #f6f6f8;
+  color: var(--rs-text);
 }
 
 .pemindaian-URL .text-wrapper-10 {
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 600;
-  color: #ef4444;
+  color: var(--rs-red-500);
 }
 
 .pemindaian-URL .text-wrapper-11 {
-  color: #ef4444;
+  color: var(--rs-red-400);
   text-decoration: underline;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: color 0.15s ease;
 }
 
 .pemindaian-URL .text-wrapper-11:hover {
-  color: #f87171;
+  color: var(--rs-red-300);
 }
 
 .pemindaian-URL .text-wrapper-4 {
-  color: #888;
+  color: var(--rs-text-3);
 }
 
 /* Submit Button */
@@ -1644,25 +1617,24 @@
   padding: 0 24px;
   position: relative;
   flex: 0 0 auto;
-  background: linear-gradient(135deg, #ef4444, #dc2626);
-  border-radius: 8px;
+  background-color: var(--rs-red-500);
+  border-radius: var(--rs-r-sm);
   overflow: hidden;
   border: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s ease;
 }
 
 .pemindaian-URL .mulai-pemindaian:hover {
-  background: linear-gradient(135deg, #f87171, #ef4444);
-  transform: translateY(-1px);
+  background-color: var(--rs-red-400);
 }
 
 .pemindaian-URL .label-tombol {
   position: relative;
   width: fit-content;
-  font-family: "Inter", sans-serif;
+  font-family: var(--rs-font-sans);
   font-weight: 600;
-  color: #fff;
+  color: var(--rs-on-red);
   font-size: 14px;
   letter-spacing: 0;
   line-height: normal;

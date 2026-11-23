@@ -7,7 +7,7 @@
 <div class="space-y-6">
     <div class="flex justify-between items-center">
         <h3 class="text-lg font-semibold">Daftar Soal Edukasi</h3>
-        <a href="{{ route('admin.tantangan.create') }}" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#00d4ff] to-[#7c3aed] text-white text-sm font-semibold hover:shadow-lg hover:shadow-[#00d4ff]/25 transition-all">
+        <a href="{{ route('admin.tantangan.create') }}" class="px-5 py-2.5 rounded-xl btn-primary text-white text-sm font-semibold hover:shadow-lg  transition-all">
             + Tambah Soal
         </a>
     </div>
@@ -20,7 +20,7 @@
 
     <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
-            <thead class="text-xs uppercase bg-[#1e2d4a]/50 text-[#94a3b8]">
+            <thead class="text-xs uppercase/50" style="background:var(--rs-surface-2);color:var(--rs-text-2)"">
                 <tr>
                     <th class="px-6 py-4 rounded-tl-xl">ID</th>
                     <th class="px-6 py-4">Judul</th>
@@ -30,17 +30,20 @@
                     <th class="px-6 py-4 text-center rounded-tr-xl">Aksi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-[#1e2d4a]">
+            <tbody class="divide-y divide-[var(--rs-border)]">
                 @foreach($tantangan as $t)
-                <tr class="bg-[#0f1629] hover:bg-[#1e2d4a]/30 transition-colors">
+                <tr class="background:var(--rs-surface-1)"background:var(--rs-surface-2);"/30 transition-colors">
                     <td class="px-6 py-4 font-medium">{{ $t->id }}</td>
                     <td class="px-6 py-4">{{ $t->judul }}</td>
-                    <td class="px-6 py-4"><span class="px-2 py-1 bg-[#00d4ff]/10 text-[#00d4ff] rounded text-xs font-bold">{{ $t->poin }}</span></td>
+                    <td class="px-6 py-4"><span class="px-2 py-1 bg-[var(--rs-red-400)]/10rounded text-xs font-bold" style="color:var(--rs-text)">{{ $t->poin }}</span></td>
                     <td class="px-6 py-4">{{ ucfirst($t->tingkat_kesulitan) }}</td>
                     <td class="px-6 py-4 font-bold text-green-400">{{ $t->jawaban_benar }}</td>
                     <td class="px-6 py-4 flex gap-2 justify-center">
                         <a href="{{ route('admin.tantangan.edit', $t) }}" class="px-3 py-1.5 bg-yellow-500/10 text-yellow-500 hover:bg-yellow-500/20 rounded text-xs font-semibold transition-colors">Edit</a>
-                        <form action="{{ route('admin.tantangan.destroy', $t) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus soal ini?');">
+                        <form action="{{ route('admin.tantangan.destroy', $t) }}" method="POST"
+                              data-confirm="Soal ini akan dihapus secara permanen dan tidak bisa dipulihkan."
+                              data-confirm-title="Hapus Soal"
+                              data-confirm-text="Ya, hapus soal">
                             @csrf @method('DELETE')
                             <button type="submit" class="px-3 py-1.5 bg-red-500/10 text-red-500 hover:bg-red-500/20 rounded text-xs font-semibold transition-colors">Hapus</button>
                         </form>

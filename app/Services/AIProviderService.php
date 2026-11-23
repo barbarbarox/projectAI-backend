@@ -91,16 +91,16 @@ class AIProviderService
                         // Buang model non-teks, eksperimental, dan yang diketahui tidak bekerja
                         $exclude = [
                             'nano', 'banana', 'vision', 'image', 'audio', 'video',
-                            'tts', 'embedding', 'aqa', 'omni', 'computer', 'learnlm',
+                            'tts', 'embedding', 'aqa', 'computer', 'learnlm',
                             'native-audio', 'preview-tts',
                         ];
                         foreach ($exclude as $kw) {
                             if (str_contains($name, $kw)) return false;
                         }
-                        
-                        // Buang versi 3.7 dan 3.8 yang diketahui tidak bekerja
-                        if (preg_match('/gemini-3\.(7|8)/', $name)) return false;
-                        
+
+                        // Izinkan semua Gemini termasuk 3.7, 3.8, dan seterusnya
+                        // (filter lama yang memblokir 3.7/3.8 dihapus — model ini sudah stabil)
+
                         return true;
                     })
                     ->map(function($m) {
@@ -409,10 +409,10 @@ class AIProviderService
     {
         $maxTokens = max((int) env('AI_MAX_TOKENS', 4096), 4096);
 
-        // Guard: model tidak boleh kosong
+        // Guard: model tidak boleh kosong — gunakan gemini-2.0-flash sebagai fallback stabil
         if (empty(trim($model))) {
-            $model = 'gemini-3.5-flash-lite';
-            Log::warning('[generateGoogle] Model kosong terdeteksi, fallback ke gemini-3.5-flash-lite');
+            $model = 'gemini-2.0-flash';
+            Log::warning('[generateGoogle] Model kosong terdeteksi, fallback ke gemini-2.0-flash');
         }
 
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
@@ -438,8 +438,10 @@ class AIProviderService
         }
 
         $generationConfig = [
-            'temperature' => 0.5,
+            'temperature'     => 0.35,   // Lebih deterministik untuk analisis keamanan teknis
             'maxOutputTokens' => $maxTokens,
+            'topP'            => 0.90,   // Nucleus sampling — pertahankan keberagaman output
+            'topK'            => 40,
         ];
 
         if ($isJson) {
@@ -460,10 +462,10 @@ class AIProviderService
                 'generationConfig' => $generationConfig,
             ]);
 
-        // Jika model spesifik overload (503) dan bukan gemini-3.5-flash-lite, coba fallback ke gemini-3.5-flash-lite yang stabil
-        if (!$response->successful() && $response->status() === 503 && !str_contains($model, 'gemini-3.5-flash-lite')) {
-            Log::warning("[Google AI] Model {$model} overloaded (503). Mencoba fallback otomatis ke gemini-3.5-flash-lite...");
-            $fallbackUrl = preg_replace('/models\/[^:]+:/', 'models/gemini-3.5-flash-lite:', $url);
+        // Jika model spesifik overload (503) dan bukan gemini-2.0-flash, coba fallback ke gemini-2.0-flash yang stabil
+        if (!$response->successful() && $response->status() === 503 && !str_contains($model, 'gemini-2.0-flash')) {
+            Log::warning("[Google AI] Model {$model} overloaded (503). Mencoba fallback otomatis ke gemini-2.0-flash...");
+            $fallbackUrl = preg_replace('/models\/[^:]+:/', 'models/gemini-2.0-flash:', $url);
             $response = Http::timeout(120)
                 ->withHeaders($headers)
                 ->post($fallbackUrl, [
@@ -533,18 +535,19 @@ class AIProviderService
 
     protected function generateOpenAI(string $apiKey, string $model, string $prompt, bool $isJson = true): string
     {
-        $maxTokens = (int) env('AI_MAX_TOKENS', 2048);
+        $maxTokens = max((int) env('AI_MAX_TOKENS', 4096), 4096);
         $payload = [
-            'model' => $model,
-            'messages' => [['role' => 'user', 'content' => $prompt]],
-            'temperature' => 0.5,
-            'max_tokens' => $maxTokens,
+            'model'       => $model,
+            'messages'    => [['role' => 'user', 'content' => $prompt]],
+            'temperature' => 0.35,
+            'top_p'       => 0.90,
+            'max_tokens'  => $maxTokens,
         ];
         if ($isJson) {
             $payload['response_format'] = ['type' => 'json_object'];
         }
 
-        $response = Http::timeout(120)
+        $response = Http::timeout(180)
             ->withHeaders(['Authorization' => "Bearer {$apiKey}"])
             ->post('https://api.openai.com/v1/chat/completions', $payload);
         if (!$response->successful()) throw new \RuntimeException('OpenAI gagal: ' . $response->status());
@@ -553,15 +556,17 @@ class AIProviderService
 
     protected function generateAnthropic(string $apiKey, string $model, string $prompt, bool $isJson = true): string
     {
-        $maxTokens = (int) env('AI_MAX_TOKENS', 2048);
-        $promptText = $isJson ? $prompt . "\n\nIMPORTANT: Return valid JSON only." : $prompt;
-        
-        $response = Http::timeout(120)
+        $maxTokens  = max((int) env('AI_MAX_TOKENS', 4096), 4096);
+        $promptText = $isJson ? $prompt . "\n\nIMPORTANT: Return valid JSON only, no markdown, no commentary." : $prompt;
+
+        $response = Http::timeout(180)
             ->withHeaders(['x-api-key' => $apiKey, 'anthropic-version' => '2023-06-01', 'content-type' => 'application/json'])
             ->post('https://api.anthropic.com/v1/messages', [
-                'model' => $model,
-                'max_tokens' => $maxTokens,
-                'messages' => [['role' => 'user', 'content' => $promptText]],
+                'model'       => $model,
+                'max_tokens'  => $maxTokens,
+                'temperature' => 0.35,
+                'top_p'       => 0.90,
+                'messages'    => [['role' => 'user', 'content' => $promptText]],
             ]);
         if (!$response->successful()) throw new \RuntimeException('Anthropic gagal: ' . $response->status());
         return $response->json('content.0.text') ?? '{}';
@@ -569,15 +574,16 @@ class AIProviderService
 
     protected function generateOpenRouter(string $apiKey, string $model, string $prompt, bool $isJson = true): string
     {
-        $maxTokens = (int) env('AI_MAX_TOKENS', 2048);
-        $payload = [
-            'model' => $model,
-            'messages' => [['role' => 'user', 'content' => $prompt]],
-            'temperature' => 0.5,
-            'max_tokens' => $maxTokens,
+        $maxTokens = max((int) env('AI_MAX_TOKENS', 4096), 4096);
+        $payload   = [
+            'model'       => $model,
+            'messages'    => [['role' => 'user', 'content' => $prompt]],
+            'temperature' => 0.35,
+            'top_p'       => 0.90,
+            'max_tokens'  => $maxTokens,
         ];
 
-        $response = Http::timeout(120)
+        $response = Http::timeout(180)
             ->withHeaders(['Authorization' => "Bearer {$apiKey}"])
             ->post('https://openrouter.ai/api/v1/chat/completions', $payload);
         if (!$response->successful()) throw new \RuntimeException('OpenRouter gagal: ' . $response->status());
@@ -586,62 +592,62 @@ class AIProviderService
 
     protected function generateGroq(string $apiKey, string $model, string $prompt, bool $isJson = true): string
     {
-        $maxTokens = (int) env('AI_MAX_TOKENS', 2048);
-        
+        // Groq context window: 8k–128k depending on model — cap prompt safely
+        $maxTokens = min((int) env('AI_MAX_TOKENS', 8000), 8000);
+
         // Safety check for tokens
         $estimatedTokens = (int) ceil(strlen($prompt) / 4);
-        
-        if ($estimatedTokens + $maxTokens > 8000) {
-            $allowedPromptTokens = 8000 - $maxTokens;
-            $allowedChars = $allowedPromptTokens * 4;
-            $prompt = mb_substr($prompt, 0, $allowedChars) . "\n\n[SYSTEM: CONTEXT TRUNCATED DUE TO TOKEN LIMIT]";
-            $estimatedTokens = $allowedPromptTokens;
-            
+
+        if ($estimatedTokens + $maxTokens > 28000) {
+            $allowedPromptTokens = 28000 - $maxTokens;
+            $allowedChars        = $allowedPromptTokens * 4;
+            $prompt              = mb_substr($prompt, 0, $allowedChars) . "\n\n[SYSTEM: CONTEXT TRUNCATED DUE TO TOKEN LIMIT]";
+            $estimatedTokens     = $allowedPromptTokens;
+
             Log::warning('Groq Token Truncation', [
-                'Original_Estimated_Tokens' => ceil(strlen($prompt) / 4),
                 'New_Estimated_Tokens' => $estimatedTokens,
-                'Max_Tokens' => $maxTokens
+                'Max_Tokens'           => $maxTokens,
             ]);
         }
-        
+
         Log::info('Groq Request Debug', [
-            'Model' => $model,
-            'Max_Tokens' => $maxTokens,
-            'Prompt_Chars' => strlen($prompt),
+            'Model'            => $model,
+            'Max_Tokens'       => $maxTokens,
+            'Prompt_Chars'     => strlen($prompt),
             'Estimated_Tokens' => $estimatedTokens,
         ]);
 
         $payload = [
-            'model' => $model,
-            'messages' => [['role' => 'user', 'content' => $prompt]],
-            'temperature' => 0.5,
-            'max_tokens' => $maxTokens,
+            'model'       => $model,
+            'messages'    => [['role' => 'user', 'content' => $prompt]],
+            'temperature' => 0.35,
+            'top_p'       => 0.90,
+            'max_tokens'  => $maxTokens,
         ];
-        
+
         if ($isJson) {
             $payload['response_format'] = ['type' => 'json_object'];
         }
 
-        $response = Http::timeout(120)
+        $response = Http::timeout(180)
             ->withHeaders(['Authorization' => "Bearer {$apiKey}"])
             ->post('https://api.groq.com/openai/v1/chat/completions', $payload);
-            
+
         if (!$response->successful() && $isJson) {
             // Jika json_object tidak didukung model ini, coba tanpa response_format
-            $response = Http::timeout(120)
+            $response = Http::timeout(180)
                 ->withHeaders(['Authorization' => "Bearer {$apiKey}"])
                 ->post('https://api.groq.com/openai/v1/chat/completions', [
-                    'model' => $model,
-                    'messages' => [['role' => 'user', 'content' => $prompt . "\n\nIMPORTANT: Return valid JSON only. Do not wrap in markdown blocks. Just raw JSON."]],
-                    'temperature' => 0.5,
-                    'max_tokens' => $maxTokens,
+                    'model'       => $model,
+                    'messages'    => [['role' => 'user', 'content' => $prompt . "\n\nIMPORTANT: Return valid JSON only. Do not wrap in markdown blocks. Just raw JSON."]],
+                    'temperature' => 0.35,
+                    'max_tokens'  => $maxTokens,
                 ]);
         }
-        
+
         if (!$response->successful()) throw new \RuntimeException('Groq gagal: ' . $response->body());
-        
+
         $text = $response->json('choices.0.message.content') ?? '{}';
-        // Clean markdown backticks if any
         if ($isJson) {
             $text = preg_replace('/```json\s*(.*?)\s*```/s', '$1', $text);
             return preg_replace('/```\s*(.*?)\s*```/s', '$1', $text);
@@ -651,15 +657,15 @@ class AIProviderService
 
     protected function generateNvidia(string $apiKey, string $model, string $prompt, bool $isJson = true): string
     {
-        $maxTokens = (int) env('AI_MAX_TOKENS', 16384);
-        
+        $maxTokens = max((int) env('AI_MAX_TOKENS', 4096), 4096);
+
         $payload = [
-            'model' => $model,
-            'messages' => [['role' => 'user', 'content' => $prompt]],
-            'temperature' => 1,
-            'top_p' => 0.95,
-            'max_tokens' => $maxTokens,
-            'stream' => false,
+            'model'       => $model,
+            'messages'    => [['role' => 'user', 'content' => $prompt]],
+            'temperature' => 0.35,
+            'top_p'       => 0.90,
+            'max_tokens'  => $maxTokens,
+            'stream'      => false,
         ];
         
         // Deepseek specific kwargs as requested

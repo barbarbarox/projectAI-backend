@@ -309,18 +309,18 @@
 <style>
 /* ── Variables ── */
 :root {
-    --lb-red:       #f04452;
-    --lb-red-dark:  #dc2626;
-    --lb-red-dim:   #6e2a36;
-    --lb-red-bg:    #2b161c;
-    --lb-red-soft:  #ffb9c0;
-    --lb-bg:        #111216;
-    --lb-bg2:       #191a20;
-    --lb-bg3:       #0b0c0f;
-    --lb-border:    #292a31;
-    --lb-text:      #f6f6f8;
-    --lb-muted:     #a0a1ac;
-    --lb-dim:       #686a77;
+    --lb-red:       var(--rs-red-500);
+    --lb-red-dark:  var(--rs-red-500);
+    --lb-red-dim:   var(--rs-red-tint);
+    --lb-red-bg:    var(--rs-red-tint);
+    --lb-red-soft:  var(--rs-red-300);
+    --lb-bg:        var(--rs-canvas);
+    --lb-bg2:       var(--rs-surface-1);
+    --lb-bg3:       var(--rs-canvas);
+    --lb-border:    var(--rs-surface-2);
+    --lb-text:      var(--rs-text);
+    --lb-muted:     var(--rs-text-2);
+    --lb-dim:       var(--rs-text-4);
     --lb-radius:    18px;
     --lb-font-mono: 'IBM Plex Mono', 'Courier New', monospace;
     --lb-font-sans: 'Inter', system-ui, sans-serif;
@@ -801,7 +801,7 @@
     border-bottom: 1px solid var(--lb-border);
 }
 .lb-baris--first {
-    background: #1d1318;
+    background: var(--rs-surface-1);
 }
 .lb-baris--normal {
     background: transparent;
@@ -1037,7 +1037,7 @@
     padding: 0.75rem 1.75rem;
     border-radius: 8px;
     background: linear-gradient(135deg, var(--lb-red) 0%, var(--lb-red-dark) 100%);
-    color: #fff;
+    color: var(--rs-text);
     font-family: var(--lb-font-sans);
     font-weight: 600;
     font-size: 15px;

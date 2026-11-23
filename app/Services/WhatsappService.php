@@ -61,7 +61,7 @@ class WhatsappService
         $chatId = $this->formatChatId($phone);
 
         try {
-            $response = Http::withHeaders([
+            $response = Http::timeout(10)->withHeaders([
                 'X-Api-Key' => $this->apiKey,
                 'Content-Type' => 'application/json',
             ])->post($this->getApiUrl("/sessions/{$this->sessionId}/messages/send-text"), [
@@ -122,7 +122,7 @@ class WhatsappService
     public function checkSessionStatus(): array
     {
         try {
-            $response = Http::withHeaders([
+            $response = Http::timeout(5)->withHeaders([
                 'X-Api-Key' => $this->apiKey,
             ])->get($this->getApiUrl("/sessions/{$this->sessionId}"));
 
@@ -137,6 +137,58 @@ class WhatsappService
             return ['status' => 'error', 'message' => $response->body()];
         } catch (\Exception $e) {
             return ['status' => 'error', 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Start / inisialisasi sesi WhatsApp (membuat QR Code).
+     */
+    public function startSession(): array
+    {
+        try {
+            $response = Http::timeout(10)->withHeaders([
+                'X-Api-Key' => $this->apiKey,
+            ])->post($this->getApiUrl("/sessions/{$this->sessionId}/start"));
+
+            return $response->json() ?? ['status' => 'error', 'message' => $response->body()];
+        } catch (\Exception $e) {
+            return ['status' => 'error', 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Logout / putuskan tautan sesi WhatsApp.
+     */
+    public function logoutSession(): array
+    {
+        try {
+            $response = Http::timeout(10)->withHeaders([
+                'X-Api-Key' => $this->apiKey,
+            ])->post($this->getApiUrl("/sessions/{$this->sessionId}/logout"));
+
+            return $response->json() ?? ['status' => 'error', 'message' => $response->body()];
+        } catch (\Exception $e) {
+            return ['status' => 'error', 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Ambil data QR Code sesi WhatsApp jika dalam status qr_ready.
+     */
+    public function getQrCode(): ?string
+    {
+        try {
+            $response = Http::timeout(5)->withHeaders([
+                'X-Api-Key' => $this->apiKey,
+            ])->get($this->getApiUrl("/sessions/{$this->sessionId}/qr"));
+
+            if ($response->successful()) {
+                $json = $response->json();
+                return $json['qrCode'] ?? null;
+            }
+            return null;
+        } catch (\Exception $e) {
+            return null;
         }
     }
 
@@ -188,6 +240,23 @@ class WhatsappService
             . "🛡️ Skor Keamanan: {$skorText}\n"
             . "📅 Waktu: {$waktu}\n\n"
             . "Silakan cek dashboard RedSim untuk melihat hasil lengkap.\n\n"
+            . "— Tim RedSim";
+
+        return $this->sendMessage($phone, $message);
+    }
+
+    /**
+     * Kirim link verifikasi akun via WhatsApp.
+     */
+    public function sendVerificationLink(string $phone, string $userName, string $verificationUrl): bool
+    {
+        $message = "🔐 *Verifikasi Akun RedSim*\n\n"
+            . "Halo *{$userName}*,\n\n"
+            . "Terima kasih telah mendaftar di platform RedSim.\n"
+            . "Klik link berikut untuk memverifikasi akun Anda:\n\n"
+            . "{$verificationUrl}\n\n"
+            . "⏰ Link ini berlaku selama *30 menit*.\n"
+            . "Jika Anda tidak merasa mendaftar di RedSim, abaikan pesan ini.\n\n"
             . "— Tim RedSim";
 
         return $this->sendMessage($phone, $message);

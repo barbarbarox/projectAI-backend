@@ -111,6 +111,7 @@ class UrlController extends Controller
         return view('analisis.pilih-metode-verifikasi', [
             'url'    => $request->url,
             'domain' => DomainVerificationService::extractDomain($request->url),
+            'from'   => $request->input('from', ''),
         ]);
     }
 
@@ -128,6 +129,7 @@ class UrlController extends Controller
         $url    = $request->url;
         $domain = DomainVerificationService::extractDomain($url);
         $metode = $request->metode;
+        $from   = $request->input('from', '');
 
         $dvService = app(DomainVerificationService::class);
 
@@ -140,10 +142,19 @@ class UrlController extends Controller
             ->first();
 
         if ($existing) {
+            // Simpan konteks from di session agar bisa dipakai di prosesVerifikasi
+            if ($from) {
+                session(['dv_from_' . $existing->id => $from]);
+            }
             return redirect()->route('analisis.url.verifikasi', $existing->id);
         }
 
         $dv = $dvService->generateVerification($user, $domain, $metode);
+
+        // Simpan konteks from di session agar bisa dipakai di prosesVerifikasi
+        if ($from) {
+            session(['dv_from_' . $dv->id => $from]);
+        }
 
         return redirect()->route('analisis.url.verifikasi', $dv->id);
     }
@@ -209,11 +220,23 @@ class UrlController extends Controller
         $result    = $dvService->verify($domainVerification, $request->input('kode_verifikasi'));
 
         if ($result['berhasil']) {
-            // Buat scan intens dan dispatch job
             $url  = $request->input('url', 'https://' . $domainVerification->domain);
             $user = Auth::user();
 
-            // SSRF Protection pada URL post-verifikasi
+            // Ambil konteks from: cek session terlebih dahulu, fallback ke request input
+            $from = session('dv_from_' . $domainVerification->id, $request->input('from', ''));
+
+            // Hapus session setelah digunakan
+            session()->forget('dv_from_' . $domainVerification->id);
+
+            // Jika datang dari alur monitoring, kembalikan ke monitoring
+            if ($from === 'monitoring') {
+                return redirect()->route('monitoring.create')
+                    ->with('success', $result['pesan'] . ' Domain terverifikasi. Silakan lanjutkan membuat monitor.')
+                    ->with('verified_url', $url);
+            }
+
+            // Alur URL Scanner biasa — SSRF Protection pada URL post-verifikasi
             $ssrf = app(SSRFProtectionService::class)->validate($url);
             if (!$ssrf['valid']) {
                 return back()->withErrors(['url' => 'URL tidak diizinkan: ' . $ssrf['reason']]);

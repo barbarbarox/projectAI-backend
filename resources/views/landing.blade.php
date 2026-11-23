@@ -202,6 +202,8 @@
         .cn-item-btn.leaderboard:hover { background: rgba(250,204,21,0.08); }
         .cn-item-btn.red-lab { color: #fca5a5; }
         .cn-item-btn.red-lab:hover { background: rgba(220,38,38,0.08); }
+        .cn-item-btn.docs { color: #93c5fd; }
+        .cn-item-btn.docs:hover { background: rgba(59,130,246,0.08); }
 
         /* Chevron inside dropdown trigger */
         .cn-chevron {
@@ -392,6 +394,7 @@
         .cn-mobile-link:hover { color:#fff; background: rgba(255,255,255,0.06); }
         .cn-mobile-link.yellow { color: #facc15; }
         .cn-mobile-link.red    { color: #fca5a5; }
+        .cn-mobile-link.blue   { color: #93c5fd; }
         .cn-mobile-link.muted  { color: rgba(180,200,225,0.45); font-size: 0.78rem; }
         .cn-mobile-sep { height:1px; background:rgba(255,255,255,0.06); margin: 8px 0; }
         .cn-mobile-section-label {
@@ -705,6 +708,8 @@
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 17 17 7"/><polyline points="7 7 17 7 17 17"/></svg>AI &amp; ML Hybrid</a></li>
                                         <li><a href="#kb" class="cn-card-link" onclick="cnCloseAll()">
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 17 17 7"/><polyline points="7 7 17 7 17 17"/></svg>Knowledge Base</a></li>
+                                        <li><a href="{{ route('panduan') }}" class="cn-card-link">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 17 17 7"/><polyline points="7 7 17 7 17 17"/></svg>Panduan &amp; Dokumentasi</a></li>
                                     </ul>
                                 </div>
                             </div>
@@ -720,6 +725,12 @@
                         <a href="/edukasi/leaderboard" class="cn-item-btn leaderboard">
                             <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
                             Leaderboard
+                        </a>
+
+                        {{-- Panduan --}}
+                        <a href="{{ route('panduan') }}" class="cn-item-btn docs">
+                            <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                            Panduan
                         </a>
 
                         {{-- Legal dropdown --}}
@@ -770,6 +781,10 @@
         <a href="#pilar" class="cn-mobile-link" onclick="cnMobileClose()">AI &amp; ML Hybrid</a>
         <a href="#kb" class="cn-mobile-link" onclick="cnMobileClose()">Knowledge Base</a>
         <div class="cn-mobile-sep"></div>
+        <a href="{{ route('panduan') }}" class="cn-mobile-link blue">
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            Panduan &amp; Dokumentasi
+        </a>
         <a href="/red-team-lab" class="cn-mobile-link red">
             <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
             Red Team Lab
@@ -1803,6 +1818,7 @@
                 <div>
                     <p class="text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-3">Fitur</p>
                     <div class="space-y-2">
+                        <a href="{{ route('panduan') }}" class="block text-xs text-[#00d4ff] hover:underline transition-colors font-medium">Panduan Platform</a>
                         <a href="{{ route('daftar') }}" class="block text-xs text-[#475569] hover:text-[#94a3b8] transition-colors">Analisis URL</a>
                         <a href="{{ route('daftar') }}" class="block text-xs text-[#475569] hover:text-[#94a3b8] transition-colors">Analisis Kode</a>
                         <a href="{{ route('daftar') }}" class="block text-xs text-[#475569] hover:text-[#94a3b8] transition-colors">Simulasi Serangan</a>

@@ -234,14 +234,23 @@ class TemuanController extends Controller
         } catch (\Exception $e) {
             Log::error('AI Remediasi gagal: ' . $e->getMessage(), ['temuan_id' => $temuan->id]);
 
+            $msg = $e->getMessage();
             $pesan = 'Gagal menghubungi layanan AI.';
-            if (str_contains($e->getMessage(), '429')) {
-                $pesan = 'Batas permintaan AI tercapai (Rate Limit). Silakan tunggu beberapa saat.';
-            } elseif (str_contains($e->getMessage(), '401') || str_contains($e->getMessage(), '403')) {
-                $pesan = 'API Key AI tidak valid. Periksa konfigurasi AI di halaman Profil.';
+            $isQuota = false;
+
+            if (str_contains($msg, '429') || str_contains($msg, 'quota') || str_contains($msg, 'RESOURCE_EXHAUSTED')) {
+                $pesan   = '[AI_QUOTA] Kuota AI Anda telah habis. Panduan perbaikan akan dapat di-generate ulang setelah kuota tersedia kembali.';
+                $isQuota = true;
+            } elseif (str_contains($msg, '401') || str_contains($msg, '403')) {
+                $pesan = 'API Key AI tidak valid atau tidak memiliki izin. Periksa konfigurasi AI di halaman Profil.';
+            } elseif (str_contains($msg, 'timeout') || str_contains($msg, 'cURL')) {
+                $pesan = 'Koneksi ke layanan AI timeout. Silakan coba lagi.';
             }
 
-            return response()->json(['error' => $pesan], 500);
+            return response()->json([
+                'error'    => $pesan,
+                'is_quota' => $isQuota,
+            ], $isQuota ? 429 : 500);
         }
     }
 
@@ -261,46 +270,79 @@ class TemuanController extends Controller
         $kodeRentan = $temuan->kode_rentan ? "\n\nKode Rentan:\n```\n{$temuan->kode_rentan}\n```" : '';
         $lokasi     = $temuan->lokasi ?? '';
         $deskripsi  = $temuan->deskripsi ?? '';
+        $remediasi  = $temuan->remediasi ? "\nRemediasi Scanner: {$temuan->remediasi}" : '';
+
+        // Evidence dari DB
+        $evidenceLines = '';
+        if ($temuan->evidence && $temuan->evidence->count() > 0) {
+            $evidenceLines = "\n\nBukti/Evidence Ditemukan:";
+            foreach ($temuan->evidence->take(5) as $ev) {
+                $tipeEv  = $ev->tipe ?? 'bukti';
+                $nilaiEv = $ev->nilai ?? $ev->value ?? '';
+                if ($nilaiEv) {
+                    $evidenceLines .= "\n  [{$tipeEv}] " . mb_substr($nilaiEv, 0, 300);
+                }
+            }
+        }
+
+        // Tech stack dari scan data
+        $techStack = '';
+        if ($scan && $scan->data_mentah) {
+            $dm   = is_array($scan->data_mentah) ? $scan->data_mentah : json_decode($scan->data_mentah, true);
+            $tech = $dm['teknologi'] ?? [];
+            if (!empty($tech)) {
+                $techStack = "\nTech Stack Target: " . implode(', ', array_slice((array)$tech, 0, 8));
+            }
+        }
 
         $refs = implode(' | ', array_filter([$cve, $cwe, $capec]));
+        $cvssNote = match(strtolower($temuan->tingkat_keparahan ?? '')) {
+            'kritis', 'critical' => "\nCVSS: Kritis (9.0–10.0) — perbaikan WAJIB segera",
+            'tinggi', 'high'     => "\nCVSS: Tinggi (7.0–8.9) — perbaikan prioritas utama",
+            'sedang', 'medium'   => "\nCVSS: Sedang (4.0–6.9) — perbaikan dalam 30 hari",
+            'rendah', 'low'      => "\nCVSS: Rendah (0.1–3.9) — perbaikan terjadwal",
+            default              => '',
+        };
 
         return <<<PROMPT
-Kamu adalah Security Engineer senior yang membuat panduan perbaikan kelemahan keamanan dalam Bahasa Indonesia.
+Kamu adalah Security Engineer senior spesialis penetration testing dan remediation yang membuat panduan perbaikan kelemahan keamanan dalam Bahasa Indonesia.
 
 KONTEKS TEMUAN:
 - Judul: {$temuan->judul}
-- Tingkat Keparahan: {$keparahan}
+- Tingkat Keparahan: {$keparahan}{$cvssNote}
 - Tipe Scan: {$tipe}
 - Target/Sumber: {$target}
-- Lokasi: {$lokasi}
-- Referensi: {$refs}
-- Teknik ATT&CK: {$attck}
-- Deskripsi: {$deskripsi}{$kodeRentan}
+- Lokasi Spesifik: {$lokasi}
+- Referensi Standar: {$refs}
+- Teknik ATT&CK: {$attck}{$techStack}
+- Deskripsi Teknis: {$deskripsi}{$remediasi}{$kodeRentan}{$evidenceLines}
 
-INSTRUKSI:
-1. Buat panduan perbaikan yang SPESIFIK, bukan generik — sesuaikan dengan konteks temuan di atas.
-2. Jika ada kode rentan, sertakan contoh kode yang sudah diperbaiki.
-3. Estimasi waktu yang realistis.
-4. Seluruh respons dalam BAHASA INDONESIA.
-5. Langkah perbaikan 2-5 langkah, dari yang paling penting.
+STANDAR KUALITAS OUTPUT:
+- Panduan SPESIFIK terhadap konteks temuan di atas — bukan panduan generik
+- Jika ada kode rentan, WAJIB sertakan contoh kode yang sudah diperbaiki (before/after)
+- Langkah perbaikan 3–6 langkah, dari yang paling penting hingga verifikasi akhir
+- Setiap langkah memiliki detail yang cukup untuk dilakukan developer tanpa perlu googling
+- Referensi standar internasional (OWASP, NIST SP 800-53, CIS Controls, PCI DSS)
+- Seluruh respons dalam BAHASA INDONESIA
 
-FORMAT JSON (HANYA JSON, tanpa markdown):
+FORMAT JSON (HANYA JSON MURNI, tanpa markdown, tanpa komentar):
 {
-  "ringkasan": "Penjelasan singkat kelemahan dalam bahasa awam (1-2 kalimat)",
-  "dampak_jika_tidak_diperbaiki": "Risiko konkret jika dibiarkan (1-2 kalimat)",
+  "ringkasan": "<penjelasan singkat kelemahan dalam bahasa yang mudah dipahami, 2-3 kalimat>",
+  "dampak_jika_tidak_diperbaiki": "<risiko bisnis dan teknis konkret jika dibiarkan, 2-3 kalimat>",
   "langkah_perbaikan": [
     {
       "urutan": 1,
-      "judul": "Judul langkah singkat",
-      "detail": "Penjelasan lengkap cara memperbaiki",
-      "kode_contoh": "// Kode contoh fix (opsional, kosongkan jika tidak relevan)",
-      "bahasa": "php"
+      "judul": "<judul langkah singkat dan jelas>",
+      "detail": "<penjelasan lengkap cara memperbaiki — cukup detail untuk langsung dilakukan>",
+      "kode_contoh": "<kode contoh fix yang siap dipakai, kosongkan jika tidak relevan>",
+      "bahasa": "<php|javascript|python|bash|nginx|apache|sql|atau kosong>"
     }
   ],
-  "referensi": ["OWASP A03:2021", "CWE-79"],
-  "estimasi_waktu": "1-2 jam",
-  "tingkat_kesulitan": "mudah|sedang|sulit",
-  "tools_disarankan": ["Nama tool jika relevan"]
+  "referensi": ["<standar internasional relevan, misal: OWASP A03:2021 - Injection, CWE-79, NIST SP 800-53 SI-10>"],
+  "estimasi_waktu": "<estimasi realistis dengan konteks, misal: '30-60 menit untuk developer berpengalaman dengan akses server'>",
+  "tingkat_kesulitan": "<mudah|sedang|sulit>",
+  "tools_disarankan": ["<nama tool spesifik yang membantu perbaikan, atau array kosong []>"],
+  "verifikasi_perbaikan": "<cara memverifikasi bahwa perbaikan berhasil — perintah, test case, atau tools yang bisa dipakai>"
 }
 PROMPT;
     }

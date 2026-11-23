@@ -1,18 +1,14 @@
 @props(['temuan'])
 
 @php
-    // Helper: label severity → warna Tailwind
-    $sevColor = fn($sev) => match(strtolower($sev ?? '')) {
-        'kritis', 'critical' => ['bg' => 'bg-red-500/15',    'border' => 'border-red-500/40',    'text' => 'text-red-400',    'dot' => 'bg-red-500'],
-        'tinggi', 'high'     => ['bg' => 'bg-orange-500/15', 'border' => 'border-orange-500/40', 'text' => 'text-orange-400', 'dot' => 'bg-orange-500'],
-        'sedang', 'medium'   => ['bg' => 'bg-yellow-500/15', 'border' => 'border-yellow-500/40', 'text' => 'text-yellow-400', 'dot' => 'bg-yellow-500'],
-        'rendah', 'low'      => ['bg' => 'bg-sky-500/15',    'border' => 'border-sky-500/40',    'text' => 'text-sky-400',    'dot' => 'bg-sky-500'],
-        default              => ['bg' => 'bg-slate-500/15',  'border' => 'border-slate-500/40',  'text' => 'text-slate-400',  'dot' => 'bg-slate-500'],
+    // Severity border color helper using CSS custom properties
+    $sevBorder = fn($s) => match(strtolower($s ?? '')) {
+        'kritis','critical' => 'var(--rs-sev-critical)',
+        'tinggi','high'     => 'var(--rs-sev-high)',
+        'sedang','medium'   => 'var(--rs-sev-medium)',
+        'rendah','low'      => 'var(--rs-sev-low)',
+        default             => 'var(--rs-sev-info)',
     };
-
-    $llmColor  = $sevColor($temuan->tingkat_keparahan);
-    $mlColor   = $temuan->ml_predicted_severity ? $sevColor($temuan->ml_predicted_severity) : null;
-    $konColor  = $temuan->konsensus_severity    ? $sevColor($temuan->konsensus_severity)    : null;
 
     $agreement = $temuan->ml_predicted_severity
         ? strtolower($temuan->ml_predicted_severity) === match(strtolower($temuan->tingkat_keparahan ?? '')) {
@@ -22,105 +18,128 @@
           }
         : false;
 
-    $llmLabel = strtoupper(match(strtolower($temuan->tingkat_keparahan ?? '')) {
-        'kritis' => 'CRITICAL', 'tinggi' => 'HIGH',
-        'sedang' => 'MEDIUM',  'rendah' => 'LOW', 'info' => 'INFO',
+    $llmLabel = match(strtolower($temuan->tingkat_keparahan ?? '')) {
+        'kritis' => 'Critical', 'tinggi' => 'High',
+        'sedang' => 'Medium',  'rendah' => 'Low', 'info' => 'Info',
         default  => $temuan->tingkat_keparahan ?? '-'
-    });
+    };
 @endphp
 
-<div class="rounded-xl bg-[#0a0e1a] border border-[#1e2d4a] overflow-hidden" x-data="{ buka: false }">
-    <button @click="buka = !buka" class="w-full px-5 py-4 flex items-center justify-between hover:bg-[#1e2d4a]/30 transition-colors text-left">
-        <div class="flex items-center gap-3 flex-1 min-w-0">
-            <x-severity-badge :tingkat="$temuan->tingkat_keparahan" />
-            <div class="min-w-0">
-                <p class="text-sm font-medium truncate">{{ $temuan->judul }}</p>
-                <p class="text-xs text-[#64748b] mt-0.5">
+<div style="border-radius:var(--rs-r-lg);background:var(--rs-surface-1);border:1px solid var(--rs-border);overflow:hidden;" x-data="{ buka: false }">
+    <button @click="buka = !buka" class="w-full text-left" style="padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;transition:background 0.15s;" onmouseover="this.style.background='color-mix(in srgb, var(--rs-surface-2) 60%, transparent)'" onmouseout="this.style.background='transparent'">
+        <div style="display:flex;align-items:center;gap:0.75rem;flex:1;min-width:0;">
+            <x-rs-severity-chip :severity="$temuan->tingkat_keparahan" />
+            <div style="min-width:0;">
+                <p style="font-size:0.875rem;font-weight:500;color:var(--rs-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $temuan->judul }}</p>
+                <p style="font-size:0.75rem;color:var(--rs-text-3);margin-top:0.125rem;">
                     @if($temuan->cwe_id) · {{ $temuan->cwe_id }} @endif
                     @if($temuan->cve_id)
-                        · <a href="{{ route('analisis.cve-intel') }}?cve={{ urlencode($temuan->cve_id) }}" 
-                             target="_blank" 
-                             @click.stop 
-                             class="text-[#00d4ff] hover:text-[#38bdf8] hover:underline font-mono inline-flex items-center gap-0.5 font-medium transition-colors"
+                        · <a href="{{ route('analisis.cve-intel') }}?cve={{ urlencode($temuan->cve_id) }}"
+                             target="_blank"
+                             @click.stop
+                             style="color:var(--rs-red-400);font-family:var(--rs-font-mono);font-weight:500;display:inline-flex;align-items:center;gap:0.125rem;transition:color 0.15s;text-decoration:none;"
+                             onmouseover="this.style.textDecoration='underline'"
+                             onmouseout="this.style.textDecoration='none'"
                              title="Buka di CVE Intelligence Dashboard">
                              {{ $temuan->cve_id }}
-                             <svg class="w-2.5 h-2.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                          </a>
+                             <svg style="width:0.625rem;height:0.625rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                           </a>
                     @endif
                 </p>
             </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0 ml-3">
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-shrink:0;margin-left:0.75rem;">
             {{-- ML Badge kecil di header (hanya jika ML ada) --}}
             @if($temuan->ml_predicted_severity)
-                <span class="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold
-                    {{ $mlColor['bg'] }} {{ $mlColor['text'] }} {{ $mlColor['border'] }} border">
-                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3l14 9-14 9V3z"/></svg>
-                    ML: {{ $temuan->ml_predicted_severity }}
-                </span>
+                <x-ml-ensemble-badge :prediction="$temuan->ml_result ?? null" />
                 @if($agreement)
-                    <span class="hidden sm:flex items-center gap-1 text-[10px] text-emerald-400 font-medium">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                        Agree
+                    <span class="hidden sm:flex" style="align-items:center;gap:0.25rem;font-size:0.625rem;color:var(--rs-success);font-weight:500;">
+                        <svg style="width:0.75rem;height:0.75rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                        Sepakat
                     </span>
                 @else
-                    <span class="hidden sm:flex items-center gap-1 text-[10px] text-amber-400 font-medium">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
-                        Differ
+                    <span class="hidden sm:flex" style="align-items:center;gap:0.25rem;font-size:0.625rem;color:var(--rs-warning);font-weight:500;">
+                        <svg style="width:0.75rem;height:0.75rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                        Berbeda
                     </span>
                 @endif
             @endif
-            <svg class="w-5 h-5 text-[#64748b] transition-transform" :class="buka && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 9l-7 7-7-7"/></svg>
+            <svg style="width:1.25rem;height:1.25rem;color:var(--rs-text-3);transition:transform 0.2s;" :style="buka && 'transform:rotate(180deg)'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 9l-7 7-7-7"/></svg>
         </div>
     </button>
 
-    <div x-show="buka" x-collapse class="px-5 pb-5 space-y-4 border-t border-[#1e2d4a]">
+    <div x-show="buka" x-collapse style="padding:0 1.25rem 1.25rem;border-top:1px solid var(--rs-border);">
+        <div style="display:flex;flex-direction:column;gap:1rem;">
 
         @if($temuan->deskripsi)
-        <div class="pt-4">
-            <h4 class="text-xs font-semibold text-[#64748b] uppercase mb-2">Deskripsi</h4>
-            <p class="text-sm text-[#94a3b8]">{{ $temuan->deskripsi }}</p>
+        <div style="padding-top:1rem;">
+            <h4 style="font-size:0.75rem;font-weight:600;color:var(--rs-text-2);margin-bottom:0.5rem;">Deskripsi</h4>
+            <p style="font-size:0.875rem;color:var(--rs-text-2);">{{ $temuan->deskripsi }}</p>
+        </div>
+        @endif
+
+        {{-- Lokasi Rentan — ditampilkan sebagai link jika berformat URL --}}
+        @if($temuan->lokasi)
+        <div style="padding-top:0.75rem;">
+            <h4 style="font-size:0.75rem;font-weight:600;color:var(--rs-text-2);margin-bottom:0.375rem;display:flex;align-items:center;gap:0.375rem;">
+                <svg style="width:0.875rem;height:0.875rem;color:var(--rs-warning);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Lokasi Rentan
+            </h4>
+            @php
+                $lokasiVal = $temuan->lokasi;
+                $isUrl = preg_match('/^https?:\/\//i', $lokasiVal);
+            @endphp
+            @if($isUrl)
+                <a href="{{ $lokasiVal }}" target="_blank" rel="noopener noreferrer"
+                   style="font-size:0.8125rem;color:var(--rs-red-400);font-family:var(--rs-font-mono);word-break:break-all;display:inline-flex;align-items:center;gap:0.25rem;text-decoration:none;"
+                   onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">
+                    {{ $lokasiVal }}
+                    <svg style="width:0.625rem;height:0.625rem;flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                </a>
+            @else
+                <code style="font-size:0.8125rem;color:var(--rs-warning);background:color-mix(in srgb,var(--rs-warning) 8%,transparent);padding:0.25rem 0.5rem;border-radius:var(--rs-r-sm);border:1px solid color-mix(in srgb,var(--rs-warning) 20%,transparent);display:inline-block;word-break:break-all;">{{ $lokasiVal }}</code>
+            @endif
         </div>
         @endif
 
         {{-- ══════════════════════════════════════════════════════
-             🌲 ML VERDICT CARD — Pilar 1: LLM vs Ensemble ML
+             ML VERDICT CARD — Pilar 1: LLM vs Ensemble ML
              Hanya muncul jika ML service sudah mengembalikan hasil
              ══════════════════════════════════════════════════════ --}}
         @if($temuan->ml_predicted_severity)
-        <div class="rounded-xl border border-[#1e3a5f]/60 bg-gradient-to-br from-[#0a1628] to-[#0d1f3c] p-4 space-y-3">
+        <div style="border-radius:var(--rs-r-lg);border:1px solid var(--rs-border);background:var(--rs-surface-2);padding:1rem;display:flex;flex-direction:column;gap:0.75rem;">
 
             {{-- Header ML Card --}}
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <div class="w-6 h-6 rounded-md bg-blue-500/20 border border-blue-500/30 flex items-center justify-center">
-                        <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <div style="width:1.5rem;height:1.5rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-red-400) 12%,transparent);border:1px solid color-mix(in srgb,var(--rs-red-400) 25%,transparent);display:flex;align-items:center;justify-content:center;">
+                        <svg style="width:0.875rem;height:0.875rem;color:var(--rs-red-400);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
                     </div>
-                    <span class="text-xs font-semibold text-blue-300 tracking-wide uppercase">Hybrid AI Verdict</span>
+                    <span style="font-size:0.75rem;font-weight:600;color:var(--rs-text-2);">Hybrid AI Verdict</span>
                 </div>
-                <span class="text-[10px] text-[#64748b]">Ensemble ML (RF+XGB) · 297K CVE samples</span>
+                <span style="font-size:0.625rem;color:var(--rs-text-3);">Ensemble ML (RF+XGB) · 297K CVE samples</span>
             </div>
 
             {{-- LLM vs ML columns --}}
-            <div class="grid grid-cols-2 gap-3">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
                 {{-- LLM --}}
-                <div class="rounded-lg p-3 {{ $llmColor['bg'] }} border {{ $llmColor['border'] }}">
-                    <div class="flex items-center gap-1.5 mb-1.5">
-                        <svg class="w-3 h-3 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-3 3-3-3z"/></svg>
-                        <span class="text-[10px] font-semibold text-[#64748b] uppercase tracking-wider">LLM Assessment</span>
+                <div style="border-radius:var(--rs-r-md);padding:0.75rem;background:var(--rs-surface-3);border:1px solid var(--rs-border);">
+                    <div style="display:flex;align-items:center;gap:0.375rem;margin-bottom:0.375rem;">
+                        <svg style="width:0.75rem;height:0.75rem;color:var(--rs-text-3);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-3 3-3-3z"/></svg>
+                        <span style="font-size:0.625rem;font-weight:600;color:var(--rs-text-3);">LLM Assessment</span>
                     </div>
-                    <div class="text-base font-bold {{ $llmColor['text'] }}">{{ $llmLabel }}</div>
-                    <div class="text-[10px] text-[#64748b] mt-0.5">Gemini / Groq</div>
+                    <div style="font-size:1rem;font-weight:bold;color:{{ $sevBorder($temuan->tingkat_keparahan) }};">{{ $llmLabel }}</div>
+                    <div style="font-size:0.625rem;color:var(--rs-text-3);margin-top:0.125rem;">Gemini / Groq</div>
                 </div>
 
                 {{-- ML Model --}}
-                <div class="rounded-lg p-3 {{ $mlColor['bg'] }} border {{ $mlColor['border'] }}">
-                    <div class="flex items-center gap-1.5 mb-1.5">
-                        <svg class="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3l14 9-14 9V3z"/></svg>
-                        <span class="text-[10px] font-semibold text-[#64748b] uppercase tracking-wider">ML Model (RF)</span>
+                <div style="border-radius:var(--rs-r-md);padding:0.75rem;background:var(--rs-surface-3);border:1px solid var(--rs-border);">
+                    <div style="display:flex;align-items:center;gap:0.375rem;margin-bottom:0.375rem;">
+                        <svg style="width:0.75rem;height:0.75rem;color:var(--rs-success);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3l14 9-14 9V3z"/></svg>
+                        <span style="font-size:0.625rem;font-weight:600;color:var(--rs-text-3);">ML Model (RF)</span>
                     </div>
-                    <div class="text-base font-bold {{ $mlColor['text'] }}">{{ $temuan->ml_predicted_severity }}</div>
-                    <div class="text-[10px] text-[#64748b] mt-0.5">
+                    <div style="font-size:1rem;font-weight:bold;color:{{ $sevBorder($temuan->ml_predicted_severity) }};">{{ $temuan->ml_predicted_severity }}</div>
+                    <div style="font-size:0.625rem;color:var(--rs-text-3);margin-top:0.125rem;">
                         Confidence: {{ number_format(($temuan->ml_confidence ?? 0) * 100, 1) }}%
                     </div>
                 </div>
@@ -128,33 +147,30 @@
 
             {{-- Confidence Bar --}}
             @if($temuan->ml_confidence)
-            <div class="space-y-1">
-                <div class="flex justify-between text-[10px] text-[#64748b]">
+            <div style="display:flex;flex-direction:column;gap:0.25rem;">
+                <div style="display:flex;justify-content:space-between;font-size:0.625rem;color:var(--rs-text-3);">
                     <span>Model Confidence</span>
-                    <span class="{{ $temuan->ml_confidence >= 0.8 ? 'text-emerald-400' : ($temuan->ml_confidence >= 0.6 ? 'text-yellow-400' : 'text-red-400') }} font-semibold">
+                    <span style="font-weight:600;color:{{ $temuan->ml_confidence >= 0.8 ? 'var(--rs-success)' : ($temuan->ml_confidence >= 0.6 ? 'var(--rs-warning)' : 'var(--rs-danger)') }};">
                         {{ number_format($temuan->ml_confidence * 100, 1) }}%
                     </span>
                 </div>
-                <div class="h-1.5 w-full bg-[#1e2d4a] rounded-full overflow-hidden">
-                    <div class="h-full rounded-full transition-all duration-700
-                        {{ $temuan->ml_confidence >= 0.8 ? 'bg-emerald-500' : ($temuan->ml_confidence >= 0.6 ? 'bg-yellow-500' : 'bg-red-500') }}"
-                        style="width: {{ number_format($temuan->ml_confidence * 100, 1) }}%">
-                    </div>
+                <div style="height:0.375rem;width:100%;background:var(--rs-surface-3);border-radius:9999px;overflow:hidden;">
+                    <div style="height:100%;border-radius:9999px;transition:width 0.7s;width:{{ number_format($temuan->ml_confidence * 100, 1) }}%;background:{{ $temuan->ml_confidence >= 0.8 ? 'var(--rs-success)' : ($temuan->ml_confidence >= 0.6 ? 'var(--rs-warning)' : 'var(--rs-danger)') }};"></div>
                 </div>
             </div>
             @endif
 
             {{-- Probability distribution (mini bar chart) --}}
             @if($temuan->ml_class_probabilities && is_array($temuan->ml_class_probabilities))
-            <div class="space-y-1.5">
-                <span class="text-[10px] text-[#64748b] uppercase font-semibold tracking-wider">Distribusi Probabilitas</span>
+            <div style="display:flex;flex-direction:column;gap:0.375rem;">
+                <span style="font-size:0.625rem;color:var(--rs-text-3);font-weight:600;">Distribusi Probabilitas</span>
                 @php
-                    $probColors = [
-                        'CRITICAL' => 'bg-red-500',
-                        'HIGH'     => 'bg-orange-500',
-                        'MEDIUM'   => 'bg-yellow-500',
-                        'LOW'      => 'bg-sky-500',
-                        'NONE'     => 'bg-slate-500',
+                    $probSevColors = [
+                        'CRITICAL' => 'var(--rs-sev-critical)',
+                        'HIGH'     => 'var(--rs-sev-high)',
+                        'MEDIUM'   => 'var(--rs-sev-medium)',
+                        'LOW'      => 'var(--rs-sev-low)',
+                        'NONE'     => 'var(--rs-text-disabled)',
                     ];
                     $probs = $temuan->ml_class_probabilities;
                     arsort($probs);
@@ -162,15 +178,12 @@
                 @foreach($probs as $kelas => $prob)
                 @php $pct = round($prob * 100, 1); @endphp
                 @if($pct > 0.5)
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] text-[#64748b] w-16 shrink-0">{{ $kelas }}</span>
-                    <div class="flex-1 h-1 bg-[#1e2d4a] rounded-full overflow-hidden">
-                        <div class="h-full rounded-full {{ $probColors[$kelas] ?? 'bg-slate-500' }}"
-                             style="width: {{ $pct }}%; opacity: {{ $kelas === $temuan->ml_predicted_severity ? '1' : '0.45' }}">
-                        </div>
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <span style="font-size:0.625rem;color:var(--rs-text-3);width:4rem;flex-shrink:0;">{{ $kelas }}</span>
+                    <div style="flex:1;height:0.25rem;background:var(--rs-surface-3);border-radius:9999px;overflow:hidden;">
+                        <div style="height:100%;border-radius:9999px;background:{{ $probSevColors[$kelas] ?? 'var(--rs-text-disabled)' }};width:{{ $pct }}%;opacity:{{ $kelas === $temuan->ml_predicted_severity ? '1' : '0.45' }};"></div>
                     </div>
-                    <span class="text-[10px] w-9 text-right shrink-0
-                        {{ $kelas === $temuan->ml_predicted_severity ? 'text-white font-semibold' : 'text-[#64748b]' }}">
+                    <span style="font-size:0.625rem;width:2.25rem;text-align:right;flex-shrink:0;{{ $kelas === $temuan->ml_predicted_severity ? 'color:var(--rs-text);font-weight:600;' : 'color:var(--rs-text-3);' }}">
                         {{ $pct }}%
                     </span>
                 </div>
@@ -180,27 +193,24 @@
             @endif
 
             {{-- Konsensus footer --}}
-            <div class="flex items-center justify-between pt-2 border-t border-[#1e2d4a]">
-                <div class="flex items-center gap-2">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding-top:0.5rem;border-top:1px solid var(--rs-border);">
+                <div style="display:flex;align-items:center;gap:0.5rem;">
                     @if($agreement)
-                        <div class="flex items-center gap-1.5 text-emerald-400 text-xs font-medium">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            LLM & ML Sepakat
+                        <div style="display:flex;align-items:center;gap:0.375rem;color:var(--rs-success);font-size:0.75rem;font-weight:500;">
+                            <svg style="width:0.875rem;height:0.875rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            LLM &amp; ML Sepakat
                         </div>
                     @else
-                        <div class="flex items-center gap-1.5 text-amber-400 text-xs font-medium">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                        <div style="display:flex;align-items:center;gap:0.375rem;color:var(--rs-warning);font-size:0.75rem;font-weight:500;">
+                            <svg style="width:0.875rem;height:0.875rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
                             Prediksi Berbeda
                         </div>
                     @endif
                 </div>
                 @if($temuan->konsensus_severity)
-                <div class="flex items-center gap-1.5">
-                    <span class="text-[10px] text-[#64748b]">Konsensus:</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold
-                        {{ $konColor['bg'] }} {{ $konColor['text'] }} {{ $konColor['border'] }} border tracking-wide">
-                        {{ $temuan->konsensus_severity }}
-                    </span>
+                <div style="display:flex;align-items:center;gap:0.375rem;">
+                    <span style="font-size:0.625rem;color:var(--rs-text-3);">Konsensus:</span>
+                    <x-rs-severity-chip :severity="$temuan->konsensus_severity" />
                 </div>
                 @endif
             </div>
@@ -209,146 +219,263 @@
         {{-- ══════════════════════════════ END ML VERDICT CARD ══════════════════════════════ --}}
 
         @if($temuan->kode_rentan || $temuan->kode_aman)
-        <div class="grid md:grid-cols-2 gap-3">
+        <div style="display:grid;gap:0.75rem;" class="md:grid-cols-2">
             @if($temuan->kode_rentan)
             <div>
-                <h4 class="text-xs font-semibold text-red-400 mb-2 flex items-center gap-1.5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg> Kode Rentan</h4>
-                <pre class="p-3 rounded-lg bg-red-500/5 border border-red-500/20 text-xs text-red-300 overflow-x-auto"><code>{{ $temuan->kode_rentan }}</code></pre>
+                <h4 style="font-size:0.75rem;font-weight:600;color:var(--rs-sev-high);margin-bottom:0.5rem;display:flex;align-items:center;gap:0.375rem;">
+                    <svg style="width:0.875rem;height:0.875rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    Kode Rentan
+                </h4>
+                <pre style="padding:0.75rem;border-radius:var(--rs-r-md);background:color-mix(in srgb,var(--rs-sev-high) 5%,transparent);border:1px solid color-mix(in srgb,var(--rs-sev-high) 20%,transparent);font-size:0.75rem;color:var(--rs-sev-high);overflow-x:auto;"><code>{{ $temuan->kode_rentan }}</code></pre>
             </div>
             @endif
             @if($temuan->kode_aman)
             <div>
-                <h4 class="text-xs font-semibold text-green-400 mb-2 flex items-center gap-1.5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Kode Aman</h4>
-                <pre class="p-3 rounded-lg bg-green-500/5 border border-green-500/20 text-xs text-green-300 overflow-x-auto"><code>{{ $temuan->kode_aman }}</code></pre>
+                <h4 style="font-size:0.75rem;font-weight:600;color:var(--rs-success);margin-bottom:0.5rem;display:flex;align-items:center;gap:0.375rem;">
+                    <svg style="width:0.875rem;height:0.875rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    Kode Aman
+                </h4>
+                <pre style="padding:0.75rem;border-radius:var(--rs-r-md);background:color-mix(in srgb,var(--rs-success) 5%,transparent);border:1px solid color-mix(in srgb,var(--rs-success) 20%,transparent);font-size:0.75rem;color:var(--rs-success);overflow-x:auto;"><code>{{ $temuan->kode_aman }}</code></pre>
             </div>
             @endif
         </div>
         @endif
+
         @if($temuan->remediasi)
         <div>
-            <h4 class="text-xs font-semibold text-[#00d4ff] mb-2 flex items-center gap-1.5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg> Remediasi</h4>
-            <p class="text-sm text-[#94a3b8]">{{ $temuan->remediasi }}</p>
+            <h4 style="font-size:0.75rem;font-weight:600;color:var(--rs-red-400);margin-bottom:0.5rem;display:flex;align-items:center;gap:0.375rem;">
+                <svg style="width:0.875rem;height:0.875rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                Remediasi
+            </h4>
+            <p style="font-size:0.875rem;color:var(--rs-text-2);">{{ $temuan->remediasi }}</p>
         </div>
         @endif
 
         {{-- ══════════════════════════════════════════════════════════
-             🤖 AI PANDUAN PERBAIKAN — Generate on-demand, cache ke DB
+             AI PANDUAN PERBAIKAN — Generate on-demand, cache ke DB
         ══════════════════════════════════════════════════════════ --}}
-        <div x-data="aiRemediasi('{{ $temuan->id }}', {{ $temuan->ai_remediasi ? 'true' : 'false' }})"
-             x-init="init()"
-             class="mt-1">
+        @php
+            $aiRemediasi    = $temuan->ai_remediasi;
+            $isQuotaError   = is_array($aiRemediasi) && ($aiRemediasi['_error'] ?? '') === 'quota';
+            $hasValidAiFix  = is_array($aiRemediasi) && !empty($aiRemediasi['langkah_perbaikan']);
+        @endphp
+
+        {{-- Quota error state untuk auto-generated AI Fix --}}
+        @if($isQuotaError)
+        <div style="display:flex;align-items:flex-start;gap:0.625rem;padding:0.625rem 0.75rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-warning) 7%,transparent);border:1px solid color-mix(in srgb,var(--rs-warning) 30%,transparent);">
+            <svg style="width:0.875rem;height:0.875rem;flex-shrink:0;margin-top:0.125rem;color:var(--rs-warning);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+            <div style="flex:1;">
+                <div style="font-size:0.6875rem;font-weight:600;color:var(--rs-warning);margin-bottom:0.1875rem;">
+                    Panduan Perbaikan AI Belum Tersedia
+                </div>
+                <p style="font-size:0.6875rem;color:var(--rs-text-2);line-height:1.5;">
+                    {{ $aiRemediasi['_message'] ?? 'Kuota AI habis saat generate panduan perbaikan.' }}
+                    Klik <strong>Generate AI Fix</strong> di bawah saat kuota tersedia.
+                </p>
+            </div>
+        </div>
+        @endif
+
+        <div x-data="aiRemediasi('{{ $temuan->id }}', {{ ($hasValidAiFix && !$isQuotaError) ? 'true' : 'false' }})"
+             x-init="init()">
 
             {{-- Header & Tombol --}}
-            <div class="flex items-center justify-between mb-2">
-                <h4 class="text-xs font-semibold flex items-center gap-1.5" style="color:#ef4444;">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+                <h4 style="font-size:0.75rem;font-weight:600;display:flex;align-items:center;gap:0.375rem;color:var(--rs-red-400);">
+                    <svg style="width:0.875rem;height:0.875rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.347.346A3.5 3.5 0 0014.5 20h-5a3.5 3.5 0 00-2.5-1.054l-.347-.346z"/>
                     </svg>
                     AI Panduan Perbaikan
-                    <span x-show="hasCache" class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider"
-                          style="background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3);">
+                    <span x-show="hasCache" style="margin-left:0.25rem;padding:0.125rem 0.375rem;border-radius:var(--rs-r-xs);font-size:0.5625rem;font-weight:bold;background:color-mix(in srgb,var(--rs-success) 15%,transparent);color:var(--rs-success);border:1px solid color-mix(in srgb,var(--rs-success) 30%,transparent);">
                         Tersimpan ✓
                     </span>
                 </h4>
-                <div class="flex items-center gap-1.5">
+                <div style="display:flex;align-items:center;gap:0.375rem;">
                     <button x-show="!loading && !hasCache"
                             @click="generate(false)"
-                            class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all"
-                            style="background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;box-shadow:0 2px 8px rgba(239,68,68,0.3);">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            class="btn-primary"
+                            style="display:flex;align-items:center;gap:0.25rem;padding:0.25rem 0.625rem;border-radius:var(--rs-r-sm);font-size:0.6875rem;font-weight:600;">
+                        <svg style="width:0.75rem;height:0.75rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                         </svg>
                         Generate AI Fix
                     </button>
                     <button x-show="!loading && hasCache"
                             @click="generate(true)"
-                            class="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] transition-all"
-                            style="background:#1a1a1a;border:1px solid #2a2a2a;color:#666;"
-                            onmouseover="this.style.color='#aaa'" onmouseout="this.style.color='#666'"
+                            class="btn-ghost"
+                            style="display:flex;align-items:center;gap:0.25rem;padding:0.25rem 0.5rem;border-radius:var(--rs-r-sm);font-size:0.625rem;"
                             title="Generate ulang (hapus cache)">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg style="width:0.75rem;height:0.75rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                         </svg>
-                        Ulang
+                        Generate Ulang
                     </button>
                     {{-- Loading spinner --}}
-                    <div x-show="loading" class="flex items-center gap-1.5" style="color:#888;">
-                        <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <div x-show="loading" style="display:flex;align-items:center;gap:0.375rem;color:var(--rs-text-3);">
+                        <svg style="width:0.875rem;height:0.875rem;" class="animate-spin" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
                         </svg>
-                        <span class="text-[11px]">AI sedang menganalisis...</span>
+                        <span style="font-size:0.6875rem;">AI sedang menganalisis panduan perbaikan...</span>
                     </div>
                 </div>
             </div>
 
-            {{-- Error state --}}
-            <div x-show="errorMsg" x-text="errorMsg"
-                 class="text-xs px-3 py-2 rounded-lg mb-2"
-                 style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);color:#f87171;"></div>
+            {{-- Error state: quota (amber) vs error biasa (merah) --}}
+            <div x-show="errorMsg" style="margin-bottom:0.5rem;">
+                <div :style="errorMsg && errorMsg.includes('Kuota') ?
+                    'display:flex;align-items:flex-start;gap:0.5rem;padding:0.625rem 0.75rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-warning) 7%,transparent);border:1px solid color-mix(in srgb,var(--rs-warning) 30%,transparent);' :
+                    'display:flex;align-items:flex-start;gap:0.5rem;padding:0.625rem 0.75rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-danger) 8%,transparent);border:1px solid color-mix(in srgb,var(--rs-danger) 20%,transparent);'">
+                    <svg style="width:0.875rem;height:0.875rem;flex-shrink:0;margin-top:0.125rem;"
+                         :style="errorMsg && errorMsg.includes('Kuota') ? 'color:var(--rs-warning);' : 'color:var(--rs-danger);'"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <div style="flex:1;">
+                        <p style="font-size:0.6875rem;line-height:1.5;margin:0 0 0.375rem 0;"
+                           :style="errorMsg && errorMsg.includes('Kuota') ? 'color:var(--rs-warning);' : 'color:var(--rs-danger);'"
+                           x-text="errorMsg.replace('⚠ ', '')"></p>
+                        <button x-show="!errorMsg.includes('Kuota')"
+                                @click="errorMsg=''; generate(false)"
+                                style="font-size:0.625rem;padding:0.1875rem 0.5rem;border-radius:var(--rs-r-xs);background:color-mix(in srgb,var(--rs-danger) 15%,transparent);border:1px solid color-mix(in srgb,var(--rs-danger) 30%,transparent);color:var(--rs-danger);cursor:pointer;">
+                            Coba Lagi
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {{-- ═══ PETUNJUK EMPTY STATE — tampil saat AI Fix belum di-generate ═══ --}}
+            <div x-show="!hasCache && !loading && !errorMsg"
+                 style="border-radius:var(--rs-r-md);border:1px dashed color-mix(in srgb,var(--rs-border) 80%,transparent);padding:1rem;background:color-mix(in srgb,var(--rs-surface-2) 60%,transparent);">
+                <div style="display:flex;gap:0.75rem;align-items:flex-start;">
+                    {{-- Ikon lightbulb --}}
+                    <div style="flex-shrink:0;width:2rem;height:2rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-red-400) 10%,transparent);border:1px solid color-mix(in srgb,var(--rs-red-400) 20%,transparent);display:flex;align-items:center;justify-content:center;">
+                        <svg style="width:1rem;height:1rem;color:var(--rs-red-400);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.347.346A3.5 3.5 0 0014.5 20h-5a3.5 3.5 0 00-2.5-1.054l-.347-.346z"/>
+                        </svg>
+                    </div>
+                    <div style="flex:1;min-width:0;">
+                        <div style="font-size:0.75rem;font-weight:600;color:var(--rs-text);margin-bottom:0.25rem;">Panduan perbaikan AI belum di-generate</div>
+                        <p style="font-size:0.6875rem;color:var(--rs-text-2);line-height:1.6;margin-bottom:0.75rem;">
+                            Klik <strong style="color:var(--rs-red-400);">Generate AI Fix</strong> untuk membuat panduan perbaikan bertahap yang dianalisis AI secara khusus untuk temuan ini. Hasil akan tersimpan otomatis dan dapat digunakan di laporan PDF tanpa perlu generate ulang.
+                        </p>
+                        {{-- Daftar manfaat --}}
+                        <div style="display:flex;flex-direction:column;gap:0.375rem;margin-bottom:0.875rem;">
+                            <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.6875rem;color:var(--rs-text-3);">
+                                <svg style="width:0.75rem;height:0.75rem;flex-shrink:0;color:var(--rs-success);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                Langkah perbaikan teknis step-by-step dengan contoh kode
+                            </div>
+                            <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.6875rem;color:var(--rs-text-3);">
+                                <svg style="width:0.75rem;height:0.75rem;flex-shrink:0;color:var(--rs-success);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                Estimasi waktu perbaikan &amp; tingkat kesulitan
+                            </div>
+                            <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.6875rem;color:var(--rs-text-3);">
+                                <svg style="width:0.75rem;height:0.75rem;flex-shrink:0;color:var(--rs-success);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                Cara memverifikasi bahwa perbaikan berhasil diterapkan
+                            </div>
+                            <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.6875rem;color:var(--rs-text-3);">
+                                <svg style="width:0.75rem;height:0.75rem;flex-shrink:0;color:var(--rs-success);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                Tersimpan ke database — laporan PDF akan memuat panduan lengkap
+                            </div>
+                        </div>
+                        {{-- Tombol aksi di dalam hint --}}
+                        <button @click="generate(false)"
+                                style="display:inline-flex;align-items:center;gap:0.375rem;padding:0.375rem 0.875rem;border-radius:var(--rs-r-sm);font-size:0.6875rem;font-weight:600;background:var(--rs-red-400);color:#fff;border:none;cursor:pointer;">
+                            <svg style="width:0.75rem;height:0.75rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            Generate AI Fix Sekarang
+                        </button>
+                        <span style="font-size:0.625rem;color:var(--rs-text-disabled);margin-left:0.5rem;">Gratis · Sekali generate, tersimpan permanen</span>
+                    </div>
+                </div>
+                {{-- Catatan PDF --}}
+                <div style="margin-top:0.75rem;padding:0.5rem 0.625rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-warning) 6%,transparent);border:1px solid color-mix(in srgb,var(--rs-warning) 20%,transparent);display:flex;align-items:flex-start;gap:0.375rem;">
+                    <svg style="width:0.75rem;height:0.75rem;flex-shrink:0;margin-top:0.125rem;color:var(--rs-warning);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <p style="font-size:0.625rem;color:var(--rs-text-2);line-height:1.5;margin:0;">
+                        <strong style="color:var(--rs-warning);">Laporan PDF:</strong> Tanpa AI Fix, PDF hanya memuat mitigasi dasar dari scanner. Generate AI Fix terlebih dahulu untuk mendapatkan panduan perbaikan lengkap di laporan cetak.
+                    </p>
+                </div>
+            </div>
 
             {{-- Panel Hasil AI --}}
             <div x-show="hasCache && data" x-collapse
-                 class="rounded-xl overflow-hidden"
-                 style="border:1px solid #2a2a2a;background:#0d0d0d;">
+                 style="border-radius:var(--rs-r-lg);overflow:hidden;border:1px solid var(--rs-border);background:var(--rs-surface-2);">
 
                 {{-- Ringkasan & Dampak --}}
-                <div class="p-4 space-y-3" style="border-bottom:1px solid #1a1a1a;">
+                <div style="padding:1rem;display:flex;flex-direction:column;gap:0.75rem;border-bottom:1px solid var(--rs-border);">
                     <div x-show="data?.ringkasan">
-                        <div class="text-[9px] font-bold uppercase tracking-widest mb-1" style="color:#555;font-family:'IBM Plex Mono',monospace;">Ringkasan</div>
-                        <p class="text-xs leading-relaxed" style="color:#ccc;" x-text="data?.ringkasan"></p>
+                        <div style="font-size:0.5625rem;font-weight:bold;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.25rem;color:var(--rs-text-3);font-family:var(--rs-font-mono);">Ringkasan</div>
+                        <p style="font-size:0.75rem;line-height:1.6;color:var(--rs-text-2);" x-text="data?.ringkasan"></p>
                     </div>
                     <div x-show="data?.dampak_jika_tidak_diperbaiki"
-                         class="flex gap-2 p-2.5 rounded-lg" style="background:#1b1212;border:1px solid #3a1f1f;">
-                        <span class="shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold mt-0.5"
-                              style="border:1.5px solid #ef4444;color:#ef4444;">!</span>
+                         style="display:flex;gap:0.5rem;padding:0.625rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-danger) 6%,transparent);border:1px solid color-mix(in srgb,var(--rs-danger) 20%,transparent);">
+                        <span style="flex-shrink:0;width:1rem;height:1rem;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-size:0.5625rem;font-weight:bold;margin-top:0.125rem;border:1.5px solid var(--rs-danger);color:var(--rs-danger);">!</span>
                         <div>
-                            <div class="text-[9px] font-bold uppercase tracking-widest mb-0.5" style="color:#ef4444;font-family:'IBM Plex Mono',monospace;">Dampak Jika Dibiarkan</div>
-                            <p class="text-xs" style="color:#888;" x-text="data?.dampak_jika_tidak_diperbaiki"></p>
+                            <div style="font-size:0.5625rem;font-weight:bold;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.125rem;color:var(--rs-danger);font-family:var(--rs-font-mono);">Dampak Jika Dibiarkan</div>
+                            <p style="font-size:0.75rem;color:var(--rs-text-3);" x-text="data?.dampak_jika_tidak_diperbaiki"></p>
                         </div>
                     </div>
                 </div>
 
                 {{-- Langkah Perbaikan --}}
-                <div class="p-4">
-                    <div class="text-[9px] font-bold uppercase tracking-widest mb-3" style="color:#555;font-family:'IBM Plex Mono',monospace;">Langkah Perbaikan</div>
-                    <div class="space-y-3">
+                <div style="padding:1rem;">
+                    <div style="font-size:0.5625rem;font-weight:bold;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.75rem;color:var(--rs-text-3);font-family:var(--rs-font-mono);">Langkah Perbaikan</div>
+                    <div style="display:flex;flex-direction:column;gap:0.75rem;">
                         <template x-for="(step, idx) in (data?.langkah_perbaikan || [])" :key="idx">
-                            <div class="rounded-lg p-3" style="background:#111;border:1px solid #1e1e1e;">
-                                <div class="flex items-start gap-2 mb-1.5">
-                                    <span class="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold"
-                                          style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3);"
+                            <div style="border-radius:var(--rs-r-md);padding:0.75rem;background:var(--rs-surface-3);border:1px solid var(--rs-border);">
+                                <div style="display:flex;align-items:flex-start;gap:0.5rem;margin-bottom:0.375rem;">
+                                    <span style="flex-shrink:0;width:1.25rem;height:1.25rem;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-size:0.625rem;font-weight:bold;background:color-mix(in srgb,var(--rs-red-400) 15%,transparent);color:var(--rs-red-400);border:1px solid color-mix(in srgb,var(--rs-red-400) 30%,transparent);"
                                           x-text="step.urutan"></span>
                                     <div>
-                                        <div class="text-xs font-semibold" style="color:#e2e8f0;" x-text="step.judul"></div>
-                                        <div class="text-xs mt-1 leading-relaxed" style="color:#888;" x-text="step.detail"></div>
+                                        <div style="font-size:0.75rem;font-weight:600;color:var(--rs-text);" x-text="step.judul"></div>
+                                        <div style="font-size:0.75rem;margin-top:0.25rem;line-height:1.6;color:var(--rs-text-3);" x-text="step.detail"></div>
                                     </div>
                                 </div>
                                 <template x-if="step.kode_contoh">
-                                    <pre class="mt-2 p-2.5 rounded-lg overflow-x-auto text-[10px] leading-relaxed"
-                                         style="background:#0a0a0a;border:1px solid #1a1a1a;color:#4ade80;font-family:'IBM Plex Mono',monospace;"
+                                    <pre style="margin-top:0.5rem;padding:0.625rem;border-radius:var(--rs-r-sm);overflow-x:auto;font-size:0.625rem;line-height:1.6;background:var(--rs-canvas);border:1px solid var(--rs-border);color:var(--rs-success);font-family:var(--rs-font-mono);"
                                          x-text="step.kode_contoh"></pre>
                                 </template>
                             </div>
                         </template>
                     </div>
 
+                    {{-- Verifikasi Perbaikan --}}
+                    <template x-if="data?.verifikasi_perbaikan">
+                        <div style="margin-top:0.75rem;display:flex;gap:0.5rem;padding:0.625rem 0.75rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-success) 6%,transparent);border:1px solid color-mix(in srgb,var(--rs-success) 20%,transparent);">
+                            <svg style="width:0.875rem;height:0.875rem;flex-shrink:0;margin-top:0.125rem;color:var(--rs-success);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <div>
+                                <div style="font-size:0.5625rem;font-weight:bold;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.25rem;color:var(--rs-success);font-family:var(--rs-font-mono);">Cara Verifikasi Perbaikan</div>
+                                <p style="font-size:0.75rem;color:var(--rs-text-3);line-height:1.6;" x-text="data.verifikasi_perbaikan"></p>
+                            </div>
+                        </div>
+                    </template>
+
                     {{-- Footer: referensi, estimasi, tools --}}
-                    <div class="mt-3 pt-3 flex flex-wrap gap-x-4 gap-y-1.5" style="border-top:1px solid #1a1a1a;">
+                    <div style="margin-top:0.75rem;padding-top:0.75rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem 1rem;border-top:1px solid var(--rs-border);">
                         <template x-if="data?.estimasi_waktu">
-                            <span class="text-[10px]" style="color:#666;">
-                                ⏱ <span x-text="data.estimasi_waktu"></span>
-                                · <span class="capitalize" x-text="data?.tingkat_kesulitan || ''"></span>
-                            </span>
-                        </template>
-                        <template x-if="data?.referensi?.length">
-                            <span class="text-[10px]" style="color:#666;">
-                                📋 <span x-text="(data.referensi || []).join(' · ')"></span>
+                            <span style="display:inline-flex;align-items:center;gap:0.25rem;font-size:0.625rem;color:var(--rs-text-3);">
+                                <svg style="width:0.75rem;height:0.75rem;flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span x-text="data.estimasi_waktu"></span>
+                                <template x-if="data?.tingkat_kesulitan">
+                                    <span>· <span style="text-transform:capitalize;" x-text="data.tingkat_kesulitan"></span></span>
+                                </template>
                             </span>
                         </template>
                         <template x-if="data?.tools_disarankan?.length">
-                            <span class="text-[10px]" style="color:#666;">
-                                🛠 <span x-text="(data.tools_disarankan || []).join(', ')"></span>
+                            <span style="display:inline-flex;align-items:center;gap:0.25rem;font-size:0.625rem;color:var(--rs-text-3);">
+                                <svg style="width:0.75rem;height:0.75rem;flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                <span x-text="(data.tools_disarankan || []).join(', ')"></span>
+                            </span>
+                        </template>
+                        <template x-if="data?.referensi?.length">
+                            <span style="display:inline-flex;align-items:center;gap:0.25rem;font-size:0.625rem;color:var(--rs-text-3);">
+                                <svg style="width:0.75rem;height:0.75rem;flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                <span x-text="(data.referensi || []).join(' · ')"></span>
                             </span>
                         </template>
                     </div>
@@ -392,7 +519,12 @@
                         const json = await res.json();
 
                         if (!res.ok) {
-                            this.errorMsg = json.error || 'Terjadi kesalahan. Silakan coba lagi.';
+                            // Deteksi quota error khusus (HTTP 429)
+                            if (res.status === 429 || json.is_quota) {
+                                this.errorMsg = '⚠ Kuota AI habis. Panduan perbaikan tidak dapat di-generate saat ini. Coba lagi setelah kuota tersedia.';
+                            } else {
+                                this.errorMsg = json.error || 'Terjadi kesalahan. Silakan coba lagi.';
+                            }
                             return;
                         }
 
@@ -410,7 +542,7 @@
         </script>
 
         {{-- ══════════════════════════════════════════════════════════
-             🔍 EVIDENCE / BUKTI — Panel Koleksi Bukti per Temuan
+             EVIDENCE / BUKTI — Panel Koleksi Bukti per Temuan
         ══════════════════════════════════════════════════════════ --}}
         <div x-data="evidencePanel('{{ $temuan->id }}', {{ $temuan->evidence->count() }})" class="evidence-panel">
 
@@ -425,7 +557,7 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
                     <span x-show="count === 0" class="ev-empty-hint">Belum ada bukti</span>
-                    <svg class="w-4 h-4" style="color:#475569;transition:transform 0.2s;" :style="open && 'transform:rotate(180deg)'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    <svg class="w-4 h-4" style="color:var(--rs-text-3);transition:transform 0.2s;" :style="open && 'transform:rotate(180deg)'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </div>
             </div>
 
@@ -457,8 +589,8 @@
                                                      loading="lazy"
                                                      onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
                                                 <div class="ev-img-error" style="display:none;">
-                                                    <svg class="w-6 h-6" style="color:#334155;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg>
-                                                    <span style="font-size:10px;color:#475569;">Gagal muat gambar</span>
+                                                    <svg class="w-6 h-6" style="color:var(--rs-border-strong);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg>
+                                                    <span style="font-size:10px;color:var(--rs-text-3);">Gagal muat gambar</span>
                                                 </div>
                                                 <a :href="ev.display_url" target="_blank" class="ev-img-fullscreen" title="Buka fullscreen">↗</a>
                                             </div>
@@ -480,7 +612,7 @@
                                                     <template x-if="ev.is_verified">
                                                         <span class="ev-verified-badge">✓ Verified</span>
                                                     </template>
-                                                    <span x-text="ev.created_at" style="color:#334155;"></span>
+                                                    <span x-text="ev.created_at" style="color:var(--rs-text-disabled);"></span>
                                                 </div>
                                             </div>
                                             <div style="display:flex;gap:4px;flex-shrink:0;">
@@ -504,9 +636,9 @@
                         {{-- Empty State --}}
                         <template x-if="items.length === 0">
                             <div class="ev-empty">
-                                <svg class="w-8 h-8 mx-auto mb-2" style="color:#1e293b;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
+                                <svg class="w-8 h-8 mx-auto mb-2" style="color:var(--rs-border-strong);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
                                 <p>Belum ada bukti untuk temuan ini.</p>
-                                <p style="color:#334155;">Klik tombol di bawah untuk menambahkan bukti.</p>
+                                <p style="color:var(--rs-text-disabled);">Klik tombol di bawah untuk menambahkan bukti.</p>
                             </div>
                         </template>
 
@@ -579,9 +711,9 @@
         {{-- ═══════════════════════ END EVIDENCE PANEL ═══════════════════════ --}}
 
         {{-- Exploit Payload Generator (Red Team) --}}
-        <div x-data="{ 
-            loadingPayload: false, 
-            payloadData: null, 
+        <div x-data="{
+            loadingPayload: false,
+            payloadData: null,
             errorPayload: null,
             generatePayload() {
                 this.loadingPayload = true;
@@ -604,79 +736,92 @@
                     this.errorPayload = err.message;
                 });
             }
-        }" class="mt-4 border-t border-[#1e2d4a] pt-4">
-            
-            <button x-show="!payloadData && !loadingPayload" @click="generatePayload()" class="px-4 py-2 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-2 border border-red-500/30">
+        }" style="padding-top:1rem;border-top:1px solid var(--rs-border);">
+
+            <button x-show="!payloadData && !loadingPayload" @click="generatePayload()"
+                    style="padding:0.5rem 1rem;background:color-mix(in srgb,var(--rs-sev-high) 15%,transparent);color:var(--rs-sev-high);font-size:0.75rem;font-weight:500;border-radius:var(--rs-r-md);border:1px solid color-mix(in srgb,var(--rs-sev-high) 30%,transparent);display:flex;align-items:center;gap:0.5rem;cursor:pointer;transition:background 0.15s;"
+                    onmouseover="this.style.background='var(--rs-sev-high)';this.style.color='#fff'"
+                    onmouseout="this.style.background='color-mix(in srgb,var(--rs-sev-high) 15%,transparent)';this.style.color='var(--rs-sev-high)'">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                 Generate Weaponized Payload
             </button>
 
-            <div x-show="loadingPayload" class="flex items-center gap-2 text-sm text-red-400 animate-pulse">
-                <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+            <div x-show="loadingPayload" style="display:flex;align-items:center;gap:0.5rem;font-size:0.875rem;color:var(--rs-sev-high);" class="animate-pulse">
+                <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                 Meracik payload spesifik target...
             </div>
 
-            <div x-show="errorPayload" class="text-xs text-red-400" x-text="errorPayload"></div>
+            <div x-show="errorPayload" style="font-size:0.75rem;color:var(--rs-sev-high);" x-text="errorPayload"></div>
 
-            <div x-show="payloadData" class="space-y-3 bg-black/50 p-4 rounded-xl border border-red-500/30" style="display: none;">
-                <div class="flex items-center justify-between">
-                    <h4 class="text-xs font-bold text-red-500 flex items-center gap-1.5"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg> EXPLOIT PAYLOAD (<span x-text="payloadData?.tipe_payload"></span>)</h4>
+            <div x-show="payloadData" style="display:none;flex-direction:column;gap:0.75rem;background:color-mix(in srgb,var(--rs-canvas) 50%,transparent);padding:1rem;border-radius:var(--rs-r-lg);border:1px solid color-mix(in srgb,var(--rs-sev-high) 30%,transparent);">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                    <h4 style="font-size:0.75rem;font-weight:bold;color:var(--rs-sev-high);display:flex;align-items:center;gap:0.375rem;">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        EXPLOIT PAYLOAD (<span x-text="payloadData?.tipe_payload"></span>)
+                    </h4>
                 </div>
-                
+
                 <div>
-                    <span class="text-[10px] text-[#64748b] uppercase font-bold tracking-wider">Perintah Eksekusi</span>
-                    <div class="relative mt-1 group">
-                        <pre class="p-3 bg-black rounded-lg border border-slate-800 text-xs text-green-400 overflow-x-auto"><code x-text="payloadData?.perintah_eksekusi"></code></pre>
+                    <span style="font-size:0.625rem;color:var(--rs-text-3);font-weight:bold;">Perintah Eksekusi</span>
+                    <div style="position:relative;margin-top:0.25rem;">
+                        <pre style="padding:0.75rem;background:var(--rs-canvas);border-radius:var(--rs-r-md);border:1px solid var(--rs-border);font-size:0.75rem;color:var(--rs-success);overflow-x:auto;"><code x-text="payloadData?.perintah_eksekusi"></code></pre>
                     </div>
                 </div>
 
                 <div x-show="payloadData?.kode_script">
-                    <span class="text-[10px] text-[#64748b] uppercase font-bold tracking-wider">Script (Opsional)</span>
-                    <pre class="mt-1 p-3 bg-black rounded-lg border border-slate-800 text-xs text-cyan-400 overflow-x-auto"><code x-text="payloadData?.kode_script"></code></pre>
+                    <span style="font-size:0.625rem;color:var(--rs-text-3);font-weight:bold;">Script (Opsional)</span>
+                    <pre style="margin-top:0.25rem;padding:0.75rem;background:var(--rs-canvas);border-radius:var(--rs-r-md);border:1px solid var(--rs-border);font-size:0.75rem;color:var(--rs-red-400);overflow-x:auto;"><code x-text="payloadData?.kode_script"></code></pre>
                 </div>
 
                 <div>
-                    <span class="text-[10px] text-[#64748b] uppercase font-bold tracking-wider">Cara Kerja</span>
-                    <p class="mt-1 text-xs text-[#94a3b8] leading-relaxed" x-text="payloadData?.penjelasan_cara_kerja"></p>
+                    <span style="font-size:0.625rem;color:var(--rs-text-3);font-weight:bold;">Cara Kerja</span>
+                    <p style="margin-top:0.25rem;font-size:0.75rem;color:var(--rs-text-2);line-height:1.6;" x-text="payloadData?.penjelasan_cara_kerja"></p>
                 </div>
 
-                <div class="p-2 bg-red-500/10 rounded border border-red-500/20 flex gap-2">
-                    <svg class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                    <p class="text-[11px] text-red-400" x-text="payloadData?.peringatan"></p>
+                <div style="padding:0.5rem;background:color-mix(in srgb,var(--rs-sev-high) 10%,transparent);border-radius:var(--rs-r-sm);border:1px solid color-mix(in srgb,var(--rs-sev-high) 20%,transparent);display:flex;gap:0.5rem;">
+                    <svg class="w-4 h-4" style="color:var(--rs-sev-high);flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <p style="font-size:0.6875rem;color:var(--rs-sev-high);" x-text="payloadData?.peringatan"></p>
                 </div>
             </div>
         </div>
-        <div class="flex items-center justify-between gap-4 text-xs text-[#64748b] pt-2 border-t border-[#1e2d4a] flex-wrap">
-            <div class="flex items-center gap-4">
-                @if($temuan->estimasi_usaha)<span>Usaha: <b class="text-[#94a3b8]">{{ ucfirst($temuan->estimasi_usaha) }}</b></span>@endif
-                @if($temuan->tingkat_kepercayaan)<span>Kepercayaan: <b class="text-[#94a3b8]">{{ ucfirst($temuan->tingkat_kepercayaan) }}</b></span>@endif
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:0.75rem;color:var(--rs-text-3);padding-top:0.5rem;border-top:1px solid var(--rs-border);flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:1rem;">
+                @if($temuan->estimasi_usaha)<span>Usaha: <b style="color:var(--rs-text-2);">{{ ucfirst($temuan->estimasi_usaha) }}</b></span>@endif
+                @if($temuan->tingkat_kepercayaan)<span>Kepercayaan: <b style="color:var(--rs-text-2);">{{ ucfirst($temuan->tingkat_kepercayaan) }}</b></span>@endif
                 @if($temuan->status && $temuan->status !== 'baru')
-                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase {{ $temuan->status === 'selesai' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30' }}">
+                    <span style="padding:0.125rem 0.5rem;border-radius:var(--rs-r-xs);font-size:0.625rem;font-weight:600;{{ $temuan->status === 'selesai' ? 'background:color-mix(in srgb,var(--rs-success) 10%,transparent);color:var(--rs-success);border:1px solid color-mix(in srgb,var(--rs-success) 30%,transparent);' : 'background:color-mix(in srgb,var(--rs-red-400) 10%,transparent);color:var(--rs-red-400);border:1px solid color-mix(in srgb,var(--rs-red-400) 30%,transparent);' }}">
                         {{ str_replace('_', ' ', $temuan->status) }}
                     </span>
                 @endif
             </div>
 
-            <div class="flex items-center gap-2">
+            <div style="display:flex;align-items:center;gap:0.5rem;">
                 @if($temuan->insiden)
                     <a href="{{ route('insiden.show', $temuan->insiden->id) }}"
-                       class="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-mono flex items-center gap-1.5 transition-colors"
+                       style="padding:0.25rem 0.625rem;border-radius:var(--rs-r-md);background:color-mix(in srgb,var(--rs-warning) 10%,transparent);color:var(--rs-warning);border:1px solid color-mix(in srgb,var(--rs-warning) 30%,transparent);font-size:0.6875rem;font-family:var(--rs-font-mono);display:flex;align-items:center;gap:0.375rem;text-decoration:none;transition:background 0.15s;"
+                       onmouseover="this.style.background='color-mix(in srgb,var(--rs-warning) 20%,transparent)'"
+                       onmouseout="this.style.background='color-mix(in srgb,var(--rs-warning) 10%,transparent)'"
                        title="Lihat Tiket Insiden">
-                        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        <svg style="width:0.875rem;height:0.875rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                         <span>{{ $temuan->insiden->nomor_insiden }} ({{ ucfirst($temuan->insiden->status) }})</span>
                     </a>
                 @else
                     <form method="POST" action="{{ route('insiden.store-from-temuan', $temuan->id) }}">
                         @csrf
                         <button type="submit"
-                                class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-red-600/30 to-amber-600/30 hover:from-red-600 hover:to-amber-600 text-amber-200 hover:text-white border border-amber-500/30 text-[11px] font-semibold flex items-center gap-1.5 transition-all">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                style="padding:0.25rem 0.625rem;border-radius:var(--rs-r-md);background:color-mix(in srgb,var(--rs-red-500) 20%,transparent);color:var(--rs-warning);border:1px solid color-mix(in srgb,var(--rs-warning) 30%,transparent);font-size:0.6875rem;font-weight:600;display:flex;align-items:center;gap:0.375rem;cursor:pointer;transition:all 0.15s;"
+                                onmouseover="this.style.background='var(--rs-red-500)';this.style.color='#fff'"
+                                onmouseout="this.style.background='color-mix(in srgb,var(--rs-red-500) 20%,transparent)';this.style.color='var(--rs-warning)'">
+                            <svg style="width:0.875rem;height:0.875rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                             <span>Eskalasi ke Insiden</span>
                         </button>
                     </form>
                 @endif
             </div>
         </div>
+
+        </div>{{-- end flex column --}}
     </div>
 
 </div>
@@ -686,8 +831,8 @@
 <style>
 /* ── Evidence Panel Container ── */
 .evidence-panel {
-    border: 1px solid #1e2d4a;
-    border-radius: 10px;
+    border: 1px solid var(--rs-border);
+    border-radius: var(--rs-r-md);
     overflow: hidden;
 }
 .ev-panel-header {
@@ -695,37 +840,37 @@
     align-items: center;
     justify-content: space-between;
     padding: 9px 14px;
-    background: rgba(10,14,26,0.8);
+    background: color-mix(in srgb, var(--rs-canvas) 80%, transparent);
     cursor: pointer;
     user-select: none;
     transition: background 0.2s;
 }
-.ev-panel-header:hover { background: rgba(30,41,59,0.5); }
+.ev-panel-header:hover { background: color-mix(in srgb, var(--rs-surface-2) 50%, transparent); }
 .ev-icon-wrap {
     width: 22px; height: 22px;
-    border-radius: 6px;
-    background: rgba(0,212,255,0.08);
-    border: 1px solid rgba(0,212,255,0.18);
+    border-radius: var(--rs-r-sm);
+    background: color-mix(in srgb, var(--rs-red-400) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--rs-red-400) 18%, transparent);
     display: flex; align-items: center; justify-content: center;
-    color: #00d4ff;
+    color: var(--rs-red-400);
 }
-.ev-panel-title { font-size: 11px; font-weight: 600; color: #94a3b8; }
+.ev-panel-title { font-size: 11px; font-weight: 600; color: var(--rs-text-2); }
 .ev-count-badge {
-    font-size: 10px; color: #475569;
-    background: #111827; padding: 1px 7px;
-    border-radius: 999px; border: 1px solid #1e2d4a;
+    font-size: 10px; color: var(--rs-text-3);
+    background: var(--rs-surface-3); padding: 1px 7px;
+    border-radius: 999px; border: 1px solid var(--rs-border);
 }
-.ev-empty-hint { font-size: 10px; color: #334155; font-style: italic; }
+.ev-empty-hint { font-size: 10px; color: var(--rs-text-disabled); font-style: italic; }
 
 /* ── Panel Body ── */
 .ev-panel-body {
     padding: 12px;
-    border-top: 1px solid #1e2d4a;
-    background: #070b16;
+    border-top: 1px solid var(--rs-border);
+    background: var(--rs-canvas);
 }
 .ev-loading {
     display: flex; align-items: center; gap: 8px;
-    font-size: 11px; color: #475569; padding: 8px 0;
+    font-size: 11px; color: var(--rs-text-3); padding: 8px 0;
 }
 
 /* ── Grid ── */
@@ -735,17 +880,17 @@
     gap: 10px;
 }
 .ev-item {
-    border: 1px solid #1e2d4a;
-    border-radius: 8px;
+    border: 1px solid var(--rs-border);
+    border-radius: var(--rs-r-sm);
     overflow: hidden;
-    background: #0a0e1a;
+    background: var(--rs-surface-1);
     transition: border-color 0.2s;
 }
-.ev-item--verified { border-color: rgba(52,211,153,0.35); }
-.ev-item:hover { border-color: #334155; }
+.ev-item--verified { border-color: color-mix(in srgb, var(--rs-success) 35%, transparent); }
+.ev-item:hover { border-color: var(--rs-border-strong); }
 
 /* ── Image evidence ── */
-.ev-img-wrap { position: relative; height: 110px; overflow: hidden; background: #0f1629; }
+.ev-img-wrap { position: relative; height: 110px; overflow: hidden; background: var(--rs-surface-2); }
 .ev-img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: filter 0.3s; }
 .ev-img-wrap:hover .ev-img { filter: brightness(1.1); }
 .ev-img-error {
@@ -754,50 +899,50 @@
 }
 .ev-img-fullscreen {
     position: absolute; top: 6px; right: 6px;
-    background: rgba(0,0,0,0.6); color: #94a3b8;
+    background: rgba(0,0,0,0.6); color: var(--rs-text-2);
     font-size: 11px; padding: 1px 6px; border-radius: 5px;
     text-decoration: none; backdrop-filter: blur(4px);
-    border: 1px solid rgba(255,255,255,0.08);
+    border: 1px solid color-mix(in srgb, var(--rs-text) 8%, transparent);
     opacity: 0; transition: opacity 0.2s;
 }
 .ev-img-wrap:hover .ev-img-fullscreen { opacity: 1; }
 
 /* ── Text evidence ── */
-.ev-text-wrap { padding: 8px; background: #0f1629; max-height: 90px; overflow: hidden; }
-.ev-text-content { font-size: 10px; color: #64748b; font-family: 'JetBrains Mono', monospace; white-space: pre-wrap; word-break: break-all; margin: 0; line-height: 1.5; }
+.ev-text-wrap { padding: 8px; background: var(--rs-surface-2); max-height: 90px; overflow: hidden; }
+.ev-text-content { font-size: 10px; color: var(--rs-text-3); font-family: 'JetBrains Mono', monospace; white-space: pre-wrap; word-break: break-all; margin: 0; line-height: 1.5; }
 
 /* ── Item Footer ── */
 .ev-item-footer {
     display: flex; align-items: center; justify-content: space-between;
     padding: 6px 8px;
-    border-top: 1px solid #111827;
+    border-top: 1px solid var(--rs-border-subtle);
     gap: 4px;
 }
-.ev-item-label { font-size: 10px; font-weight: 600; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-item-label { font-size: 10px; font-weight: 600; color: var(--rs-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ev-item-meta { display: flex; align-items: center; gap: 4px; margin-top: 2px; flex-wrap: wrap; }
 .ev-type-badge {
     font-size: 9px; padding: 0 5px;
-    background: rgba(30,41,59,0.8); color: #475569;
-    border-radius: 3px; border: 1px solid #1e293b;
+    background: var(--rs-surface-3); color: var(--rs-text-3);
+    border-radius: 3px; border: 1px solid var(--rs-border);
 }
 .ev-verified-badge {
-    font-size: 9px; color: #34d399; font-weight: 600;
+    font-size: 9px; color: var(--rs-success); font-weight: 600;
 }
 
 /* ── Action Buttons ── */
 .ev-action-btn {
     width: 22px; height: 22px;
     display: flex; align-items: center; justify-content: center;
-    border-radius: 5px; border: 1px solid #1e2d4a;
-    background: transparent; cursor: pointer; color: #475569;
+    border-radius: 5px; border: 1px solid var(--rs-border);
+    background: transparent; cursor: pointer; color: var(--rs-text-3);
     transition: all 0.15s;
 }
-.ev-action-btn:hover { background: rgba(30,41,59,0.8); color: #94a3b8; }
-.ev-action-btn--active { border-color: rgba(52,211,153,0.4); color: #34d399 !important; background: rgba(52,211,153,0.08); }
-.ev-action-btn--danger:hover { border-color: rgba(239,68,68,0.4); color: #f87171; background: rgba(239,68,68,0.08); }
+.ev-action-btn:hover { background: var(--rs-surface-3); color: var(--rs-text-2); }
+.ev-action-btn--active { border-color: color-mix(in srgb, var(--rs-success) 40%, transparent); color: var(--rs-success) !important; background: color-mix(in srgb, var(--rs-success) 8%, transparent); }
+.ev-action-btn--danger:hover { border-color: color-mix(in srgb, var(--rs-danger) 40%, transparent); color: var(--rs-danger); background: color-mix(in srgb, var(--rs-danger) 8%, transparent); }
 
 /* ── Empty State ── */
-.ev-empty { text-align: center; padding: 20px 10px; font-size: 11px; color: #475569; line-height: 1.7; }
+.ev-empty { text-align: center; padding: 20px 10px; font-size: 11px; color: var(--rs-text-3); line-height: 1.7; }
 
 /* ── Toolbar ── */
 .ev-toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -808,28 +953,30 @@
 }
 .ev-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .ev-btn--primary {
-    background: rgba(0,212,255,0.07); border-color: rgba(0,212,255,0.25); color: #00d4ff;
+    background: color-mix(in srgb, var(--rs-red-400) 7%, transparent);
+    border-color: color-mix(in srgb, var(--rs-red-400) 25%, transparent);
+    color: var(--rs-red-400);
 }
-.ev-btn--primary:hover:not(:disabled) { background: rgba(0,212,255,0.15); }
+.ev-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--rs-red-400) 15%, transparent); }
 .ev-btn--secondary {
-    background: rgba(30,41,59,0.6); border-color: #1e293b; color: #64748b;
+    background: var(--rs-surface-2); border-color: var(--rs-border); color: var(--rs-text-3);
 }
-.ev-btn--secondary:hover { background: rgba(30,41,59,0.9); color: #94a3b8; }
+.ev-btn--secondary:hover { background: var(--rs-surface-3); color: var(--rs-text-2); }
 .w-full { width: 100%; justify-content: center; }
 
 /* ── Inputs ── */
 .ev-input-wrap { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
 .ev-input {
     width: 100%; box-sizing: border-box;
-    background: #0f1629; border: 1px solid #1e293b; border-radius: 7px;
-    padding: 6px 10px; font-size: 11px; color: #e2e8f0;
+    background: var(--rs-surface-1); border: 1px solid var(--rs-border); border-radius: 7px;
+    padding: 6px 10px; font-size: 11px; color: var(--rs-text);
     transition: border-color 0.2s; outline: none;
 }
-.ev-input:focus { border-color: rgba(0,212,255,0.4); }
+.ev-input:focus { border-color: color-mix(in srgb, var(--rs-red-400) 40%, transparent); }
 .ev-input select, textarea.ev-input { resize: vertical; }
 
 /* ── Error ── */
-.ev-error { font-size: 11px; color: #f87171; background: rgba(220,38,38,0.08); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(220,38,38,0.2); }
+.ev-error { font-size: 11px; color: var(--rs-danger); background: color-mix(in srgb, var(--rs-danger) 8%, transparent); padding: 6px 10px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--rs-danger) 20%, transparent); }
 </style>
 
 <script>
@@ -971,8 +1118,17 @@ function evidencePanel(temuanId, initialCount) {
             } catch (e) { this.errorMsg = 'Gagal toggle verify.'; }
         },
 
-        async deleteEvidence(evId) {
-            if (!confirm('Hapus bukti ini?')) return;
+        deleteEvidence(evId) {
+            rsConfirm({
+                title: 'Hapus Bukti',
+                message: 'Bukti ini akan dihapus secara permanen dari temuan.',
+                type: 'danger',
+                confirmText: 'Ya, hapus bukti',
+                onConfirm: () => this._doDeleteEvidence(evId),
+            });
+        },
+
+        async _doDeleteEvidence(evId) {
             try {
                 const r = await fetch(`/evidence-item/${evId}`, {
                     method: 'DELETE',

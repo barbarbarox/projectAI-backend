@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Scan;
 use App\Models\Temuan;
 use App\Models\SimulasiSerangan;
+use App\Jobs\GenerateAiFixTemuan;
 use App\Services\AnalisisKodeService;
 use App\Services\MLPredictionService;
 use App\Traits\NotifyScanComplete;
@@ -70,11 +71,17 @@ class ProsesAnalisisKode implements ShouldQueue
         } catch (\Throwable $e) {
             Log::error("Analisis kode gagal: " . $e->getMessage());
             try {
+                $errMsg = $e->getMessage();
+                $isQuotaError = str_contains($errMsg, '429')
+                    || str_contains($errMsg, 'RESOURCE_EXHAUSTED')
+                    || str_contains($errMsg, 'quota')
+                    || str_contains($errMsg, 'rate limit')
+                    || str_contains($errMsg, 'rateLimitExceeded');
                 \DB::table('scans')->where('id', $this->scan->id)->update([
-                    'status' => 'gagal',
-                    'progress_step' => 'Gagal',
-                    'error_message' => substr($e->getMessage(), 0, 1000),
-                    'updated_at' => now(),
+                    'status'        => 'gagal',
+                    'progress_step' => $isQuotaError ? 'Kuota AI Habis' : 'Gagal',
+                    'error_message' => ($isQuotaError ? '[AI_QUOTA] ' : '') . substr($errMsg, 0, 980),
+                    'updated_at'    => now(),
                 ]);
             } catch (\Throwable $t) {
                 Log::error("Gagal update scan status ke gagal: " . $t->getMessage());
@@ -86,11 +93,16 @@ class ProsesAnalisisKode implements ShouldQueue
     {
         Log::error("Job ProsesAnalisisKode failed(): " . ($exception ? $exception->getMessage() : 'No exception'));
         try {
+            $exMsg = $exception ? $exception->getMessage() : '';
+            $isQuotaError = str_contains($exMsg, '429')
+                || str_contains($exMsg, 'RESOURCE_EXHAUSTED')
+                || str_contains($exMsg, 'quota')
+                || str_contains($exMsg, 'rate limit');
             \DB::table('scans')->where('id', $this->scan->id)->update([
-                'status' => 'gagal',
-                'progress_step' => 'Gagal',
-                'error_message' => $exception ? substr($exception->getMessage(), 0, 1000) : 'Job gagal dieksekusi oleh worker.',
-                'updated_at' => now(),
+                'status'        => 'gagal',
+                'progress_step' => $isQuotaError ? 'Kuota AI Habis' : 'Gagal',
+                'error_message' => ($isQuotaError ? '[AI_QUOTA] ' : '') . ($exMsg ? substr($exMsg, 0, 980) : 'Job gagal dieksekusi oleh worker.'),
+                'updated_at'    => now(),
             ]);
         } catch (\Throwable $t) {}
     }
@@ -98,16 +110,19 @@ class ProsesAnalisisKode implements ShouldQueue
     protected function simpanHasil(array $hasil, MLPredictionService $mlService): void
     {
         $this->scan->update([
-            'status' => 'selesai',
-            'skor_keamanan' => $hasil['skor_keamanan'] ?? null,
-            'verdict' => $hasil['verdict'] ?? null,
-            'ringkasan_eksekutif' => $hasil['ringkasan_eksekutif'] ?? null,
-            'ringkasan_teknis' => $hasil['ringkasan_teknis'] ?? null,
-            'confidence_score' => $hasil['confidence_score'] ?? null,
-            'rag_references' => $hasil['rag_references'] ?? null,
-            'progress_step' => 'Selesai!',
-            'progress_persen' => 100,
-            'selesai_at' => now(),
+            'status'             => 'selesai',
+            'skor_keamanan'      => $hasil['skor_keamanan'] ?? null,
+            'verdict'            => $hasil['verdict'] ?? null,
+            'ringkasan_eksekutif'=> $hasil['ringkasan_eksekutif'] ?? null,
+            'ringkasan_teknis'   => $hasil['ringkasan_teknis'] ?? null,
+            'confidence_score'   => $hasil['confidence_score'] ?? null,
+            'rag_references'     => $hasil['rag_references'] ?? null,
+            // Logging eksperimen — dicatat dari metadata RAGService
+            'rag_chunks_used'    => $hasil['_experiment_meta']['rag_chunks_used'] ?? null,
+            'rag_avg_similarity' => $hasil['_experiment_meta']['rag_avg_similarity'] ?? null,
+            'progress_step'      => 'Selesai!',
+            'progress_persen'    => 100,
+            'selesai_at'         => now(),
         ]);
 
         $this->notifyScanCompleteViaWa($this->scan);
@@ -116,7 +131,7 @@ class ProsesAnalisisKode implements ShouldQueue
             // Pilar 1: Prediksi ML via Random Forest
             $mlResult = $mlService->predict($t);
 
-            Temuan::create(array_merge(
+            $temuan = Temuan::create(array_merge(
                 ['scan_id' => $this->scan->id],
                 array_intersect_key($t, array_flip([
                     'tipe','tingkat_keparahan','judul','deskripsi','lokasi','nomor_baris',
@@ -130,6 +145,11 @@ class ProsesAnalisisKode implements ShouldQueue
                     'ml_class_probabilities'  => $mlResult['class_probabilities'] ?? null,
                 ]
             ));
+
+            // Dispatch job AI Fix (analisis mitigasi/perbaikan terpisah)
+            GenerateAiFixTemuan::dispatch($temuan->id, $this->scan->user_id)
+                ->delay(now()->addSeconds(3))
+                ->onQueue('default');
         }
 
         foreach ($hasil['simulasi_serangan'] ?? [] as $s) {

@@ -66,7 +66,7 @@
 .lb-stat__icon {
     width: 20px;
     height: 20px;
-    color: #686a77;
+    color: var(--rs-text-4);
     flex-shrink: 0;
 }
 .lb-stat__icon svg {
@@ -82,20 +82,20 @@
     font-family: 'IBM Plex Mono', 'Courier New', monospace;
     font-weight: 500;
     font-size: 22px;
-    color: #f6f6f8;
+    color: var(--rs-text);
     line-height: 1;
 }
 .lb-stat__label {
     font-family: 'Inter', system-ui, sans-serif;
     font-weight: 400;
     font-size: 12px;
-    color: #a0a1ac;
+    color: var(--rs-text-2);
     line-height: 1;
 }
 .lb-stat-pemisah {
     width: 1px;
     height: 44px;
-    background: #292a31;
+    background: var(--rs-surface-2);
     flex-shrink: 0;
 }
 </style>

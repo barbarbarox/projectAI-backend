@@ -39,6 +39,8 @@ class Scan extends Model
         'error_message',
         'data_mentah',
         'rag_references',
+        'rag_chunks_used',
+        'rag_avg_similarity',
         'selesai_at',
         'dihapus_at',
     ];
@@ -50,6 +52,8 @@ class Scan extends Model
             'tech_stack'          => 'array',
             'data_mentah'         => 'array',
             'rag_references'      => 'array',
+            'rag_chunks_used'     => 'integer',
+            'rag_avg_similarity'  => 'float',
             'selesai_at'          => 'datetime',
             'dihapus_at'          => 'datetime',
             'confidence_score'    => 'float',

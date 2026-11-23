@@ -428,6 +428,14 @@ class AuthController extends Controller
                 ]);
             }
 
+            // Auto-fill nomor WA admin dari nomor sistem (wa_sender_number)
+            if (empty($user->phone)) {
+                $systemPhone = \App\Models\AppSetting::getValue('wa_sender_number');
+                if (!empty($systemPhone)) {
+                    $user->update(['phone' => $systemPhone]);
+                }
+            }
+
             Auth::login($user, true);
 
             AuditLog::create([

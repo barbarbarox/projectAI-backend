@@ -163,7 +163,7 @@ class UserAiConfigController extends Controller
             $expiresIn = $tokens['expires_in'] ?? 3600;
 
             // Gunakan Admin API Key untuk mengambil daftar model, bukan token OAuth user (karena scope OAuth sekarang hanya untuk identitas login)
-            $adminApiKey = env('GOOGLE_GEMINI_API_KEY') ?: \App\Models\AiConfiguration::where('provider', 'google')->value('api_key');
+            $adminApiKey = app(\App\Services\AIProviderService::class)->getGoogleAdminApiKeyPublic();
             
             $modelsResponse = null;
             if ($adminApiKey) {
@@ -176,16 +176,15 @@ class UserAiConfigController extends Controller
 
             // Daftar model Gemini stabil yang BENAR-BENAR ada di Google AI API
             $fallbackModels = [
-                ['id' => 'gemini-3.5-flash-lite', 'name' => 'Gemini 3.5 Flash Lite (Free Tier / Stabil)'],
-                ['id' => 'gemini-2.5-flash-preview-05-20', 'name' => 'Gemini 2.5 Flash Preview (Free Tier / Stabil)'],
-                ['id' => 'gemini-2.5-pro-preview-05-06', 'name' => 'Gemini 2.5 Pro Preview (Pro / Akurat)'],
-                ['id' => 'gemini-2.0-flash', 'name' => 'Gemini 2.0 Flash (Free Tier / Stabil)'],
+                ['id' => 'gemini-2.0-flash', 'name' => 'Gemini 2.0 Flash (Free Tier / Cepat)'],
+                ['id' => 'gemini-2.5-flash', 'name' => 'Gemini 2.5 Flash (Stabil)'],
+                ['id' => 'gemini-2.5-pro', 'name' => 'Gemini 2.5 Pro (Pro / Akurat)'],
                 ['id' => 'gemini-1.5-flash', 'name' => 'Gemini 1.5 Flash (Free Tier / Stabil)'],
                 ['id' => 'gemini-1.5-pro', 'name' => 'Gemini 1.5 Pro (Pro / Limit Ketat)'],
             ];
 
             $availableModels = [];
-            $defaultModel = 'gemini-3.5-flash-lite';
+            $defaultModel = 'gemini-2.0-flash';
 
             if ($modelsResponse && $modelsResponse->successful()) {
                 $modelsData = $modelsResponse->json();
@@ -353,11 +352,13 @@ class UserAiConfigController extends Controller
         if ($config->provider === 'google') {
             // Tentukan URL berdasarkan metode
             if ($config->method === 'oauth_google') {
-                $adminApiKey = env('GOOGLE_GEMINI_API_KEY') ?: \App\Models\AiConfiguration::where('provider', 'google')->value('api_key');
+                $adminApiKey = app(\App\Services\AIProviderService::class)->getGoogleAdminApiKeyPublic();
                 if ($adminApiKey) {
                     $modelsResponse = Http::timeout(10)->get("https://generativelanguage.googleapis.com/v1beta/models?key={$adminApiKey}");
                 } else {
-                    return response()->json(['error' => 'Admin API key belum dikonfigurasi untuk Google AI.'], 500);
+                    return response()->json([
+                        'error' => 'Admin API key belum dikonfigurasi untuk Google AI. Pastikan GOOGLE_GEMINI_API_KEY telah diatur di .env VPS atau di Menu Admin Konfigurasi AI.'
+                    ], 500);
                 }
             } else {
                 $modelsResponse = Http::timeout(10)->get(

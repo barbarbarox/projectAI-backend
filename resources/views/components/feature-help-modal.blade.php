@@ -26,7 +26,7 @@
 
     {{-- Panel --}}
     <div class="relative z-10 w-full max-w-3xl rounded-lg overflow-hidden shadow-2xl"
-         style="background:#161616; border:1px solid #2a2a2a;"
+         style="background:var(--rs-surface-1); border:1px solid var(--rs-border-subtle);"
          x-transition:enter="transition ease-out duration-220"
          x-transition:enter-start="opacity-0 scale-95 translate-y-4"
          x-transition:enter-end="opacity-100 scale-100 translate-y-0"
@@ -35,29 +35,29 @@
          x-transition:leave-end="opacity-0 scale-95 translate-y-4">
 
         {{-- Top accent gradient bar --}}
-        <div style="height:3px; background:linear-gradient(90deg,#ef4444 0%,#dc2626 50%,#991b1b 100%);"></div>
+        <div style="height:3px; background:linear-gradient(90deg,var(--rs-red-500) 0%,var(--rs-red-500) 50%,var(--rs-red-500) 100%);"></div>
 
         {{-- ── HEADER BAR ── --}}
-        <div class="flex items-center justify-between px-6 py-3" style="border-bottom:1px solid #242424;">
+        <div class="flex items-center justify-between px-6 py-3" style="border-bottom:1px solid var(--rs-border-subtle);">
             <div class="flex items-center gap-2.5">
-                <span style="color:#ef4444; font-weight:800; font-size:0.72rem; letter-spacing:0.12em;">REDSIM</span>
-                <span style="color:#3a3a3a; font-size:0.85rem; line-height:1;">|</span>
-                <span style="color:#555; font-size:0.65rem; letter-spacing:0.18em; text-transform:uppercase;"
+                <span style="color:var(--rs-red-500); font-weight:800; font-size:0.72rem; letter-spacing:0.12em;">REDSIM</span>
+                <span style="color:var(--rs-border); font-size:0.85rem; line-height:1;">|</span>
+                <span style="color:var(--rs-text-4); font-size:0.65rem; letter-spacing:0.18em; text-transform:uppercase;"
                       x-text="currentFeatureKey === 'welcome' ? 'SELAMAT DATANG' : 'PANDUAN FITUR'"></span>
             </div>
             <button @click="close()"
-                    style="color:#555; width:26px; height:26px; border:1px solid #2e2e2e; border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:1rem; line-height:1; background:transparent; cursor:pointer;"
+                    style="color:var(--rs-text-4); width:26px; height:26px; border:1px solid var(--rs-border-subtle); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:1rem; line-height:1; background:transparent; cursor:pointer;"
                     onmouseover="this.style.color='#fff'; this.style.borderColor='#444';"
-                    onmouseout="this.style.color='#555'; this.style.borderColor='#2e2e2e';">
+                    onmouseout="this.style.color='#555'; this.style.borderColor='var(--rs-border-subtle)';">
                 &#215;
             </button>
         </div>
 
         {{-- ── TITLE SECTION ── --}}
-        <div class="px-6 py-5" style="border-bottom:1px solid #242424;">
+        <div class="px-6 py-5" style="border-bottom:1px solid var(--rs-border-subtle);">
             <h2 class="font-bold text-white" style="font-size:1.6rem; line-height:1.2; margin-bottom:0.3rem;"
                 x-text="current?.title || 'Panduan Fitur'"></h2>
-            <p style="color:#666; font-size:0.82rem;" x-text="current?.subtitle || ''"></p>
+            <p style="color:var(--rs-text-3); font-size:0.82rem;" x-text="current?.subtitle || ''"></p>
         </div>
 
         {{-- ══ BODY ══ --}}
@@ -65,22 +65,22 @@
 
             {{-- Description paragraph --}}
             <p x-show="current?.description"
-               style="color:#888; font-size:0.82rem; line-height:1.75; margin-bottom:1.4rem;"
+               style="color:var(--rs-text-3); font-size:0.82rem; line-height:1.75; margin-bottom:1.4rem;"
                x-text="current?.description"></p>
 
             {{-- ── WELCOME: Feature grid ── --}}
             <template x-if="currentFeatureKey === 'welcome' && current?.featureGrid">
                 <div>
-                    <p style="color:#444; font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; margin-bottom:0.9rem;">FITUR UNGGULAN</p>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1px; background:#242424; border:1px solid #242424; border-radius:6px; overflow:hidden; margin-bottom:1.25rem;">
+                    <p style="color:var(--rs-text-4); font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; margin-bottom:0.9rem;">FITUR UNGGULAN</p>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--rs-border-subtle); border:1px solid var(--rs-border-subtle); border-radius:6px; overflow:hidden; margin-bottom:1.25rem;">
                         <template x-for="(item, i) in current.featureGrid" :key="i">
-                            <div style="background:#1c1c1c; padding:1rem 1.1rem; display:flex; align-items:center; gap:0.75rem;">
+                            <div style="background:var(--rs-surface-1); padding:1rem 1.1rem; display:flex; align-items:center; gap:0.75rem;">
                                 {{-- SVG Icon slot: rendered via icon key --}}
-                                <div style="width:30px; height:30px; border:1.5px solid #2e2e2e; border-radius:5px; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:#ef4444;"
+                                <div style="width:30px; height:30px; border:1.5px solid var(--rs-border-subtle); border-radius:5px; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--rs-red-500);"
                                      x-html="getFeatureIcon(item.iconKey)"></div>
                                 <div>
-                                    <p style="color:#e5e5e5; font-size:0.82rem; font-weight:600; line-height:1.2;" x-text="item.title"></p>
-                                    <p style="color:#555; font-size:0.72rem; margin-top:2px;" x-text="item.desc"></p>
+                                    <p style="color:var(--rs-text); font-size:0.82rem; font-weight:600; line-height:1.2;" x-text="item.title"></p>
+                                    <p style="color:var(--rs-text-4); font-size:0.72rem; margin-top:2px;" x-text="item.desc"></p>
                                 </div>
                             </div>
                         </template>
@@ -94,35 +94,35 @@
 
                     {{-- Left: CARA MENGGUNAKAN --}}
                     <div>
-                        <p style="color:#444; font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; margin-bottom:1rem;">CARA MENGGUNAKAN</p>
+                        <p style="color:var(--rs-text-4); font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; margin-bottom:1rem;">CARA MENGGUNAKAN</p>
                         <template x-for="(step, i) in current.steps" :key="i">
                             <div>
                                 <div style="display:flex; gap:0.75rem; padding:0.65rem 0;">
-                                    <span style="color:#ef4444; font-weight:700; font-size:0.72rem; min-width:22px; padding-top:1px; flex-shrink:0;"
+                                    <span style="color:var(--rs-red-500); font-weight:700; font-size:0.72rem; min-width:22px; padding-top:1px; flex-shrink:0;"
                                           x-text="String(i+1).padStart(2,'0')"></span>
                                     <div>
-                                        <p style="color:#e0e0e0; font-size:0.8rem; font-weight:600; margin-bottom:0.2rem;"
+                                        <p style="color:var(--rs-text); font-size:0.8rem; font-weight:600; margin-bottom:0.2rem;"
                                            x-text="current.stepTitles?.[i] || ''"></p>
-                                        <p style="color:#777; font-size:0.76rem; line-height:1.6;"
+                                        <p style="color:var(--rs-text-3); font-size:0.76rem; line-height:1.6;"
                                            x-text="step"></p>
                                     </div>
                                 </div>
                                 <div x-show="i < current.steps.length - 1"
-                                     style="border-bottom:1px solid #252525;"></div>
+                                     style="border-bottom:1px solid var(--rs-border-subtle);"></div>
                             </div>
                         </template>
                     </div>
 
                     {{-- Right: MANFAAT FITUR --}}
                     <div>
-                        <p style="color:#444; font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; margin-bottom:1rem;">MANFAAT FITUR</p>
+                        <p style="color:var(--rs-text-4); font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; margin-bottom:1rem;">MANFAAT FITUR</p>
                         <div style="display:flex; flex-direction:column; gap:0.75rem;">
                             <template x-for="(b, i) in current.benefits" :key="i">
                                 <div style="display:flex; gap:0.6rem; align-items:flex-start;">
-                                    <svg style="width:13px; height:13px; color:#ef4444; flex-shrink:0; margin-top:2px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg style="width:13px; height:13px; color:var(--rs-red-500); flex-shrink:0; margin-top:2px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                                     </svg>
-                                    <p style="color:#888; font-size:0.76rem; line-height:1.6;" x-text="b"></p>
+                                    <p style="color:var(--rs-text-3); font-size:0.76rem; line-height:1.6;" x-text="b"></p>
                                 </div>
                             </template>
                         </div>
@@ -133,21 +133,21 @@
 
             {{-- ── INFO / TIPS BOX ── --}}
             <div x-show="current?.tips"
-                 style="display:flex; gap:0.75rem; align-items:flex-start; padding:0.9rem 1rem; border-radius:5px; background:#1b1212; border:1px solid #3a1f1f; margin-top:0.25rem;">
-                <div style="width:18px; height:18px; border-radius:50%; border:1.5px solid #ef4444; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px;">
-                    <span style="color:#ef4444; font-size:0.58rem; font-weight:800; line-height:1;">!</span>
+                 style="display:flex; gap:0.75rem; align-items:flex-start; padding:0.9rem 1rem; border-radius:5px; background:var(--rs-red-tint); border:1px solid var(--rs-red-tint); margin-top:0.25rem;">
+                <div style="width:18px; height:18px; border-radius:50%; border:1.5px solid var(--rs-red-500); display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px;">
+                    <span style="color:var(--rs-red-500); font-size:0.58rem; font-weight:800; line-height:1;">!</span>
                 </div>
                 <div>
-                    <p style="color:#ef4444; font-size:0.6rem; letter-spacing:0.14em; text-transform:uppercase; font-weight:700; margin-bottom:0.3rem;"
+                    <p style="color:var(--rs-red-500); font-size:0.6rem; letter-spacing:0.14em; text-transform:uppercase; font-weight:700; margin-bottom:0.3rem;"
                        x-text="current?.tipsLabel || 'CATATAN PENTING'"></p>
-                    <p style="color:#888; font-size:0.76rem; line-height:1.65;" x-text="current?.tips"></p>
+                    <p style="color:var(--rs-text-3); font-size:0.76rem; line-height:1.65;" x-text="current?.tips"></p>
                 </div>
             </div>
 
         </div>
 
         {{-- ── FOOTER ── --}}
-        <div class="flex items-center justify-between px-6 py-4" style="border-top:1px solid #242424;">
+        <div class="flex items-center justify-between px-6 py-4" style="border-top:1px solid var(--rs-border-subtle);">
 
             {{-- Checkbox (non-welcome) --}}
             <label x-show="currentFeatureKey && currentFeatureKey !== 'welcome'"
@@ -155,8 +155,8 @@
                 <input type="checkbox"
                        x-model="dontShowAgain"
                        @change="saveDontShow()"
-                       style="width:13px; height:13px; cursor:pointer; accent-color:#ef4444;">
-                <span style="color:#555; font-size:0.73rem;">Jangan tampilkan otomatis lagi</span>
+                       style="width:13px; height:13px; cursor:pointer; accent-color:var(--rs-red-500);">
+                <span style="color:var(--rs-text-4); font-size:0.73rem;">Jangan tampilkan otomatis lagi</span>
             </label>
 
             {{-- Welcome: checkbox "Jangan tampilkan lagi" --}}
@@ -165,13 +165,13 @@
                 <input type="checkbox"
                        x-model="dontShowAgain"
                        @change="saveDontShow()"
-                       style="width:13px; height:13px; cursor:pointer; accent-color:#ef4444;">
-                <span style="color:#555; font-size:0.73rem;">Jangan tampilkan lagi</span>
+                       style="width:13px; height:13px; cursor:pointer; accent-color:var(--rs-red-500);">
+                <span style="color:var(--rs-text-4); font-size:0.73rem;">Jangan tampilkan lagi</span>
             </label>
 
             {{-- Close / CTA button --}}
             <button @click="close()"
-                    style="background:linear-gradient(135deg,#ef4444,#dc2626); color:#fff; padding:0.5rem 1.3rem; border-radius:5px; font-size:0.82rem; font-weight:600; border:none; cursor:pointer; display:flex; align-items:center; gap:0.4rem; letter-spacing:0.01em;"
+                    style="background:linear-gradient(135deg,var(--rs-red-500),var(--rs-red-500)); color:var(--rs-text); padding:0.5rem 1.3rem; border-radius:5px; font-size:0.82rem; font-weight:600; border:none; cursor:pointer; display:flex; align-items:center; gap:0.4rem; letter-spacing:0.01em;"
                     onmouseover="this.style.opacity='0.9'"
                     onmouseout="this.style.opacity='1'">
                 <span x-text="currentFeatureKey === 'welcome' ? 'Mulai Eksplorasi' : 'Mengerti, Tutup'"></span>

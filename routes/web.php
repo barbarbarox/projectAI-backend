@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 // Halaman publik
 Route::get('/', fn() => view('landing'))->name('beranda');
+Route::get('/panduan', fn() => view('panduan'))->name('panduan');
 Route::get('/privacy-policy', fn() => view('legal.privacy-policy'))->name('privacy-policy');
 Route::get('/terms', fn() => view('legal.terms'))->name('terms');
 
@@ -125,7 +126,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/threat-hunt', [\App\Http\Controllers\Analisis\ThreatHuntController::class, 'index'])->name('threat-hunt.index');
         Route::post('/threat-hunt/execute', [\App\Http\Controllers\Analisis\ThreatHuntController::class, 'execute'])->name('threat-hunt.execute');
 
-        // Fase B.2: Asset Groups & Multi-Target ASM
+        // Fase B.2: Asset Groups & Multi-Target ASM (read & manage routes with rate limit)
         Route::get('/asset-groups', [\App\Http\Controllers\AssetGroupController::class, 'index'])->name('asset-groups.index');
         Route::get('/asset-groups/tambah', [\App\Http\Controllers\AssetGroupController::class, 'create'])->name('asset-groups.create');
         Route::post('/asset-groups', [\App\Http\Controllers\AssetGroupController::class, 'store'])->name('asset-groups.store');
@@ -134,8 +135,10 @@ Route::middleware('auth')->group(function () {
         Route::delete('/asset-groups/{assetGroup}', [\App\Http\Controllers\AssetGroupController::class, 'destroy'])->name('asset-groups.destroy');
         Route::post('/asset-groups/{assetGroup}/targets', [\App\Http\Controllers\AssetGroupController::class, 'addTarget'])->name('asset-groups.add-target');
         Route::delete('/asset-groups/targets/{target}', [\App\Http\Controllers\AssetGroupController::class, 'removeTarget'])->name('asset-groups.remove-target');
-        Route::post('/asset-groups/{assetGroup}/batch-scan', [\App\Http\Controllers\AssetGroupController::class, 'batchScan'])->name('asset-groups.batch-scan');
     });
+
+    // Batch scan tidak di-throttle per-request (1 request = banyak job); daily limit ditangani di controller
+    Route::post('/asset-groups/{assetGroup}/batch-scan', [\App\Http\Controllers\AssetGroupController::class, 'batchScan'])->name('asset-groups.batch-scan');
 
     // Domain verification routes (no rate limit needed)
     Route::get('/analisis/url/verifikasi/{domainVerification}', [UrlController::class, 'formVerifikasi'])->name('analisis.url.verifikasi');
@@ -151,6 +154,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/laporan/{scan}', [LaporanController::class, 'detail'])->name('laporan.detail');
         Route::get('/laporan/{scan}/pdf', [LaporanController::class, 'exportPDF'])->name('laporan.pdf');
         Route::get('/laporan/{scan}/bandingkan', [LaporanController::class, 'bandingkan'])->name('laporan.bandingkan');
+        Route::post('/laporan/{scan}/retry-ai', [LaporanController::class, 'retryAi'])->name('laporan.retry-ai');
         Route::delete('/laporan/{scan}', [LaporanController::class, 'destroy'])->name('laporan.destroy');
         Route::post('/analisis/url/ai-analisis/{scan}', [UrlController::class, 'aiAnalisis'])->name('analisis.url.ai-analisis');
         
@@ -243,10 +247,13 @@ Route::middleware('auth')->group(function () {
         Route::delete('/pengguna/{user}', [\App\Http\Controllers\AdminUserController::class, 'destroy'])->name('admin.users.destroy');
 
         // Konfigurasi WhatsApp (OpenWA)
+        Route::get('/whatsapp', fn() => redirect()->route('admin.wa-settings'));
         Route::get('/wa-settings', [\App\Http\Controllers\AdminUserController::class, 'waSettings'])->name('admin.wa-settings');
         Route::post('/wa-settings', [\App\Http\Controllers\AdminUserController::class, 'updateWaSettings'])->name('admin.wa-settings.update');
         Route::post('/wa-settings/test', [\App\Http\Controllers\AdminUserController::class, 'testWaMessage'])->name('admin.wa-settings.test');
         Route::get('/wa-settings/status', [\App\Http\Controllers\AdminUserController::class, 'checkWaStatus'])->name('admin.wa-settings.status');
+        Route::post('/wa-settings/start', [\App\Http\Controllers\AdminUserController::class, 'startWaSession'])->name('admin.wa-settings.start');
+        Route::post('/wa-settings/logout', [\App\Http\Controllers\AdminUserController::class, 'logoutWaSession'])->name('admin.wa-settings.logout');
 
     });
 

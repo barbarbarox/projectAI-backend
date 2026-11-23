@@ -6,30 +6,30 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'DejaVu Sans',sans-serif;color:#1a1a2e;font-size:11px;line-height:1.55}
-.rh{background:#0a0e1a;color:#fff;padding:22px 28px}
+.rh{background:var(--rs-canvas);color:#fff;padding:22px 28px}
 .rh h1{font-size:19px;font-weight:900;color:#dc2626}
-.rh .meta{font-size:10px;color:#94a3b8;margin-top:5px}
+.rh .meta{font-size:10px;color:var(--rs-text-2);margin-top:5px}
 .rh .meta span{margin-right:16px}
 .sg{background:#f8fafc;border-bottom:3px solid #dc2626}
 .sg table{width:100%;border-collapse:collapse}
 .sg td{text-align:center;padding:14px 8px;border-right:1px solid #e2e8f0}
 .sg td:last-child{border-right:none}
 .sn{font-size:24px;font-weight:900;line-height:1;color:#1a1a2e;}
-.sl{font-size:9px;color:#64748b;margin-top:3px;text-transform:uppercase}
+.sl{font-size:9px;color:var(--rs-text-3);margin-top:3px;text-transform:uppercase}
 .sec{padding:16px 24px;border-bottom:1px solid #e2e8f0}
-.stl{font-size:13px;font-weight:700;color:#0a0e1a;border-left:3px solid #dc2626;padding-left:8px;margin-bottom:10px;text-transform:uppercase}
+.stl{font-size:13px;font-weight:700;color:var(--rs-canvas);border-left:3px solid #dc2626;padding-left:8px;margin-bottom:10px;text-transform:uppercase}
 .bk{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:700;background:#fca5a5;color:#7f1d1d}
 .bt{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:700;background:#fed7aa;color:#9a3412}
 .bs{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:700;background:#fef08a;color:#854d0e}
 .bl{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:700;background:#bbf7d0;color:#166534}
 .sc{background:#0d1117;color:#e2e8f0;border-radius:5px;padding:10px 14px;margin-top:8px;margin-bottom:12px;font-family:monospace;font-size:9.5px;line-height:1.4}
 .term-cmd{color:#10b981;font-weight:bold;}
-.term-out{color:#94a3b8;}
+.term-out{color:var(--rs-text-2);}
 .term-err{color:#ef4444;}
 .term-op{color:#3b82f6;font-style:italic;}
 .step-box{border:1px solid #e2e8f0;border-radius:5px;padding:12px 16px;margin-bottom:16px;page-break-inside:avoid;background:#fff}
 .step-title{font-size:11px;font-weight:bold;color:#1a1a2e;margin-bottom:4px}
-.step-meta{font-size:9px;color:#64748b;margin-bottom:8px}
+.step-meta{font-size:9px;color:var(--rs-text-3);margin-bottom:8px}
 .step-finding{background:#fef2f2;border-left:3px solid #ef4444;padding:6px 10px;font-size:10px;margin-top:8px;color:#7f1d1d}
 .pb{page-break-before:always}
 ul.mitigasi { padding-left: 20px; font-size: 10px; }
@@ -85,7 +85,7 @@ ul.mitigasi li { margin-bottom: 4px; }
                 </div>
                 
                 @if(!empty($langkah['komentar_operator']))
-                    <p style="font-size:10px; color:#475569; margin-bottom:8px">
+                    <p style="font-size:10px; color:var(--rs-text-4); margin-bottom:8px">
                         <em>"{{ $langkah['komentar_operator'] }}"</em>
                     </p>
                 @endif
@@ -141,7 +141,7 @@ ul.mitigasi li { margin-bottom: 4px; }
     </ul>
     
     <div class="stl" style="border-left-color: #ef4444; margin-top: 20px;">Narasi Teknis (Post-Mortem)</div>
-    <div style="font-size: 10px; color: #475569; line-height: 1.6; margin-bottom: 16px;">
+    <div style="font-size: 10px; color: var(--rs-text-4); line-height: 1.6; margin-bottom: 16px;">
         {!! nl2br(e($simulasi->narasi_teknis)) !!}
     </div>
     
@@ -149,7 +149,7 @@ ul.mitigasi li { margin-bottom: 4px; }
         <tr>
             <td style="width: 50%; vertical-align: top; padding-right: 10px;">
                 <div class="stl" style="border-left-color: #8b5cf6;">MITRE ATT&CK Mapping</div>
-                <ul style="padding-left: 20px; font-size: 10px; color: #475569;">
+                <ul style="padding-left: 20px; font-size: 10px; color: var(--rs-text-4);">
                     @if(is_array($simulasi->fase_attck))
                         @foreach($simulasi->fase_attck as $fase)
                             <li style="margin-bottom: 4px;">{{ $fase }}</li>
@@ -160,8 +160,8 @@ ul.mitigasi li { margin-bottom: 4px; }
                 </ul>
             </td>
             <td style="width: 50%; vertical-align: top; padding-left: 10px;">
-                <div class="stl" style="border-left-color: #64748b;">Kill Chain</div>
-                <ol style="padding-left: 20px; font-size: 10px; color: #475569;">
+                <div class="stl" style="border-left-color: var(--rs-text-3);">Kill Chain</div>
+                <ol style="padding-left: 20px; font-size: 10px; color: var(--rs-text-4);">
                     @php $rantai = is_array($simulasi->rantai_serangan) ? $simulasi->rantai_serangan : []; @endphp
                     @if(count($rantai) > 0)
                         @foreach($rantai as $step)

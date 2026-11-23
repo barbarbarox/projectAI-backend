@@ -12,17 +12,33 @@
 @endphp
 
 <div class="space-y-6">
-    {{-- Skor Reputasi Overview --}}
+    {{-- Skor Keamanan Overview --}}
     <div class="grid md:grid-cols-4 gap-4">
-        <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6 text-center">
+        <div class="rs-panel p-6 text-center">
             @php
-                $skor = $data['skor_reputasi'] ?? 0;
-                $color = $skor >= 70 ? '#22c55e' : ($skor >= 50 ? '#eab308' : '#ef4444');
+                $skorAI   = $scan->skor_keamanan ?? null;
+                $skorRep  = $data['skor_reputasi'] ?? 0;
+                // Gunakan skor AI jika tersedia, fallback ke skor reputasi
+                $skorUtama = $skorAI ?? $skorRep;
+                $colorUtama = $skorUtama >= 70 ? 'var(--rs-success)' : ($skorUtama >= 50 ? 'var(--rs-warning)' : 'var(--rs-sev-critical)');
+                $colorRep   = $skorRep  >= 70 ? 'var(--rs-success)' : ($skorRep  >= 50 ? 'var(--rs-warning)' : 'var(--rs-sev-critical)');
             @endphp
-            <div class="text-4xl font-black" style="color: {{ $color }}">{{ $skor }}</div>
-            <p class="text-xs text-[#64748b] mt-1">Skor Reputasi</p>
+            <div class="text-4xl font-black" style="color: {{ $colorUtama }}">{{ $skorUtama }}</div>
+            @if($skorAI !== null)
+                <p class="text-xs mt-1 font-semibold" style="color:var(--rs-text-2)">Skor Keamanan</p>
+                <p class="text-[10px] mt-0.5" style="color:var(--rs-text-4)">Analisis AI (0–100)</p>
+                @if($skorRep != $skorAI)
+                <div class="mt-2 pt-2" style="border-top:1px solid var(--rs-border)">
+                    <span class="text-sm font-semibold" style="color:{{ $colorRep }}">{{ $skorRep }}</span>
+                    <p class="text-[10px]" style="color:var(--rs-text-4)">Skor Reputasi (VT/URLScan)</p>
+                </div>
+                @endif
+            @else
+                <p class="text-xs mt-1" style="color:var(--rs-text-3)">Skor Reputasi</p>
+                <p class="text-[10px] mt-0.5" style="color:var(--rs-text-4)">VirusTotal / URLScan</p>
+            @endif
         </div>
-        <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6 text-center">
+        <div class="rs-panel p-6 text-center">
             @php
                 $status = $data['status'] ?? 'unknown';
                 $statusColor = match($status) { 'aman' => 'text-green-400', 'mencurigakan' => 'text-yellow-400', 'berbahaya' => 'text-red-400', default => 'text-gray-400' };
@@ -36,34 +52,34 @@
                 @endif
                 {{ $statusLabel }}
             </div>
-            <p class="text-xs text-[#64748b] mt-1">Status Keamanan</p>
+            <p class="text-xs mt-1" style="color:var(--rs-text-3)">Status Keamanan</p>
         </div>
-        <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6 text-center">
-            <div class="text-lg font-bold text-[#00d4ff]">{{ $data['virustotal']['malicious_count'] ?? 0 }}/{{ $data['virustotal']['total_engines'] ?? 0 }}</div>
-            <p class="text-xs text-[#64748b] mt-1">Vendor VT Flag</p>
+        <div class="rs-panel p-6 text-center">
+            <div class="text-lg font-bold" style="color:var(--rs-text)">{{ $data['virustotal']['malicious_count'] ?? 0 }}/{{ $data['virustotal']['total_engines'] ?? 0 }}</div>
+            <p class="text-xs mt-1" style="color:var(--rs-text-3)">Vendor VT Flag</p>
         </div>
-        <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6 text-center">
+        <div class="rs-panel p-6 text-center">
             <div class="text-lg font-bold {{ ($data['security_headers']['skor'] ?? 0) >= 70 ? 'text-green-400' : (($data['security_headers']['skor'] ?? 0) >= 40 ? 'text-yellow-400' : 'text-red-400') }}">{{ $data['security_headers']['skor'] ?? 0 }}/100</div>
-            <p class="text-xs text-[#64748b] mt-1">Skor Headers</p>
+            <p class="text-xs mt-1" style="color:var(--rs-text-3)">Skor Headers</p>
         </div>
     </div>
 
     {{-- Skor Breakdown (Intens Only) --}}
     @if($isIntens && !empty($data['skor_breakdown']))
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
-        <h3 class="text-sm font-semibold text-[#00d4ff] mb-4 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg> Breakdown Skor Keamanan</h3>
+    <div class="rs-panel p-6">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg> Breakdown Skor Keamanan</h3>
         @php $breakdown = $data['skor_breakdown']; @endphp
         <div class="grid md:grid-cols-3 lg:grid-cols-5 gap-3">
             @foreach(['virustotal' => 'VirusTotal', 'headers' => 'Headers', 'ssl' => 'SSL/TLS', 'cookies' => 'Cookies', 'cors' => 'CORS', 'http_methods' => 'HTTP Methods', 'redirects' => 'Redirects'] as $key => $label)
             @if(isset($breakdown[$key]))
-            <div class="rounded-xl bg-[#0a0e1a] border border-[#1e2d4a] p-3 text-center">
+            <div class="rs-panel p-3 text-center">
                 @php
                     $bSkor = $breakdown[$key]['skor'] ?? 0;
                     $bColor = $bSkor >= 70 ? 'text-green-400' : ($bSkor >= 40 ? 'text-yellow-400' : 'text-red-400');
                 @endphp
                 <div class="text-lg font-bold {{ $bColor }}">{{ $bSkor }}</div>
-                <p class="text-xs text-[#64748b]">{{ $label }}</p>
-                <p class="text-[10px] text-[#475569]">{{ $breakdown[$key]['bobot'] ?? '' }}</p>
+                <p class="text-xs " style="color:var(--rs-text-3)">{{ $label }}</p>
+                <p class="text-[10px] " style="color:var(--rs-text-4)">{{ $breakdown[$key]['bobot'] ?? '' }}</p>
             </div>
             @endif
             @endforeach
@@ -84,12 +100,12 @@
     @endif
 
     {{-- SSL Certificate --}}
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
-        <h3 class="text-sm font-semibold text-[#00d4ff] mb-4 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg> Status SSL/TLS</h3>
+    <div class="rs-panel p-6">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg> Status SSL/TLS</h3>
         @php $ssl = $data['ssl'] ?? []; @endphp
         <div class="grid md:grid-cols-3 gap-4">
             <div>
-                <p class="text-xs text-[#64748b]">Status</p>
+                <p class="text-xs " style="color:var(--rs-text-3)">Status</p>
                 @php
                     $sslStatus = $ssl['status'] ?? 'unknown';
                     $sslColor = match($sslStatus) { 'valid' => 'text-green-400', 'expired' => 'text-red-400', 'self_signed' => 'text-yellow-400', default => 'text-gray-400' };
@@ -106,31 +122,31 @@
             </div>
             @if(!empty($ssl['issuer']))
             <div>
-                <p class="text-xs text-[#64748b]">Penerbit</p>
+                <p class="text-xs " style="color:var(--rs-text-3)">Penerbit</p>
                 <p class="text-sm font-medium">{{ $ssl['issuer'] }}</p>
             </div>
             @endif
             @if(!empty($ssl['days_until_expiry']))
             <div>
-                <p class="text-xs text-[#64748b]">Kedaluwarsa</p>
+                <p class="text-xs " style="color:var(--rs-text-3)">Kedaluwarsa</p>
                 <p class="text-sm font-medium {{ $ssl['days_until_expiry'] < 30 ? 'text-yellow-400' : 'text-green-400' }}">{{ $ssl['days_until_expiry'] }} hari lagi</p>
             </div>
             @endif
             @if($isIntens && !empty($ssl['protocol']))
             <div>
-                <p class="text-xs text-[#64748b]">Protokol</p>
+                <p class="text-xs " style="color:var(--rs-text-3)">Protokol</p>
                 <p class="text-sm font-medium {{ ($ssl['weak_protocol'] ?? false) ? 'text-red-400' : '' }}">{{ $ssl['protocol'] }} @if($ssl['weak_protocol'] ?? false) <span class="text-xs text-red-400 font-semibold">[Lemah]</span> @endif</p>
             </div>
             @endif
             @if($isIntens && !empty($ssl['cipher_name']))
             <div>
-                <p class="text-xs text-[#64748b]">Cipher Suite</p>
+                <p class="text-xs " style="color:var(--rs-text-3)">Cipher Suite</p>
                 <p class="text-sm font-medium {{ ($ssl['weak_cipher'] ?? false) ? 'text-red-400' : '' }}">{{ $ssl['cipher_name'] }} ({{ $ssl['cipher_bits'] ?? '?' }}-bit)</p>
             </div>
             @endif
             @if($isIntens && !empty($ssl['signature_alg']))
             <div>
-                <p class="text-xs text-[#64748b]">Signature Algorithm</p>
+                <p class="text-xs " style="color:var(--rs-text-3)">Signature Algorithm</p>
                 <p class="text-sm font-medium {{ ($ssl['weak_signature'] ?? false) ? 'text-red-400' : '' }}">{{ $ssl['signature_alg'] }}</p>
             </div>
             @endif
@@ -148,8 +164,8 @@
     </div>
 
     {{-- Security Headers --}}
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
-        <h3 class="text-sm font-semibold text-[#00d4ff] mb-4 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg> Security Headers ({{ $isIntens ? '15' : '6' }} Diperiksa)</h3>
+    <div class="rs-panel p-6">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg> Security Headers ({{ $isIntens ? '15' : '6' }} Diperiksa)</h3>
         @php $headers = $isIntens ? ($data['security_headers']['headers_keamanan'] ?? []) : ($data['security_headers']['headers'] ?? []); @endphp
         <div class="space-y-2">
             @foreach($headers as $name => $info)
@@ -165,7 +181,7 @@
                     <div class="min-w-0">
                         <span class="text-sm font-medium flex items-center gap-2">{{ $name }} @if($info['kritis'] ?? false)<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">Kritis</span>@endif</span>
                         @if($isIntens && !empty($info['deskripsi']))
-                        <p class="text-[11px] text-[#64748b] truncate">{{ $info['deskripsi'] }}</p>
+                        <p class="text-[11px] truncate" style="color:var(--rs-text-3)">{{ $info['deskripsi'] }}</p>
                         @endif
                         @if($isIntens && !empty($info['catatan']))
                         <p class="text-[11px] text-yellow-400">{{ $info['catatan'] }}</p>
@@ -184,17 +200,17 @@
         </div>
 
         @if($isIntens && !empty($data['security_headers']['headers_sensitif']))
-        <div class="mt-4 pt-4 border-t border-[#1e2d4a]">
+        <div class="mt-4 pt-4 border-t" style="border-color:var(--rs-border)">
             <h4 class="text-xs font-semibold text-yellow-400 mb-2 flex items-center gap-1.5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg> Headers yang Expose Informasi</h4>
             @foreach($data['security_headers']['headers_sensitif'] as $name => $info)
             <div class="flex items-center justify-between px-4 py-2 rounded-lg bg-yellow-500/5 border border-yellow-500/20 mb-1">
                 <div>
                     <span class="text-sm text-yellow-400">{{ $name }}</span>
                     @if(is_array($info))
-                    <p class="text-[11px] text-[#64748b]">{{ $info['deskripsi'] ?? '' }}</p>
+                    <p class="text-[11px] " style="color:var(--rs-text-3)">{{ $info['deskripsi'] ?? '' }}</p>
                     @endif
                 </div>
-                <span class="text-xs text-[#94a3b8]">{{ is_array($info) ? ($info['nilai'] ?? '') : $info }}</span>
+                <span class="text-xs " style="color:var(--rs-text-2)">{{ is_array($info) ? ($info['nilai'] ?? '') : $info }}</span>
             </div>
             @endforeach
         </div>
@@ -203,17 +219,17 @@
 
     {{-- DNS Reconnaissance (Intens Only) --}}
     @if($isIntens && !empty($data['dns_recon']) && empty($data['dns_recon']['error']))
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
-        <h3 class="text-sm font-semibold text-[#7c3aed] mb-4 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg> DNS Reconnaissance</h3>
+    <div class="rs-panel p-6">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg> DNS Reconnaissance</h3>
         @php $dns = $data['dns_recon']; @endphp
         <div class="grid md:grid-cols-2 gap-4">
             {{-- IP Addresses --}}
             @if(!empty($dns['ip_addresses']))
             <div>
-                <p class="text-xs text-[#64748b] mb-1">IP Address</p>
+                <p class="text-xs mb-1" style="color:var(--rs-text-3)">IP Address</p>
                 <div class="flex flex-wrap gap-1.5">
                     @foreach($dns['ip_addresses'] as $ip)
-                    <span class="px-2 py-1 rounded bg-[#1e2d4a] text-xs text-[#94a3b8] font-mono">{{ $ip }}</span>
+                    <span class="rs-tag font-mono">{{ $ip }}</span>
                     @endforeach
                 </div>
             </div>
@@ -222,10 +238,10 @@
             {{-- Nameservers --}}
             @if(!empty($dns['nameservers']))
             <div>
-                <p class="text-xs text-[#64748b] mb-1">Nameservers</p>
+                <p class="text-xs mb-1" style="color:var(--rs-text-3)">Nameservers</p>
                 <div class="flex flex-wrap gap-1.5">
                     @foreach($dns['nameservers'] as $ns)
-                    <span class="px-2 py-1 rounded bg-[#1e2d4a] text-xs text-[#94a3b8]">{{ $ns }}</span>
+                    <span class="rs-tag">{{ $ns }}</span>
                     @endforeach
                 </div>
             </div>
@@ -234,9 +250,9 @@
             {{-- MX Records --}}
             @if(!empty($dns['mx_records']))
             <div>
-                <p class="text-xs text-[#64748b] mb-1">MX Records</p>
+                <p class="text-xs mb-1" style="color:var(--rs-text-3)">MX Records</p>
                 @foreach($dns['mx_records'] as $mx)
-                <div class="text-xs text-[#94a3b8]"><span class="text-[#64748b]">[{{ $mx['priority'] ?? '?' }}]</span> {{ $mx['host'] ?? '' }}</div>
+                <div class="text-xs " style="color:var(--rs-text-2)"><span class="" style="color:var(--rs-text-3)">[{{ $mx['priority'] ?? '?' }}]</span> {{ $mx['host'] ?? '' }}</div>
                 @endforeach
             </div>
             @endif
@@ -244,10 +260,10 @@
             {{-- CDN/WAF Detection --}}
             @if(!empty($dns['cdn_waf']))
             <div>
-                <p class="text-xs text-[#64748b] mb-1">CDN/WAF Terdeteksi</p>
+                <p class="text-xs mb-1" style="color:var(--rs-text-3)">CDN/WAF Terdeteksi</p>
                 <div class="flex flex-wrap gap-1.5">
                     @foreach($dns['cdn_waf'] as $cdn)
-                    <span class="px-2 py-1 rounded bg-blue-500/10 text-xs text-blue-400 border border-blue-500/20">{{ $cdn }}</span>
+                    <span class="px-2 py-1 rounded bg-[--rs-surface-2]/30 text-xs text-[--rs-text-3] border border-[--rs-border-subtle]">{{ $cdn }}</span>
                     @endforeach
                 </div>
             </div>
@@ -256,8 +272,8 @@
 
         {{-- Email Security --}}
         @if(!empty($dns['email_security']))
-        <div class="mt-4 pt-4 border-t border-[#1e2d4a]">
-            <h4 class="text-xs font-semibold text-[#64748b] mb-2">Email Security</h4>
+        <div class="mt-4 pt-4 border-t" style="border-color:var(--rs-border)">
+            <h4 class="text-xs font-semibold mb-2" style="color:var(--rs-text-3)">Email Security</h4>
             <div class="flex flex-wrap gap-2">
                 @foreach(['spf' => 'SPF', 'dkim' => 'DKIM', 'dmarc' => 'DMARC'] as $key => $label)
                 <span class="px-3 py-1.5 rounded-lg text-xs font-medium {{ ($dns['email_security'][$key] ?? false) ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20' }}">
@@ -275,9 +291,9 @@
 
     {{-- Port Scan (Intens Only) --}}
     @if($isIntens && !empty($data['port_scan']['ports']))
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
-        <h3 class="text-sm font-semibold text-[#7c3aed] mb-1 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path></svg> Port Scan</h3>
-        <p class="text-xs text-[#64748b] mb-4">{{ $data['port_scan']['open_count'] ?? 0 }} port terbuka dari {{ count($data['port_scan']['ports']) }} yang diperiksa</p>
+    <div class="rs-panel p-6">
+        <h3 class="text-sm font-semibold mb-1 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path></svg> Port Scan</h3>
+        <p class="text-xs mb-4" style="color:var(--rs-text-3)">{{ $data['port_scan']['open_count'] ?? 0 }} port terbuka dari {{ count($data['port_scan']['ports']) }} yang diperiksa</p>
 
         @php $openPorts = array_filter($data['port_scan']['ports'], fn($p) => $p['status'] === 'open'); @endphp
 
@@ -289,7 +305,7 @@
                     'kritis' => 'border-red-500/30 bg-red-500/5',
                     'tinggi' => 'border-orange-500/30 bg-orange-500/5',
                     'sedang' => 'border-yellow-500/30 bg-yellow-500/5',
-                    default => 'border-[#1e2d4a] bg-[#0a0e1a]',
+                    default => 'rs-panel',
                 };
                 $portBadgeColor = match($port['risiko'] ?? 'rendah') {
                     'kritis' => 'bg-red-500/20 text-red-400',
@@ -300,9 +316,9 @@
             @endphp
             <div class="flex items-center justify-between px-4 py-2.5 rounded-lg {{ $portRisikoColor }} border">
                 <div class="flex items-center gap-3">
-                    <span class="text-sm font-mono font-bold text-[#00d4ff]">{{ $port['port'] }}</span>
+                    <span class="text-sm font-mono font-bold" style="color:var(--rs-text)">{{ $port['port'] }}</span>
                     <span class="text-sm font-medium">{{ $port['service'] }}</span>
-                    <span class="text-[11px] text-[#64748b]">{{ $port['deskripsi'] }}</span>
+                    <span class="text-[11px] " style="color:var(--rs-text-3)">{{ $port['deskripsi'] }}</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="text-[10px] px-2 py-0.5 rounded {{ $portBadgeColor }} uppercase font-semibold">{{ $port['risiko'] }}</span>
@@ -328,15 +344,15 @@
 
     {{-- Cookie Security (Intens Only) --}}
     @if($isIntens && !empty($data['cookie_security']['cookies']))
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
-        <h3 class="text-sm font-semibold text-[#7c3aed] mb-1 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> Cookie Security</h3>
-        <p class="text-xs text-[#64748b] mb-4">{{ $data['cookie_security']['total'] ?? 0 }} cookies ditemukan — Skor: <span class="{{ ($data['cookie_security']['skor'] ?? 100) >= 70 ? 'text-green-400' : (($data['cookie_security']['skor'] ?? 100) >= 40 ? 'text-yellow-400' : 'text-red-400') }}">{{ $data['cookie_security']['skor'] ?? 100 }}/100</span></p>
+    <div class="rs-panel p-6">
+        <h3 class="text-sm font-semibold mb-1 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> Cookie Security</h3>
+        <p class="text-xs mb-4" style="color:var(--rs-text-3)">{{ $data['cookie_security']['total'] ?? 0 }} cookies ditemukan — Skor: <span class="{{ ($data['cookie_security']['skor'] ?? 100) >= 70 ? 'text-green-400' : (($data['cookie_security']['skor'] ?? 100) >= 40 ? 'text-yellow-400' : 'text-red-400') }}">{{ $data['cookie_security']['skor'] ?? 100 }}/100</span></p>
 
         <div class="space-y-2">
             @foreach($data['cookie_security']['cookies'] as $cookie)
-            <div class="px-4 py-3 rounded-lg bg-[#0a0e1a] border border-[#1e2d4a]">
+            <div class="rs-panel p-4">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-sm font-medium font-mono {{ ($cookie['is_session'] ?? false) ? 'text-yellow-400' : 'text-[#94a3b8]' }}">{{ $cookie['name'] }} @if($cookie['is_session'] ?? false)<span class="text-[10px] px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300 ml-1">Session</span>@endif</span>
+                    <span class="text-sm font-medium font-mono {{ ($cookie['is_session'] ?? false) ? 'text-yellow-400' : '" style="color:var(--rs-text-2)' }}">{{ $cookie['name'] }} @if($cookie['is_session'] ?? false)<span class="text-[10px] px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300 ml-1">Session</span>@endif</span>
                     <span class="text-xs {{ ($cookie['skor'] ?? 0) >= 70 ? 'text-green-400' : (($cookie['skor'] ?? 0) >= 40 ? 'text-yellow-400' : 'text-red-400') }}">{{ $cookie['skor'] ?? 0 }}/100</span>
                 </div>
                 <div class="flex flex-wrap gap-2">
@@ -359,8 +375,8 @@
 
     {{-- CORS Configuration (Intens Only) --}}
     @if($isIntens && !empty($data['cors_config']))
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
-        <h3 class="text-sm font-semibold text-[#7c3aed] mb-4 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg> CORS Configuration</h3>
+    <div class="rs-panel p-6">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg> CORS Configuration</h3>
 
         @if($data['cors_config']['vulnerable'] ?? false)
         <div class="px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/30 mb-4 flex items-center gap-2">
@@ -386,9 +402,9 @@
 
         <div class="space-y-2">
             @foreach($data['cors_config']['tests'] ?? [] as $test)
-            <div class="flex items-center justify-between px-4 py-2 rounded-lg bg-[#0a0e1a] border border-[#1e2d4a]">
+            <div class="rs-panel flex items-center justify-between p-3">
                 <div>
-                    <span class="text-xs text-[#64748b]">Origin:</span> <code class="text-xs text-[#94a3b8]">{{ $test['test_origin'] }}</code>
+                    <span class="text-xs " style="color:var(--rs-text-3)">Origin:</span> <code class="text-xs " style="color:var(--rs-text-2)">{{ $test['test_origin'] }}</code>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-medium {{ ($test['origin_reflected'] ?? false) ? 'text-red-400' : 'text-green-400' }}">{{ ($test['origin_reflected'] ?? false) ? 'Reflected [Risk]' : 'Blocked ✓' }}</span>
@@ -401,8 +417,8 @@
 
     {{-- HTTP Methods (Intens Only) --}}
     @if($isIntens && !empty($data['http_methods']['methods']))
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
-        <h3 class="text-sm font-semibold text-[#7c3aed] mb-4 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg> HTTP Method Enumeration</h3>
+    <div class="rs-panel p-6">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg> HTTP Method Enumeration</h3>
 
         @if(!empty($data['http_methods']['masalah']))
         <div class="mb-3 space-y-1">
@@ -418,7 +434,7 @@
         <div class="flex flex-wrap gap-2">
             @foreach($data['http_methods']['methods'] as $method)
             @php
-                $methodColor = 'bg-[#1e2d4a] text-[#64748b] border-[#1e2d4a]';
+                $methodColor = 'rs-tag';
                 if ($method['allowed'] ?? false) {
                     $methodColor = ($method['berbahaya'] ?? false)
                         ? 'bg-red-500/10 text-red-400 border-red-500/30'
@@ -436,8 +452,8 @@
 
     {{-- Redirect Chain (Intens Only) --}}
     @if($isIntens && !empty($data['redirect_chain']['chain']) && count($data['redirect_chain']['chain']) > 1)
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
-        <h3 class="text-sm font-semibold text-[#7c3aed] mb-4 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg> Redirect Chain ({{ $data['redirect_chain']['total_redirects'] ?? 0 }} redirect)</h3>
+    <div class="rs-panel p-6">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg> Redirect Chain ({{ $data['redirect_chain']['total_redirects'] ?? 0 }} redirect)</h3>
 
         @if(!empty($data['redirect_chain']['masalah']))
         <div class="mb-3 space-y-1">
@@ -453,12 +469,12 @@
         <div class="space-y-1">
             @foreach($data['redirect_chain']['chain'] as $i => $step)
             <div class="flex items-center gap-2">
-                <span class="text-[10px] px-1.5 py-0.5 rounded {{ in_array($step['status'], [301, 302, 303, 307, 308]) ? 'bg-yellow-500/20 text-yellow-400' : ($step['status'] === 200 ? 'bg-green-500/20 text-green-400' : 'bg-[#1e2d4a] text-[#64748b]') }}">{{ $step['status'] }}</span>
-                <code class="text-xs text-[#94a3b8] truncate">{{ $step['url'] }}</code>
+                <span class="text-[10px] px-1.5 py-0.5 rounded {{ in_array($step['status'], [301, 302, 303, 307, 308]) ? 'bg-yellow-500/20 text-yellow-400' : ($step['status'] === 200 ? 'bg-green-500/20 text-green-400' : 'rs-tag') }}">{{ $step['status'] }}</span>
+                <code class="text-xs truncate" style="color:var(--rs-text-2)">{{ $step['url'] }}</code>
             </div>
             @if(!$loop->last)
             <div class="flex items-center gap-2 pl-3">
-                <svg class="w-3 h-3 text-[#475569]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                <svg class="w-3 h-3 " style="color:var(--rs-text-4)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
             </div>
             @endif
             @endforeach
@@ -494,13 +510,13 @@
 
     {{-- Server Info (Intens Only) --}}
     @if($isIntens && !empty($data['server_info']))
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
-        <h3 class="text-sm font-semibold text-[#7c3aed] mb-4 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg> Informasi Server</h3>
+    <div class="rs-panel p-6">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg> Informasi Server</h3>
         <div class="grid md:grid-cols-2 gap-4">
             @foreach(['ip' => 'IP Address', 'asn' => 'ASN', 'asnname' => 'Nama ASN', 'country' => 'Negara', 'server' => 'Server Software'] as $key => $label)
             @if(!empty($data['server_info'][$key]))
             <div>
-                <p class="text-xs text-[#64748b]">{{ $label }}</p>
+                <p class="text-xs " style="color:var(--rs-text-3)">{{ $label }}</p>
                 <p class="text-sm font-medium">{{ $data['server_info'][$key] }}</p>
             </div>
             @endif
@@ -526,8 +542,8 @@
 
     {{-- Common Files (Intens Only) --}}
     @if($isIntens && !empty($data['common_files']))
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
-        <h3 class="text-sm font-semibold text-[#7c3aed] mb-4 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg> Pemeriksaan File & Path Sensitif ({{ count($data['common_files']) }})</h3>
+    <div class="rs-panel p-6">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg> Pemeriksaan File & Path Sensitif ({{ count($data['common_files']) }})</h3>
 
         @php
             $exposed = array_filter($data['common_files'], fn($f) => $f['terekspos'] ?? false);
@@ -560,12 +576,12 @@
 
         @foreach($kategoris as $kat => $files)
         <div class="mb-3">
-            <h4 class="text-xs font-semibold text-[#64748b] mb-1.5">{{ $kategoriLabels[$kat] ?? ucfirst($kat) }}</h4>
+            <h4 class="text-xs font-semibold mb-1.5" style="color:var(--rs-text-3)">{{ $kategoriLabels[$kat] ?? ucfirst($kat) }}</h4>
             <div class="space-y-1">
                 @foreach($files as $file)
-                <div class="flex items-center justify-between px-4 py-2 rounded-lg {{ ($file['terekspos'] ?? false) ? 'bg-red-500/5 border border-red-500/20' : 'bg-[#0a0e1a] border border-[#1e2d4a]' }}">
+                <div class="flex items-center justify-between px-4 py-2 rounded-lg {{ ($file['terekspos'] ?? false) ? 'bg-red-500/5 border border-red-500/20' : 'rs-panel' }}">
                     <div class="flex items-center gap-2 min-w-0">
-                        <code class="text-xs {{ ($file['terekspos'] ?? false) ? 'text-red-400' : 'text-[#94a3b8]' }}">{{ $file['path'] }}</code>
+                        <code class="text-xs {{ ($file['terekspos'] ?? false) ? 'text-red-400' : '" style="color:var(--rs-text-2)' }}">{{ $file['path'] }}</code>
                         @if($file['terekspos'] ?? false)
                         <span class="text-[10px] px-1.5 py-0.5 rounded bg-{{ $file['risiko'] === 'kritis' ? 'red' : ($file['risiko'] === 'tinggi' ? 'orange' : 'yellow') }}-500/20 text-{{ $file['risiko'] === 'kritis' ? 'red' : ($file['risiko'] === 'tinggi' ? 'orange' : 'yellow') }}-400 uppercase font-semibold shrink-0">{{ $file['risiko'] }}</span>
                         @endif
@@ -589,20 +605,32 @@
 
     {{-- AI Analysis Button / Results --}}
     @if($isIntens || $scan->mode_scan === 'biasa')
-    <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6">
+    <div class="rs-panel p-6">
         @if($hasAI)
             {{-- AI Results --}}
-            <h3 class="text-sm font-semibold text-[#7c3aed] mb-4 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg> Analisis AI</h3>
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                <h3 class="text-sm font-semibold flex items-center gap-2" style="color:var(--rs-text)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    Analisis AI
+                </h3>
+                <form method="POST" action="{{ route('analisis.url.ai-analisis', $scan->id) }}">
+                    @csrf
+                    <button type="submit" class="px-3 py-1.5 bg-[var(--rs-surface-2)] hover:bg-[var(--rs-surface-3)] text-xs font-medium rounded-lg border border-[var(--rs-border)] transition-colors flex items-center gap-1.5" style="color:var(--rs-text-2)">
+                        <svg class="w-3.5 h-3.5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        Analisis Ulang AI
+                    </button>
+                </form>
+            </div>
             @if($scan->ringkasan_eksekutif)
-            <div class="mb-4 p-4 rounded-xl bg-[#0a0e1a] border border-[#1e2d4a]">
-                <h4 class="text-xs font-semibold text-[#00d4ff] mb-2">Ringkasan Eksekutif</h4>
-                <p class="text-sm text-[#94a3b8] whitespace-pre-line">{{ $scan->ringkasan_eksekutif }}</p>
+            <div class="mb-4 p-4 rs-panel">
+                <h4 class="text-xs font-semibold mb-2" style="color:var(--rs-text)">Ringkasan Eksekutif</h4>
+                <p class="text-sm whitespace-pre-line" style="color:var(--rs-text-2)">{{ $scan->ringkasan_eksekutif }}</p>
             </div>
             @endif
             @if($scan->ringkasan_teknis)
-            <div class="p-4 rounded-xl bg-[#0a0e1a] border border-[#1e2d4a]">
-                <h4 class="text-xs font-semibold text-[#7c3aed] mb-2">Ringkasan Teknis</h4>
-                <p class="text-sm text-[#94a3b8] whitespace-pre-line">{{ $scan->ringkasan_teknis }}</p>
+            <div class="p-4 rs-panel">
+                <h4 class="text-xs font-semibold mb-2" style="color:var(--rs-text)">Ringkasan Teknis</h4>
+                <p class="text-sm whitespace-pre-line" style="color:var(--rs-text-2)">{{ $scan->ringkasan_teknis }}</p>
             </div>
             @endif
 
@@ -616,9 +644,13 @@
                     @endforeach
                 </div>
             </div>
+            @else
+            <div class="mt-4 p-4 rounded-xl border border-dashed border-[var(--rs-border)] text-center">
+                <p class="text-xs" style="color:var(--rs-text-3)">Belum ada daftar temuan kerentanan yang terdeteksi.</p>
+            </div>
             @endif
 
-            {{-- Simulasi Serangan --}}
+            {{-- Simulasi Serangan (Red Team) --}}
             @if($scan->simulasiSerangan->count())
             <div class="mt-4">
                 <div class="flex items-center justify-between mb-3">
@@ -629,25 +661,36 @@
                     </a>
                 </div>
                 @foreach($scan->simulasiSerangan as $sim)
-                <div class="rounded-xl bg-[#0a0e1a] border border-[#1e2d4a] p-4 mb-2">
+                <div class="rs-panel p-4 mb-2">
                     <h5 class="font-semibold text-red-400 text-sm">{{ $sim->nama_skenario }}</h5>
                     @if($sim->narasi_teknis)
-                    <p class="text-xs text-[#94a3b8] mt-2">{{ $sim->narasi_teknis }}</p>
+                    <p class="text-xs mt-2" style="color:var(--rs-text-2)">{{ $sim->narasi_teknis }}</p>
                     @endif
                 </div>
                 @endforeach
+            </div>
+            @else
+            <div class="mt-4 rs-panel p-4 flex items-center justify-between flex-wrap gap-3">
+                <div>
+                    <h4 class="text-sm font-semibold" style="color:var(--rs-text)">Simulasi Serangan (Red Team)</h4>
+                    <p class="text-xs mt-0.5" style="color:var(--rs-text-3)">Jalankan simulasi skenario serangan berbasis temuan dan data target.</p>
+                </div>
+                <a href="{{ route('simulasi.index', $scan->id) }}" class="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-1.5 shadow-[0_0_10px_rgba(220,38,38,0.3)]">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Buka Ruang Simulasi
+                </a>
             </div>
             @endif
         @else
             {{-- Button to trigger AI --}}
             <div class="text-center">
                 <h3 class="text-sm font-semibold mb-2 flex items-center justify-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Ingin Analisis Lebih Dalam?</h3>
-                <p class="text-xs text-[#64748b] mb-4">Gunakan AI + Knowledge Base keamanan untuk analisis mendalam.</p>
+                <p class="text-xs mb-4" style="color:var(--rs-text-3)">Gunakan AI + Knowledge Base keamanan untuk analisis mendalam.</p>
                 
                 @if(Auth::user()->aiConfig)
                 <form method="POST" action="{{ route('analisis.url.ai-analisis', $scan->id) }}">
                     @csrf
-                    <button type="submit" class="px-6 py-3 rounded-xl bg-gradient-to-r from-[#7c3aed] to-[#ec4899] text-white font-semibold hover:shadow-lg hover:shadow-[#7c3aed]/25 transition-all duration-300 flex items-center justify-center gap-2 mx-auto">
+                    <button type="submit" class="btn-primary flex items-center justify-center gap-2 mx-auto px-6 py-3">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Analisis dengan AI
                     </button>
                 </form>
@@ -831,7 +874,7 @@
 
 .glitch-number {
   background: var(--shadow-primary);
-  color: #323232;
+  color: var(--rs-surface-2);
   font-size: 5.5px;
   font-weight: 700;
   letter-spacing: 1px;

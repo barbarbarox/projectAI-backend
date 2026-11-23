@@ -55,10 +55,10 @@
      }">
 
     {{-- ===== HERO & SEARCH PANEL ===== --}}
-    <div class="rounded-2xl bg-gradient-to-br from-[#080c18] via-[#0d1526] to-[#080c18] border border-[#1e2d4a] p-6 shadow-2xl relative overflow-hidden">
+    <div class="rounded-2xl bg-[--rs-surface-1] border border-[--rs-border] p-6 shadow-2xl relative overflow-hidden">
         {{-- Ambient decorative glow --}}
         <div class="absolute -top-24 -right-24 w-80 h-80 bg-red-600/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-[--rs-red-tint] rounded-full blur-3xl pointer-events-none"></div>
 
         <div class="relative z-10">
             <div class="flex items-center gap-3 mb-4">
@@ -70,7 +70,7 @@
                         <span>Threat Hunt Engine</span>
                         <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-red-500/20 text-red-400 border border-red-500/30 font-semibold uppercase">ASM Intelligence</span>
                     </h2>
-                    <p class="text-xs text-[#94a3b8]">Cari kerentanan spesifik (CVE) atau nama komponen untuk memeriksa apakah ada aset web, port, atau subdomain yang rentan.</p>
+                    <p class="text-xs text-[--rs-text-2]">Cari kerentanan spesifik (CVE) atau nama komponen untuk memeriksa apakah ada aset web, port, atau subdomain yang rentan.</p>
                 </div>
             </div>
 
@@ -80,13 +80,13 @@
                     <input type="text"
                            x-model="query"
                            placeholder="Contoh: CVE-2024-4577, PHP CGI, OpenSSH, Next.js, Apache..."
-                           class="w-full bg-[#0a0e1a] border border-[#1e2d4a] focus:border-red-500 rounded-xl px-4 py-3 text-sm text-white placeholder-[#475569] focus:outline-none transition-all pl-10 shadow-inner">
-                    <svg class="w-4 h-4 text-[#64748b] absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                           class="w-full bg-[--rs-canvas] border border-[--rs-border] focus:border-red-500 rounded-xl px-4 py-3 text-sm text-white placeholder-[--rs-text-4] focus:outline-none transition-all pl-10 shadow-inner">
+                    <svg class="w-4 h-4 text-[--rs-text-4] absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </div>
 
                 <div class="md:col-span-3">
                     <select x-model="targetScanId"
-                            class="w-full bg-[#0a0e1a] border border-[#1e2d4a] focus:border-cyan-400 rounded-xl px-3 py-3 text-xs text-slate-300 focus:outline-none transition-all font-mono">
+                            class="w-full bg-[--rs-canvas] border border-[--rs-border] focus:border-[--rs-text-2] rounded-xl px-3 py-3 text-xs text-[--rs-text-2] focus:outline-none transition-all font-mono">
                         <option value="">🌐 Semua Aset & Subdomain (Global)</option>
                         @foreach($userScans as $s)
                         <option value="{{ $s->id }}">
@@ -130,17 +130,17 @@
     {{-- ===== TRENDING THREAT PRESETS ===== --}}
     <div>
         <div class="flex items-center justify-between mb-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[--rs-text-3] flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
                 <span>Trending CVE & Exploits (1-Click Hunt)</span>
             </h3>
-            <span class="text-[11px] text-[#64748b]">Klik salah satu kartu di bawah untuk auto-hunting</span>
+            <span class="text-[11px] text-[--rs-text-4]">Klik salah satu kartu di bawah untuk auto-hunting</span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             @foreach($trendingCves as $tc)
             <div @click="runHunt('{{ $tc['cve_id'] }}')"
-                 class="group p-4 rounded-xl bg-[#0f1629] border border-[#1e2d4a] hover:border-red-500/50 hover:bg-[#131d36] transition-all cursor-pointer relative overflow-hidden">
+                 class="group p-4 rounded-xl bg-[--rs-canvas] border border-[--rs-border] hover:border-red-500/50 hover:bg-[--rs-surface-1] transition-all cursor-pointer relative overflow-hidden">
                 <div class="flex items-center justify-between mb-2">
                     <span class="text-xs font-mono font-bold text-red-400 group-hover:text-red-300 flex items-center gap-1.5">
                         <svg class="w-3.5 h-3.5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
@@ -150,9 +150,9 @@
                         CVSS {{ $tc['cvss'] }}
                     </span>
                 </div>
-                <h4 class="text-xs font-semibold text-white group-hover:text-cyan-400 transition-colors line-clamp-1 mb-1">{{ $tc['title'] }}</h4>
-                <p class="text-[11px] text-[#64748b] line-clamp-2 leading-relaxed mb-3">{{ $tc['description'] }}</p>
-                <div class="flex items-center justify-between text-[10px] text-[#475569] font-mono pt-2 border-t border-[#1e2d4a]">
+                <h4 class="text-xs font-semibold text-white group-hover:text-[--rs-text-2] transition-colors line-clamp-1 mb-1">{{ $tc['title'] }}</h4>
+                <p class="text-[11px] text-[--rs-text-4] line-clamp-2 leading-relaxed mb-3">{{ $tc['description'] }}</p>
+                <div class="flex items-center justify-between text-[10px] text-[--rs-text-4] font-mono pt-2 border-t border-[--rs-border]">
                     <span>Target: {{ $tc['component'] }}</span>
                     <span class="text-red-400 group-hover:translate-x-1 transition-transform">Hunt →</span>
                 </div>
@@ -166,7 +166,7 @@
         <div class="space-y-5 animate-fadeIn">
 
             {{-- 1. Threat Intel Card --}}
-            <div class="rounded-2xl bg-[#0f1629] border border-[#1e2d4a] p-6 shadow-xl">
+            <div class="rounded-2xl bg-[--rs-canvas] border border-[--rs-border] p-6 shadow-xl">
                 <div class="flex items-start justify-between flex-wrap gap-4 mb-4">
                     <div>
                         <div class="flex items-center gap-2 mb-1">
@@ -176,14 +176,14 @@
                                   x-text="results.cve_info.severity + ' (CVSS ' + results.cve_info.cvss + ')'"></span>
                         </div>
                         <h3 class="text-base font-bold text-white" x-text="results.cve_info.title"></h3>
-                        <p class="text-xs text-[#94a3b8] mt-1 max-w-3xl leading-relaxed" x-text="results.cve_info.description"></p>
+                        <p class="text-xs text-[--rs-text-2] mt-1 max-w-3xl leading-relaxed" x-text="results.cve_info.description"></p>
                     </div>
 
                     {{-- Metrics Pill Row --}}
                     <div class="flex items-center gap-3">
-                        <div class="px-4 py-2.5 rounded-xl bg-[#0a0e1a] border border-[#1e2d4a] text-center">
+                        <div class="px-4 py-2.5 rounded-xl bg-[--rs-canvas] border border-[--rs-border] text-center">
                             <div class="text-xl font-bold font-mono text-white" x-text="results.total_scanned"></div>
-                            <div class="text-[10px] uppercase tracking-wider text-[#64748b]">Aset Dicek</div>
+                            <div class="text-[10px] uppercase tracking-wider text-[--rs-text-4]">Aset Dicek</div>
                         </div>
                         <div class="px-4 py-2.5 rounded-xl bg-red-950/40 border border-red-500/30 text-center">
                             <div class="text-xl font-bold font-mono text-red-400" x-text="results.affected_count"></div>
@@ -196,9 +196,9 @@
                     </div>
                 </div>
 
-                <div class="text-[11px] text-[#475569] font-mono flex items-center justify-between border-t border-[#1e2d4a] pt-3">
-                    <span>Komponen Target: <span class="text-slate-300" x-text="results.cve_info.component"></span></span>
-                    <span>Waktu Eksekusi: <span class="text-cyan-400" x-text="results.hunting_time_ms + ' ms'"></span></span>
+                <div class="text-[11px] text-[--rs-text-4] font-mono flex items-center justify-between border-t border-[--rs-border] pt-3">
+                    <span>Komponen Target: <span class="text-[--rs-text-2]" x-text="results.cve_info.component"></span></span>
+                    <span>Waktu Eksekusi: <span class="text-[--rs-text-2]" x-text="results.hunting_time_ms + ' ms'"></span></span>
                 </div>
             </div>
 
@@ -212,7 +212,7 @@
                 <template x-if="results.affected_count > 0">
                     <div class="space-y-3">
                         <template x-for="(asset, idx) in results.affected_assets" :key="idx">
-                            <div class="p-5 rounded-2xl bg-[#0f1629] border border-red-500/30 shadow-lg relative overflow-hidden transition-all hover:border-red-500/60">
+                            <div class="p-5 rounded-2xl bg-[--rs-canvas] border border-red-500/30 shadow-lg relative overflow-hidden transition-all hover:border-red-500/60">
                                 <div class="absolute top-0 left-0 bottom-0 w-1 bg-red-500"></div>
 
                                 <div class="flex items-start justify-between flex-wrap gap-4">
@@ -223,15 +223,15 @@
                                                   :class="{
                                                     'bg-red-500/20 text-red-400 border border-red-500/40': asset.confidence === 'Tinggi',
                                                     'bg-yellow-500/20 text-yellow-400 border border-yellow-500/40': asset.confidence === 'Sedang',
-                                                    'bg-slate-700/50 text-slate-300 border border-slate-600': asset.confidence === 'Rendah'
+                                                    'bg-[--rs-surface-2]/50 text-[--rs-text-2] border border-[--rs-border]': asset.confidence === 'Rendah'
                                                   }"
                                                   x-text="'Confidence ' + asset.confidence + ' (' + asset.confidence_score + '%)'"></span>
-                                            <span class="text-[11px] text-[#64748b]" x-text="'Dipindai: ' + asset.scan_date"></span>
+                                            <span class="text-[11px] text-[--rs-text-4]" x-text="'Dipindai: ' + asset.scan_date"></span>
                                         </div>
 
                                         {{-- Evidence indicators --}}
                                         <div class="mt-3 space-y-1.5">
-                                            <div class="text-xs font-semibold text-slate-300">Indikator Bukti yang Cocok:</div>
+                                            <div class="text-xs font-semibold text-[--rs-text-2]">Indikator Bukti yang Cocok:</div>
                                             <template x-for="(ind, iIdx) in asset.indicators" :key="iIdx">
                                                 <div class="text-xs text-red-300/90 flex items-center gap-2 bg-red-950/20 px-3 py-1.5 rounded-lg border border-red-900/30">
                                                     <svg class="w-3.5 h-3.5 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -244,8 +244,8 @@
                                     {{-- Actions --}}
                                     <div class="flex items-center gap-2 shrink-0">
                                         <a :href="'/laporan/' + asset.scan_id"
-                                           class="px-3 py-2 rounded-xl bg-[#1e293b] hover:bg-[#334155] text-xs font-semibold text-slate-200 transition-colors flex items-center gap-1.5 border border-[#334155]">
-                                            <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                           class="px-3 py-2 rounded-xl bg-[--rs-surface-2] hover:bg-[--rs-border-strong] text-xs font-semibold text-[--rs-text] transition-colors flex items-center gap-1.5 border border-[--rs-border-strong]">
+                                            <svg class="w-3.5 h-3.5 text-[--rs-text-2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                             <span>Lihat Laporan</span>
                                         </a>
                                         <a :href="'/analisis/url?target=' + encodeURIComponent(asset.target)"
@@ -261,32 +261,32 @@
                 </template>
 
                 <template x-if="results.affected_count === 0">
-                    <div class="p-8 rounded-2xl bg-[#0f1629] border border-emerald-500/20 text-center">
+                    <div class="p-8 rounded-2xl bg-[--rs-canvas] border border-emerald-500/20 text-center">
                         <div class="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mx-auto mb-3">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         </div>
                         <h4 class="text-sm font-bold text-white mb-1">Semua Aset Bersih!</h4>
-                        <p class="text-xs text-[#64748b]">Tidak ada aset atau subdomain terdaftar yang cocok dengan indikator kerentanan <span class="text-cyan-400 font-mono" x-text="results.cve_info.cve_id"></span>.</p>
+                        <p class="text-xs text-[--rs-text-4]">Tidak ada aset atau subdomain terdaftar yang cocok dengan indikator kerentanan <span class="text-[--rs-text-2] font-mono" x-text="results.cve_info.cve_id"></span>.</p>
                     </div>
                 </template>
             </div>
 
             {{-- 3. Clean Assets (Accordion/Summary) --}}
             <template x-if="results.clean_count > 0">
-                <div class="rounded-xl bg-[#0a0e1a] border border-[#1e2d4a] p-4 text-xs text-[#64748b]"
+                <div class="rounded-xl bg-[--rs-canvas] border border-[--rs-border] p-4 text-xs text-[--rs-text-4]"
                      x-data="{ open: false }">
                     <div class="flex items-center justify-between cursor-pointer" @click="open = !open">
                         <span class="flex items-center gap-2">
                             <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span class="font-semibold text-slate-300"><span x-text="results.clean_count"></span> Aset Lainnya Dinyatakan Aman</span>
+                            <span class="font-semibold text-[--rs-text-2]"><span x-text="results.clean_count"></span> Aset Lainnya Dinyatakan Aman</span>
                         </span>
-                        <span class="text-[10px] text-cyan-400" x-text="open ? 'Tutup ▲' : 'Lihat Daftar ▼'"></span>
+                        <span class="text-[10px] text-[--rs-text-2]" x-text="open ? 'Tutup ▲' : 'Lihat Daftar ▼'"></span>
                     </div>
 
-                    <div x-show="open" class="mt-3 pt-3 border-t border-[#1e2d4a] space-y-1" x-cloak>
+                    <div x-show="open" class="mt-3 pt-3 border-t border-[--rs-border] space-y-1" x-cloak>
                         <template x-for="(ca, cIdx) in results.clean_assets" :key="cIdx">
-                            <div class="flex items-center justify-between py-1 px-2 rounded hover:bg-[#0f1629]">
-                                <span class="font-mono text-slate-400" x-text="ca.target"></span>
+                            <div class="flex items-center justify-between py-1 px-2 rounded hover:bg-[--rs-canvas]">
+                                <span class="font-mono text-[--rs-text-3]" x-text="ca.target"></span>
                                 <span class="text-[10px] text-emerald-400/90 font-mono">CLEAN</span>
                             </div>
                         </template>

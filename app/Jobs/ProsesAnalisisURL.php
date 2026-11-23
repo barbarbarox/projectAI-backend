@@ -5,8 +5,10 @@ namespace App\Jobs;
 use App\Models\AuditLog;
 use App\Models\Scan;
 use App\Models\Temuan;
+use App\Models\TemuanEvidence;
 use App\Models\SimulasiSerangan;
 use App\Models\AssetSubdomain;
+use App\Jobs\GenerateAiFixTemuan;
 use App\Services\ScanBiasaService;
 use App\Services\ScanIntensService;
 use App\Services\AnalisisURLService;
@@ -135,30 +137,53 @@ class ProsesAnalisisURL implements ShouldQueue
             }
             
             $tugas = <<<TUGAS
-Kamu adalah Senior Penetration Tester dan Red Team Specialist.
-Analisis keamanan mendalam untuk URL target berikut berdasarkan hasil pemindaian dan korelasi intelijen kerentanan NVD CVE.
+Kamu adalah Senior Penetration Tester dan Red Team Specialist berpengalaman 15+ tahun, spesialis dalam Web Application Security Assessment.
+Lakukan analisis keamanan mendalam, komprehensif, dan setara laporan penetration testing profesional untuk target berikut.
 
 TARGET: {$this->url}
 
 {$threatGuide}
 
-DATA MENTAH HASIL PEMINDAIAN:
+DATA MENTAH HASIL PEMINDAIAN (LENGKAP — termasuk nilai header HTTP aktual):
 {$this->formatDataMentahRingkas($dataMentah)}
 
-INSTRUKSI PENTING:
-1. Analisis SEMUA kerentanan yang relevan berdasarkan data pemindaian dan fingerprint di atas
-2. Evaluasi kerentanan spesifik yang diindikasikan oleh fingerprint:
-   - Jika runtime PHP terdeteksi: evaluasi celah PHP2Shell (CVE-2026-109618 OOM longjmp RCE, CVE-2026-109619 UAF upload progress RCE) dan PHP CGI Injection (CVE-2024-4577).
-   - Jika Node.js / encoding Brotli terdeteksi: evaluasi celah RCE decoder Brotli (CVE-2020-8927 buffer overflow, CVE-2024-21892 code injection, CVE-2024-22019 request smuggling).
-   - Jika SharePoint / Microsoft-IIS terdeteksi: evaluasi eksploitasi Tool Shell SharePoint (CVE-2023-29357 pre-auth bypass, CVE-2023-24955 ToolShell RCE) dan deserialization (CVE-2024-38094).
-   - Jika Apache HTTP Server terdeteksi: evaluasi Path Traversal & RCE (CVE-2021-41773, CVE-2021-42013).
-   - Jika Next.js terdeteksi: evaluasi Server Actions SSRF/RCE (CVE-2024-34351).
-   - Jika OS Linux/Ubuntu/Debian terdeteksi: periksa kemungkinan celah OpenSSH (CVE-2024-6387 regreSSHion).
-3. Jika banner atau versi mengindikasikan komponen tersebut digunakan, cantumkan cve_id spesifik pada daftar temuan.
-4. Buat skenario serangan yang REALISTIS dan PROPORSIONAL terhadap severity temuan nyata
-5. Sertakan rantai serangan (kill chain) yang logis SESUAI temuan yang ada
-6. Semua narasi WAJIB dalam BAHASA INDONESIA
-7. Fokus pada risiko nyata yang terdeteksi dari data pemindaian
+═══════════════════════════════════════════════════════════════════
+INSTRUKSI ANALISIS (WAJIB DIPATUHI SEPENUHNYA):
+═══════════════════════════════════════════════════════════════════
+
+1. ANALISIS KOMPREHENSIF:
+   - Analisis SEMUA aspek keamanan berdasarkan data di atas secara mendalam
+   - Setiap temuan WAJIB dikaitkan dengan nilai header/konfigurasi/versi AKTUAL dari data scan
+   - Jangan melewatkan temuan karena dianggap "minor" — informasi dan rendah tetap harus dilaporkan
+   - Prioritaskan temuan yang memiliki bukti nyata (nilai header aktual, port terbuka, file terekspos)
+
+2. EVALUASI KERENTANAN SPESIFIK BERDASARKAN FINGERPRINT:
+   - PHP terdeteksi: periksa CVE-2024-4577 (CGI Injection), CVE-2026-109618/109619 (PHP2Shell RCE)
+   - Node.js/Brotli: periksa CVE-2020-8927, CVE-2024-21892, CVE-2024-22019
+   - Apache: periksa CVE-2021-41773, CVE-2021-42013 (Path Traversal RCE)
+   - Next.js: periksa CVE-2024-34351 (Server Actions SSRF)
+   - SharePoint/IIS: periksa CVE-2023-29357, CVE-2023-24955, CVE-2024-38094
+   - OpenSSH Linux: periksa CVE-2024-6387 (regreSSHion)
+   - Nginx: periksa CVE-2021-23017 (resolver overflow), CVE-2024-7347
+   - WordPress: periksa CVE terkait versi plugin/theme yang terdeteksi
+
+3. FIELD "lokasi" — WAJIB SPESIFIK:
+   - Gunakan nilai AKTUAL dari data scan: URL lengkap, nama header persis, nilai cookie, nomor port
+   - Contoh BENAR: "https://target.com/wp-admin/", "Header: X-Powered-By: PHP/7.4.3", "Cookie: PHPSESSID (tanpa HttpOnly)"
+   - Contoh SALAH: "header HTTP", "cookie sesi", "halaman admin"
+
+4. FIELD "evidence" — KUTIP DATA MENTAH:
+   - Kutip nilai eksak dari response headers, HTTP status code, versi software, banner port
+   - Contoh: "Server: Apache/2.4.49 terdeteksi dari HTTP response header", "Port 22 terbuka, banner: OpenSSH_8.2p1"
+   - Jika tidak ada bukti langsung: isi string kosong ""
+
+5. KUALITAS DESKRIPSI:
+   - Minimal 4-5 kalimat per temuan: (a) apa kerentanannya, (b) mekanisme eksploitasi, (c) tools/teknik penyerang, (d) dampak bisnis nyata
+   - remediasi: minimal 3 langkah konkret dengan konfigurasi/perintah spesifik (bukan hanya "perbarui software")
+   - Contoh remediasi baik: "Tambahkan header 'Content-Security-Policy: default-src https:; frame-ancestors none;' ke konfigurasi Nginx/Apache di blok server/vhost"
+
+6. RINGKASAN EKSEKUTIF: minimal 4 kalimat — postur keamanan keseluruhan, risiko tertinggi, dan rekomendasi prioritas
+7. RINGKASAN TEKNIS: minimal 6 kalimat — semua dimensi kerentanan teknis yang ditemukan
 
 KALIBRASI SKOR (WAJIB DIIKUTI):
 - skor_keamanan 85-100: hanya jika semua header lengkap, SSL valid, tidak ada temuan kritis/tinggi
@@ -170,58 +195,58 @@ KALIBRASI SKOR (WAJIB DIIKUTI):
 - verdict "perhatian": skor 45-74, atau ada temuan sedang
 - verdict "berbahaya": skor < 45, atau ada temuan tinggi/kritis
 
-KALIBRASI CONFIDENCE (WAJIB DIIKUTI):
-- tingkat_kepercayaan "tinggi": hanya jika kerentanan terdeteksi dari data scan langsung (header/cookie/banner)
-- tingkat_kepercayaan "sedang": jika kerentanan logis berdasarkan teknologi terdeteksi tapi tidak dikonfirmasi
-- tingkat_kepercayaan "rendah": jika hanya inferensi berdasarkan pola umum tanpa bukti konkret dari scan
-- confidence_score keseluruhan: sesuaikan dengan persentase temuan yang didukung data nyata (bukan inferensi)
+KALIBRASI CONFIDENCE:
+- tingkat_kepercayaan "tinggi": kerentanan terdeteksi langsung dari nilai header/cookie/banner/port aktual
+- tingkat_kepercayaan "sedang": kerentanan logis dari teknologi terdeteksi tapi tidak dikonfirmasi nilai aktual
+- tingkat_kepercayaan "rendah": inferensi berdasarkan pola umum tanpa bukti konkret
 
 KALIBRASI SIMULASI SERANGAN:
-- skor_kemungkinan dan skor_dampak HARUS proporsional dengan temuan nyata
-- Jika semua temuan severity RENDAH/INFORMASI: skor_kemungkinan max 4, skor_dampak max 4
-- Jika ada temuan SEDANG: skor_kemungkinan max 6, skor_dampak max 6
-- Jika ada temuan TINGGI: skor_kemungkinan max 8, skor_dampak max 8
-- Hanya jika ada temuan KRITIS: bisa mencapai 9-10
+- skor_kemungkinan dan skor_dampak HARUS proporsional dengan severity temuan tertinggi
+- Jika semua LOW/INFO: max kemungkinan 3, max dampak 3
+- Jika ada MEDIUM: max kemungkinan 6, max dampak 6
+- Jika ada HIGH: max kemungkinan 8, max dampak 8
+- Hanya CRITICAL: bisa 9-10
 
-FORMAT OUTPUT JSON (tanpa markdown):
+FORMAT OUTPUT JSON (hanya JSON murni, tanpa markdown, tanpa komentar):
 {
-  "skor_keamanan": <0-100, dikalibrasi sesuai panduan di atas>,
+  "skor_keamanan": <0-100, dikalibrasi sesuai panduan>,
   "verdict": "<aman|perhatian|berbahaya>",
-  "ringkasan_eksekutif": "<2-3 kalimat ringkasan risiko bisnis dalam bahasa Indonesia>",
-  "ringkasan_teknis": "<penjelasan teknis mendalam semua kerentanan yang ditemukan, bahasa Indonesia>",
-  "confidence_score": <0.0-1.0, dikalibrasi berdasarkan proporsi temuan berbasis bukti nyata>,
+  "ringkasan_eksekutif": "<min 4 kalimat: postur keamanan, risiko bisnis tertinggi, komponen paling rentan, rekomendasi prioritas>",
+  "ringkasan_teknis": "<min 6 kalimat: semua dimensi kerentanan teknis, teknologi stack, header yang hilang, konfigurasi salah, implikasi serangan>",
+  "confidence_score": <0.0-1.0, proporsi temuan berbasis bukti nyata>,
   "temuan": [
     {
-      "tipe": "<tipe kerentanan>",
+      "tipe": "<tipe kerentanan: missing_security_header|ssl_weakness|cors_misconfiguration|exposed_sensitive_file|rce|sqli|xss|dll>",
       "tingkat_keparahan": "<kritis|tinggi|sedang|rendah|informasi>",
-      "judul": "<judul kerentanan, bahasa Indonesia>",
-      "deskripsi": "<deskripsi detail kerentanan, bahasa Indonesia>",
-      "lokasi": "<URL/header/port/komponen spesifik yang rentan>",
+      "judul": "<judul singkat dan deskriptif, bahasa Indonesia>",
+      "deskripsi": "<min 4-5 kalimat: (a) apa kerentanannya, (b) mekanisme eksploitasi konkret, (c) tools/teknik penyerang, (d) dampak bisnis>",
+      "lokasi": "<URL lengkap/nama header/nama cookie/port AKTUAL dari data scan — wajib spesifik>",
+      "evidence": "<kutipan nilai aktual dari response: header, status code, banner, versi — atau string kosong jika tidak ada bukti langsung>",
       "nomor_baris": null,
       "kode_rentan": null,
       "kode_aman": null,
-      "cve_id": "<CVE-xxxx-xxxxx atau null jika temuan umum>",
+      "cve_id": "<CVE-xxxx-xxxxx atau null>",
       "cwe_id": "<CWE-xxx>",
-      "teknik_attck": "<MITRE ATT&CK ID dan nama>",
-      "remediasi": "<langkah-langkah perbaikan konkret, bahasa Indonesia>",
+      "teknik_attck": "<MITRE ATT&CK ID dan nama teknik>",
+      "remediasi": "<min 3 langkah konkret dengan konfigurasi/perintah spesifik, bahasa Indonesia>",
       "estimasi_usaha": "<mudah|sedang|sulit>",
       "tingkat_kepercayaan": "<rendah|sedang|tinggi>"
     }
   ],
   "simulasi_serangan": [
     {
-      "nama_skenario": "<nama skenario serangan, bahasa Indonesia>",
+      "nama_skenario": "<nama skenario realistis, bahasa Indonesia>",
       "profil_penyerang": "<script_kiddie|penyerang_oportunistik|penyerang_tertarget|ancaman_internal>",
-      "narasi_eksekutif": "<dampak bisnis POTENSIAL jika skenario terjadi, 2-3 kalimat, bahasa Indonesia>",
-      "narasi_teknis": "<detail teknis serangan step-by-step SESUAI temuan nyata yang ditemukan, bahasa Indonesia>",
-      "skor_kemungkinan": <1-10, dikalibrasi sesuai severity temuan>,
-      "skor_dampak": <1-10, dikalibrasi sesuai severity temuan>,
+      "narasi_eksekutif": "<2-3 kalimat dampak bisnis potensial, bahasa Indonesia>",
+      "narasi_teknis": "<step-by-step detail: tools spesifik (Burp Suite/sqlmap/Metasploit/Nikto/dll), payload, teknik evasion, post-exploitation — min 5-6 kalimat, bahasa Indonesia>",
+      "skor_kemungkinan": <1-10 dikalibrasi>,
+      "skor_dampak": <1-10 dikalibrasi>,
       "rantai_serangan": [
-        "Langkah 1: Pengintaian — deskripsi aktivitas rekon target",
-        "Langkah 2: Pemindaian — identifikasi celah dari port/header/file yang terekspos",
-        "Langkah 3: Eksploitasi — cara penyerang mengeksploitasi kerentanan yang ditemukan",
-        "Langkah 4: Pasca-Eksploitasi — apa yang dilakukan setelah berhasil masuk",
-        "Langkah 5: Dampak Akhir — konsekuensi serangan"
+        "Langkah 1: Pengintaian — deskripsi aktivitas rekon spesifik terhadap target ini",
+        "Langkah 2: Pemindaian — identifikasi celah dari data scan yang ditemukan",
+        "Langkah 3: Eksploitasi — cara mengeksploitasi kerentanan spesifik yang ditemukan",
+        "Langkah 4: Pasca-Eksploitasi — pivot, persistence, lateral movement",
+        "Langkah 5: Dampak Akhir — data yang dicuri, sistem yang dikuasai, kerusakan"
       ],
       "fase_attck": [
         "TA0001 - Initial Access: T1190 Exploit Public-Facing Application",
@@ -258,21 +283,24 @@ TUGAS;
             }
 
             $this->scan->update([
-                'status' => 'selesai',
-                'data_mentah' => $dataMentah,
-                'skor_keamanan' => $hasilAi['skor_keamanan'] ?? ($dataMentah['skor_reputasi'] ?? 50),
-                'verdict' => $hasilAi['verdict'] ?? null,
+                'status'              => 'selesai',
+                'data_mentah'         => $dataMentah,
+                'skor_keamanan'       => $hasilAi['skor_keamanan'] ?? ($dataMentah['skor_reputasi'] ?? 50),
+                'verdict'             => $hasilAi['verdict'] ?? null,
                 'ringkasan_eksekutif' => $eksekutif,
-                'ringkasan_teknis' => $teknis,
-                'confidence_score' => $hasilAi['confidence_score'] ?? null,
-                'rag_references' => $hasilAi['rag_references'] ?? null,
-                'teknologi_terdeteksi' => $dataMentah['teknologi'] ?? [],
-                'tech_stack' => $dataMentah['tech_stack_structured'] ?? null,
-                'screenshot_path' => $dataMentah['screenshot_url'] ?? null,
-                'progress_step' => 'Selesai!',
-                'progress_persen' => 100,
-                'pipeline_stage' => 6,
-                'selesai_at' => now(),
+                'ringkasan_teknis'    => $teknis,
+                'confidence_score'    => $hasilAi['confidence_score'] ?? null,
+                'rag_references'      => $hasilAi['rag_references'] ?? null,
+                // Logging eksperimen — dicatat dari metadata RAGService
+                'rag_chunks_used'     => $hasilAi['_experiment_meta']['rag_chunks_used'] ?? null,
+                'rag_avg_similarity'  => $hasilAi['_experiment_meta']['rag_avg_similarity'] ?? null,
+                'teknologi_terdeteksi'=> $dataMentah['teknologi'] ?? [],
+                'tech_stack'          => $dataMentah['tech_stack_structured'] ?? null,
+                'screenshot_path'     => $dataMentah['screenshot_url'] ?? null,
+                'progress_step'       => 'Selesai!',
+                'progress_persen'     => 100,
+                'pipeline_stage'      => 6,
+                'selesai_at'          => now(),
             ]);
 
             $this->syncAssetGroupTarget($hasilAi['skor_keamanan'] ?? ($dataMentah['skor_reputasi'] ?? 50), $hasilAi['verdict'] ?? null);
@@ -294,7 +322,7 @@ TUGAS;
                 $mlService = app(MLPredictionService::class);
                 $mlResult  = $mlService->predict($t);
 
-                Temuan::create(array_merge(
+                $temuan = Temuan::create(array_merge(
                     ['scan_id' => $this->scan->id],
                     array_intersect_key($t, array_flip([
                         'tipe','tingkat_keparahan','judul','deskripsi','lokasi','nomor_baris',
@@ -308,6 +336,26 @@ TUGAS;
                         'ml_class_probabilities'  => $mlResult['class_probabilities'] ?? null,
                     ]
                 ));
+
+                // Auto-simpan evidence dari respons AI jika ada
+                $evidenceText = trim($t['evidence'] ?? '');
+                if (!empty($evidenceText)) {
+                    TemuanEvidence::create([
+                        'temuan_id'   => $temuan->id,
+                        'scan_id'     => $this->scan->id,
+                        'tipe'        => 'http_response',
+                        'label'       => 'Bukti Otomatis dari Scan AI',
+                        'is_verified' => false,
+                        'meta'        => ['content' => $evidenceText],
+                    ]);
+                }
+
+                // Dispatch job AI Fix (analisis mitigasi/perbaikan) secara terpisah
+                // — token tidak berbagi dengan job analisis kerentanan di atas.
+                // Delay 3 detik agar tidak bertabrakan dengan queue worker yang sama.
+                GenerateAiFixTemuan::dispatch($temuan->id, $this->scan->user_id)
+                    ->delay(now()->addSeconds(3))
+                    ->onQueue('default');
             }
 
             foreach ($hasilAi['simulasi_serangan'] ?? [] as $s) {
@@ -323,11 +371,19 @@ TUGAS;
         } catch (\Throwable $e) {
             Log::error("Analisis URL gagal: " . $e->getMessage());
             try {
+                // Detect AI quota exhaustion error
+                $errMsg = $e->getMessage();
+                $isQuotaError = str_contains($errMsg, '429')
+                    || str_contains($errMsg, 'RESOURCE_EXHAUSTED')
+                    || str_contains($errMsg, 'quota')
+                    || str_contains($errMsg, 'rate limit')
+                    || str_contains($errMsg, 'rateLimitExceeded');
+
                 \DB::table('scans')->where('id', $this->scan->id)->update([
-                    'status' => 'gagal',
-                    'progress_step' => 'Gagal',
-                    'error_message' => substr($e->getMessage(), 0, 1000),
-                    'updated_at' => now(),
+                    'status'        => 'gagal',
+                    'progress_step' => $isQuotaError ? 'Kuota AI Habis' : 'Gagal',
+                    'error_message' => ($isQuotaError ? '[AI_QUOTA] ' : '') . substr($errMsg, 0, 980),
+                    'updated_at'    => now(),
                 ]);
                 // === AUDIT LOG: Scan gagal ===
                 AuditLog::create([
@@ -349,11 +405,16 @@ TUGAS;
     public function failed(?\Throwable $exception): void
     {
         try {
+            $exMsg = $exception ? $exception->getMessage() : '';
+            $isQuotaError = str_contains($exMsg, '429')
+                || str_contains($exMsg, 'RESOURCE_EXHAUSTED')
+                || str_contains($exMsg, 'quota')
+                || str_contains($exMsg, 'rate limit');
             \DB::table('scans')->where('id', $this->scan->id)->update([
-                'status' => 'gagal',
-                'progress_step' => 'Gagal',
-                'error_message' => $exception ? substr($exception->getMessage(), 0, 1000) : 'Job gagal dieksekusi oleh worker.',
-                'updated_at' => now(),
+                'status'        => 'gagal',
+                'progress_step' => $isQuotaError ? 'Kuota AI Habis' : 'Gagal',
+                'error_message' => ($isQuotaError ? '[AI_QUOTA] ' : '') . ($exMsg ? substr($exMsg, 0, 980) : 'Job gagal dieksekusi oleh worker.'),
+                'updated_at'    => now(),
             ]);
         } catch (\Throwable $t) {
             // Abaikan jika DB gagal agar tidak menyamarkan error utama
@@ -379,15 +440,62 @@ TUGAS;
             $parts[] = "=== VIRUSTOTAL ===";
             $parts[] = "Malicious: " . ($vt['malicious_count'] ?? 0) . " engines";
             $parts[] = "Stats: " . json_encode($vt['stats'] ?? []);
+            if (!empty($vt['categories'])) {
+                $parts[] = "Kategori: " . implode(', ', array_slice((array)$vt['categories'], 0, 5));
+            }
         }
 
-        // Security Headers
+        // ── RAW HTTP RESPONSE HEADERS (BARU — bukti langsung untuk AI) ──────
+        if (!empty($data['security_headers']['semua_headers']) || !empty($data['headers'])) {
+            $rawHeaders = $data['security_headers']['semua_headers'] ?? $data['headers'] ?? [];
+            if (!empty($rawHeaders)) {
+                $parts[] = "\n=== RAW HTTP RESPONSE HEADERS (NILAI AKTUAL) ===";
+                $keysOfInterest = [
+                    'server','x-powered-by','x-aspnet-version','x-aspnetmvc-version',
+                    'content-security-policy','x-frame-options','x-xss-protection',
+                    'strict-transport-security','x-content-type-options','referrer-policy',
+                    'permissions-policy','access-control-allow-origin','access-control-allow-credentials',
+                    'set-cookie','via','x-varnish','x-cache','x-forwarded-for',
+                    'cf-ray','x-envoy-upstream-service-time','x-request-id',
+                ];
+                foreach ($keysOfInterest as $key) {
+                    $val = $rawHeaders[strtolower($key)] ?? $rawHeaders[$key] ?? null;
+                    if ($val !== null) {
+                        $valStr = is_array($val) ? implode(' | ', $val) : (string)$val;
+                        $parts[] = "  {$key}: " . mb_substr($valStr, 0, 200);
+                    }
+                }
+                // Header keamanan yang HILANG — penting untuk temuan
+                $secHeaders = [
+                    'content-security-policy','x-frame-options','x-content-type-options',
+                    'strict-transport-security','permissions-policy','referrer-policy',
+                ];
+                $missing = [];
+                foreach ($secHeaders as $h) {
+                    if (empty($rawHeaders[strtolower($h)]) && empty($rawHeaders[$h])) {
+                        $missing[] = $h;
+                    }
+                }
+                if (!empty($missing)) {
+                    $parts[] = "  ⚠ HEADER KEAMANAN TIDAK ADA: " . implode(', ', $missing);
+                }
+            }
+        }
+
+        // Security Headers (scoring)
         if (!empty($data['security_headers'])) {
             $headers = $data['security_headers'];
-            $parts[] = "\n=== SECURITY HEADERS ===";
+            $parts[] = "\n=== SECURITY HEADERS ANALYSIS ===";
             $parts[] = "Skor: " . ($headers['skor'] ?? 0) . "/100";
             if (!empty($headers['missing'])) {
                 $parts[] = "Header Hilang (Kritis): " . implode(', ', array_slice($headers['missing'], 0, 10));
+            }
+            if (!empty($headers['headers_sensitif'])) {
+                $parts[] = "Header Berbahaya (Mengekspos Info): ";
+                foreach (array_slice($headers['headers_sensitif'], 0, 5) as $h => $info) {
+                    $val = is_array($info) ? ($info['value'] ?? '') : $info;
+                    $parts[] = "  - {$h}: {$val}";
+                }
             }
         }
 
@@ -397,9 +505,15 @@ TUGAS;
             $parts[] = "\n=== SSL/TLS ===";
             $parts[] = "Valid: " . ($ssl['valid'] ? 'Ya' : 'Tidak');
             $parts[] = "Status: " . ($ssl['status'] ?? 'unknown');
-            if (!empty($ssl['weak_protocol'])) $parts[] = "⚠ Protokol Lemah Terdeteksi";
-            if (!empty($ssl['weak_cipher'])) $parts[] = "⚠ Cipher Suite Lemah Terdeteksi";
+            if (!empty($ssl['issuer'])) $parts[] = "Issuer: " . $ssl['issuer'];
+            if (!empty($ssl['protocol'])) $parts[] = "Protokol: " . $ssl['protocol'];
+            if (!empty($ssl['cipher'])) $parts[] = "Cipher: " . $ssl['cipher'];
+            if (!empty($ssl['weak_protocol'])) $parts[] = "⚠ Protokol Lemah Terdeteksi: " . (is_array($ssl['weak_protocol']) ? implode(', ', $ssl['weak_protocol']) : $ssl['weak_protocol']);
+            if (!empty($ssl['weak_cipher'])) $parts[] = "⚠ Cipher Suite Lemah Terdeteksi: " . (is_array($ssl['weak_cipher']) ? implode(', ', $ssl['weak_cipher']) : $ssl['weak_cipher']);
             $parts[] = "Kadaluarsa: " . ($ssl['expires_at'] ?? 'N/A') . " (Sisa: " . ($ssl['days_until_expiry'] ?? '?') . " hari)";
+            if (!empty($ssl['subject_alt_names'])) {
+                $parts[] = "SAN: " . implode(', ', array_slice($ssl['subject_alt_names'], 0, 5));
+            }
         }
 
         // Port Scan
@@ -407,10 +521,23 @@ TUGAS;
             $ports = $data['port_scan'];
             $parts[] = "\n=== PORT SCAN ===";
             if (!empty($ports['open_ports'])) {
-                $parts[] = "Port Terbuka: " . implode(', ', array_slice($ports['open_ports'], 0, 20));
+                $parts[] = "Port Terbuka: " . implode(', ', array_slice($ports['open_ports'], 0, 25));
             }
             if (!empty($ports['critical_open'])) {
                 $parts[] = "⚠ Port Kritis Terbuka: " . implode(', ', $ports['critical_open']);
+            }
+            // Port dengan banner/versi terdeteksi
+            if (!empty($ports['ports'])) {
+                $portDetails = [];
+                foreach (array_slice($ports['ports'], 0, 15) as $p) {
+                    if (!empty($p['banner']) || !empty($p['service'])) {
+                        $portDetails[] = "Port " . ($p['port'] ?? '?') . "/" . ($p['protocol'] ?? 'tcp') . ": " . ($p['service'] ?? '') . " " . ($p['banner'] ?? '');
+                    }
+                }
+                if (!empty($portDetails)) {
+                    $parts[] = "Detail Port & Banner:";
+                    foreach ($portDetails as $pd) $parts[] = "  " . $pd;
+                }
             }
         }
 
@@ -418,12 +545,15 @@ TUGAS;
         $exposed = [];
         foreach ($data['common_files'] ?? [] as $f) {
             if ($f['terekspos'] ?? false) {
-                $exposed[] = $f['path'] . ' [' . ($f['risiko'] ?? 'unknown') . ']';
+                $url   = $f['url'] ?? $f['path'] ?? '';
+                $risk  = $f['risiko'] ?? 'unknown';
+                $status = isset($f['status_code']) ? " [HTTP {$f['status_code']}]" : '';
+                $exposed[] = "{$url} [{$risk}]{$status}";
             }
         }
         if (!empty($exposed)) {
             $parts[] = "\n=== FILE SENSITIF TEREKSPOS ===";
-            $parts[] = implode(', ', array_slice($exposed, 0, 15));
+            foreach (array_slice($exposed, 0, 20) as $ex) $parts[] = "  " . $ex;
         }
 
         // DNS & Subdomain
@@ -432,6 +562,9 @@ TUGAS;
             $parts[] = "\n=== DNS RECON ===";
             if (!empty($dns['ip_addresses'])) $parts[] = "IP: " . implode(', ', $dns['ip_addresses']);
             if (!empty($dns['cdn_waf'])) $parts[] = "CDN/WAF: " . implode(', ', $dns['cdn_waf']);
+            if (!empty($dns['mx'])) $parts[] = "MX: " . implode(', ', array_slice($dns['mx'], 0, 3));
+            if (!empty($dns['txt'])) $parts[] = "TXT: " . implode(', ', array_slice($dns['txt'], 0, 3));
+            if (!empty($dns['ns'])) $parts[] = "NS: " . implode(', ', array_slice($dns['ns'], 0, 3));
         }
         if (!empty($data['subdomains']['interesting'])) {
             $parts[] = "Subdomain Menarik: " . implode(', ', array_slice($data['subdomains']['interesting'], 0, 10));
@@ -443,16 +576,29 @@ TUGAS;
             if ($cors['vulnerable'] ?? false) {
                 $parts[] = "\n⚠ CORS MISCONFIGURATION TERDETEKSI";
                 $parts[] = "Masalah: " . implode(', ', $cors['masalah'] ?? []);
+                if (!empty($cors['allow_origin'])) $parts[] = "Access-Control-Allow-Origin: " . $cors['allow_origin'];
+                if (!empty($cors['allow_credentials'])) $parts[] = "Access-Control-Allow-Credentials: " . $cors['allow_credentials'];
             }
         }
 
-        // Cookie
+        // Cookie Security
         if (!empty($data['cookie_security'])) {
             $cookie = $data['cookie_security'];
             $parts[] = "\n=== COOKIE SECURITY ===";
             $parts[] = "Skor: " . ($cookie['skor'] ?? 100) . "/100";
             if (!empty($cookie['masalah'])) {
-                $parts[] = "Masalah: " . implode(', ', array_slice($cookie['masalah'], 0, 5));
+                $parts[] = "Masalah: " . implode(', ', array_slice($cookie['masalah'], 0, 8));
+            }
+            if (!empty($cookie['cookies'])) {
+                $parts[] = "Detail Cookie:";
+                foreach (array_slice($cookie['cookies'], 0, 5) as $c) {
+                    $nama   = $c['name'] ?? '?';
+                    $flags  = [];
+                    if (!($c['httponly'] ?? true)) $flags[] = 'NO HttpOnly';
+                    if (!($c['secure'] ?? true)) $flags[] = 'NO Secure';
+                    if (empty($c['samesite'])) $flags[] = 'NO SameSite';
+                    if (!empty($flags)) $parts[] = "  - {$nama}: " . implode(', ', $flags);
+                }
             }
         }
 
@@ -462,6 +608,9 @@ TUGAS;
             if (!empty($methods['berbahaya'])) {
                 $parts[] = "\n⚠ HTTP METHOD BERBAHAYA: " . implode(', ', $methods['berbahaya']);
             }
+            if (!empty($methods['allowed'])) {
+                $parts[] = "Method yang Diizinkan: " . implode(', ', $methods['allowed']);
+            }
         }
 
         // Server Info
@@ -469,23 +618,67 @@ TUGAS;
             $server = $data['server_info'];
             $parts[] = "\n=== SERVER INFO ===";
             if (!empty($server['ip'])) $parts[] = "IP: " . $server['ip'];
-            if (!empty($server['server'])) $parts[] = "Server: " . $server['server'];
+            if (!empty($server['server'])) $parts[] = "Server Header: " . $server['server'];
             if (!empty($server['country'])) $parts[] = "Negara: " . $server['country'];
+            if (!empty($server['asn'])) $parts[] = "ASN: " . $server['asn'];
+            if (!empty($server['org'])) $parts[] = "Organisasi: " . $server['org'];
         }
 
-        // Teknologi
+        // Teknologi & Tech Stack (DIPERLUAS)
         if (!empty($data['teknologi'])) {
-            $parts[] = "\n=== TEKNOLOGI ===";
-            $parts[] = implode(', ', array_slice($data['teknologi'], 0, 20));
+            $parts[] = "\n=== TEKNOLOGI TERDETEKSI ===";
+            $parts[] = implode(', ', array_slice($data['teknologi'], 0, 30));
+        }
+        if (!empty($data['tech_stack_structured'])) {
+            $stack = $data['tech_stack_structured'];
+            $parts[] = "\n=== TECH STACK TERSTRUKTUR ===";
+            foreach ($stack as $kategori => $items) {
+                if (!empty($items)) {
+                    $vals = is_array($items) ? implode(', ', (array)$items) : $items;
+                    $parts[] = "  {$kategori}: {$vals}";
+                }
+            }
+        }
+
+        // Login Audit (portal admin terbuka)
+        if (!empty($data['login_audit']['portals'])) {
+            $critPortals = array_filter($data['login_audit']['portals'], fn($p) => ($p['risiko'] ?? '') === 'kritis' && ($p['terbuka'] ?? false));
+            if (!empty($critPortals)) {
+                $parts[] = "\n⚠ PORTAL ADMIN TERBUKA (KRITIS):";
+                foreach (array_slice($critPortals, 0, 5) as $p) {
+                    $parts[] = "  - " . ($p['url'] ?? $p['path'] ?? '?') . " — " . ($p['deskripsi'] ?? '') . " [HTTP " . ($p['status_http'] ?? '?') . "]";
+                }
+            }
+        }
+
+        // Redirect Chain
+        if (!empty($data['redirect_chain'])) {
+            $chain = $data['redirect_chain'];
+            if (count($chain) > 1) {
+                $parts[] = "\n=== REDIRECT CHAIN (" . count($chain) . " langkah) ===";
+                foreach (array_slice($chain, 0, 5) as $step) {
+                    $parts[] = "  " . ($step['url'] ?? '') . " [HTTP " . ($step['status'] ?? '?') . "]";
+                }
+            }
+        }
+
+        // Defacement
+        if (!empty($data['defacement_data']['is_defaced'])) {
+            $def = $data['defacement_data'];
+            $parts[] = "\n⚠ DEFACEMENT / KONTEN ILEGAL TERDETEKSI";
+            $parts[] = "Tipe: " . ($def['type'] ?? 'unknown');
+            $parts[] = "Confidence: " . ($def['confidence'] ?? 'unknown');
+            $parts[] = "Ringkasan: " . ($def['summary'] ?? '');
         }
 
         // Skor Breakdown
         if (!empty($data['skor_breakdown'])) {
             $parts[] = "\n=== SKOR BREAKDOWN ===";
             foreach ($data['skor_breakdown'] as $key => $val) {
-                $skor = $val['skor'] ?? ($val['bonus'] ?? ($val['penalty'] ?? '?'));
-                $bobot = $val['bobot'] ?? '';
-                $parts[] = "  {$key}: {$skor}" . ($bobot ? " (bobot {$bobot})" : '');
+                $skor   = $val['skor'] ?? ($val['bonus'] ?? ($val['penalty'] ?? '?'));
+                $bobot  = $val['bobot'] ?? '';
+                $status = $val['status'] ?? '';
+                $parts[] = "  {$key}: {$skor}" . ($bobot ? " (bobot {$bobot})" : '') . ($status ? " — {$status}" : '');
             }
         }
 

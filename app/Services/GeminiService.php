@@ -41,7 +41,7 @@ class GeminiService
                     $provider = $userConfig->provider;
                     // Pastikan model tidak pernah string kosong (bisa terjadi jika selected_model = "")
                     $rawModel = !empty($modelOverride) ? trim($modelOverride) : (trim($userConfig->selected_model ?? '') ?: null);
-                    $model = $rawModel ?: (($provider === 'google') ? 'gemini-3.5-flash-lite' : 'openai/gpt-oss-120b');
+                    $model = $rawModel ?: (($provider === 'google') ? 'gemini-2.0-flash' : 'openai/gpt-oss-120b');
 
                     if ($apiKey) {
                         // Track usage
@@ -76,7 +76,7 @@ class GeminiService
             if ($provider === 'groq' && (empty($model) || str_contains(strtolower($model), 'gemini'))) {
                 $model = $config->selected_model ?: 'openai/gpt-oss-120b';
             } elseif ($provider === 'google' && (empty($model) || !str_contains(strtolower($model), 'gemini'))) {
-                $model = $config->selected_model ?: 'gemini-3.5-flash-lite';
+                $model = $config->selected_model ?: 'gemini-2.0-flash';
             }
 
             try {
@@ -95,7 +95,7 @@ class GeminiService
     {
         $modelOverride = !empty($modelOverride) ? trim($modelOverride) : null;
         $apiKey = env('GEMINI_API_KEY', '');
-        $defaultModel = env('GEMINI_MODEL', 'gemini-3.5-flash-lite');
+        $defaultModel = env('GEMINI_MODEL', 'gemini-2.0-flash');
         $model = (!empty($modelOverride)) ? $modelOverride : $defaultModel;
 
         // Deteksi provider berdasarkan key
@@ -108,7 +108,7 @@ class GeminiService
             $googleKey = env('GOOGLE_GEMINI_API_KEY', '');
             if (!empty($googleKey)) {
                 try {
-                    $geminiModel = in_array($model, ['gemini-1.5-flash', 'gemini-2.5-flash']) ? 'gemini-3.5-flash-lite' : $model;
+                    $geminiModel = in_array($model, ['gemini-1.5-flash', 'gemini-2.5-flash']) ? 'gemini-2.0-flash' : $model;
                     return $this->aiProviderService->generate('google', $googleKey, $geminiModel, $prompt, $isJson);
                 } catch (\Throwable $e) {
                     Log::warning('[GeminiService] Google fallback dengan GOOGLE_GEMINI_API_KEY gagal: ' . $e->getMessage());
@@ -118,7 +118,7 @@ class GeminiService
             try {
                 $googleAdminKey = $this->aiProviderService->getGoogleAdminApiKeyPublic();
                 if ($googleAdminKey) {
-                    $geminiModel = in_array($model, ['gemini-1.5-flash', 'gemini-2.5-flash']) ? 'gemini-3.5-flash-lite' : $model;
+                    $geminiModel = in_array($model, ['gemini-1.5-flash', 'gemini-2.5-flash']) ? 'gemini-2.0-flash' : $model;
                     return $this->aiProviderService->generate('google', $googleAdminKey, $geminiModel, $prompt, $isJson);
                 }
             } catch (\Throwable $e) {
@@ -142,7 +142,7 @@ class GeminiService
         if (!empty($apiKey) && (str_starts_with($apiKey, 'AIza') || str_starts_with($apiKey, 'AQ.'))) {
             $googleModel = (!empty($model) && str_contains(strtolower($model), 'gemini') && !in_array($model, ['gemini-1.5-flash', 'gemini-2.5-flash']))
                 ? $model
-                : 'gemini-3.5-flash-lite';
+                : 'gemini-2.0-flash';
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$googleModel}:generateContent?key={$apiKey}";
             
             $generationConfig = [

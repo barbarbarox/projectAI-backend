@@ -69,7 +69,14 @@ body { font-family: 'DejaVu Sans', sans-serif; color: #1a1a2e; font-size: 10px; 
 .pbar-bg { background: #e2e8f0; height: 5px; border-radius: 2px; overflow: hidden; margin-top: 2px; }
 .pbar-fill { height: 5px; }
 
-/* Code Blocks */
+/* Evidence Box */
+.ev-box { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 4px; padding: 6px 9px; margin: 5px 0; }
+.ev-box pre { font-family: monospace; font-size: 8px; color: #0c4a6e; white-space: pre-wrap; word-break: break-all; line-height: 1.4; margin: 0; }
+.ev-label { font-size: 8px; font-weight: 700; color: #0369a1; margin-bottom: 2px; }
+
+/* Lokasi Rentan */
+.lokasi-box { display: inline-block; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 3px; padding: 2px 7px; font-family: monospace; font-size: 8.5px; color: #9a3412; word-break: break-all; max-width: 100%; }
+.lokasi-url { color: #0369a1; text-decoration: none; }
 .code-wrap { width: 100%; border-collapse: collapse; margin-top: 5px; margin-bottom: 5px; }
 .code-wrap td { width: 50%; vertical-align: top; padding: 0 3px; }
 .code-box { font-family: monospace; font-size: 8px; padding: 5px 7px; border-radius: 3px; line-height: 1.35; white-space: pre-wrap; word-break: break-all; }
@@ -100,9 +107,11 @@ body { font-family: 'DejaVu Sans', sans-serif; color: #1a1a2e; font-size: 10px; 
 <body>
 
 @php
-$data      = $scan->data_mentah ?? [];
-$isIntens  = $scan->mode_scan === 'intens';
-$skor      = $data['skor_reputasi'] ?? ($scan->skor_keamanan ?? 0);
+$data         = $scan->data_mentah ?? [];
+$isIntens     = $scan->mode_scan === 'intens';
+$skorReputasi = $data['skor_reputasi'] ?? null;             // Skor dari VirusTotal/URLScan (reputasi domain)
+$skorKeamanan = $scan->skor_keamanan ?? null;               // Skor dari AI (analisis teknis vulnerability)
+$skor         = $skorKeamanan ?? $skorReputasi ?? 0;        // Skor utama = keamanan AI (prioritas)
 $status    = $data['status'] ?? '';
 $vt        = $data['virustotal']       ?? [];
 $ssl       = $data['ssl']              ?? [];
@@ -142,7 +151,7 @@ $interestKw = ['cpanel','mail','webmail','admin','dev','staging','test','api','f
 $temuanSorted = collect([]);
 if ($scan->temuan->count()) {
     $sevMap = ['kritis'=>4, 'critical'=>4, 'tinggi'=>3, 'high'=>3, 'sedang'=>2, 'medium'=>2, 'rendah'=>1, 'low'=>1, 'info'=>0];
-    $temuanSorted = $scan->temuan->sortByDesc(function($t) use ($sevMap) {
+    $temuanSorted = $scan->temuan->load('evidence')->sortByDesc(function($t) use ($sevMap) {
         return $sevMap[strtolower($t->tingkat_keparahan ?? '')] ?? 0;
     });
 }
@@ -165,7 +174,33 @@ foreach ($cfiles as $f) {
     $lbl = $catNames[$cat] ?? $cat;
     $fGroups[$lbl][] = $f;
 }
+
+// Hitung temuan yang belum punya AI Fix
+$temuanTanpaAiFix = $temuanSorted->filter(fn($t) =>
+    !$t->ai_remediasi || empty($t->ai_remediasi['langkah_perbaikan'])
+)->count();
 @endphp
+
+{{-- BANNER PERINGATAN: Ada temuan tanpa AI Fix --}}
+@if($temuanTanpaAiFix > 0 && $temuanSorted->count() > 0)
+<div style="margin-bottom:12px;padding:8px 12px;background:#fffbeb;border:1.5px solid #fbbf24;border-radius:5px;page-break-inside:avoid;">
+    <table style="width:100%;border-collapse:collapse;">
+        <tr>
+            <td style="width:18px;vertical-align:top;padding-top:1px;">
+                <svg width="14" height="14" fill="none" stroke="#b45309" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </td>
+            <td style="vertical-align:top;padding-left:6px;">
+                <div style="font-size:8.5px;font-weight:700;color:#92400e;margin-bottom:2px;">
+                    {{ $temuanTanpaAiFix }} dari {{ $temuanSorted->count() }} temuan belum memiliki Panduan Perbaikan AI
+                </div>
+                <div style="font-size:8px;color:#78350f;line-height:1.5;">
+                    Laporan ini dicetak sebelum fitur <strong>Generate AI Fix</strong> digunakan pada semua temuan. Untuk mendapatkan panduan perbaikan teknis yang lengkap di laporan PDF, buka halaman laporan di portal RedSim, klik <strong>Generate AI Fix</strong> pada setiap temuan, lalu cetak ulang laporan. Temuan yang sudah memiliki AI Fix tetap ditampilkan secara lengkap di bawah.
+                </div>
+            </td>
+        </tr>
+    </table>
+</div>
+@endif
 
 {{-- HEADER UTAMA --}}
 <div class="rh">
@@ -194,10 +229,31 @@ foreach ($cfiles as $f) {
 <div class="sg">
     <table>
         <tr>
+            {{-- Skor Keamanan AI (utama) --}}
             <td>
-                <div class="sn" style="color:{{ $skorC }}">{{ $skor }}</div>
-                <div class="sl">Skor Reputasi</div>
+                @php
+                    $skAI = $skorKeamanan ?? $skor;
+                    if ($skAI >= 75)     { $skAIC = '#16a34a'; }
+                    elseif ($skAI >= 50) { $skAIC = '#ca8a04'; }
+                    else                 { $skAIC = '#dc2626'; }
+                @endphp
+                <div class="sn" style="color:{{ $skAIC }}">{{ $skAI }}</div>
+                <div class="sl">Skor Keamanan</div>
+                <div style="font-size:7px;color:#64748b;margin-top:1px">Analisis AI (0–100)</div>
             </td>
+            {{-- Skor Reputasi (sekunder, dari VirusTotal/URLScan) --}}
+            @if($skorReputasi !== null && $skorReputasi !== $skorKeamanan)
+            <td>
+                @php
+                    if ($skorReputasi >= 75)     { $skRC = '#16a34a'; }
+                    elseif ($skorReputasi >= 50) { $skRC = '#ca8a04'; }
+                    else                         { $skRC = '#dc2626'; }
+                @endphp
+                <div class="sn" style="color:{{ $skRC }}">{{ $skorReputasi }}</div>
+                <div class="sl">Skor Reputasi</div>
+                <div style="font-size:7px;color:#64748b;margin-top:1px">VirusTotal / URLScan</div>
+            </td>
+            @endif
             <td>
                 <div class="sn" style="color:{{ $statusC }};font-size:18px;padding-top:7px">{{ $statusLbl }}</div>
                 <div class="sl">Status Keamanan</div>
@@ -781,6 +837,18 @@ foreach ($cfiles as $f) {
         <div style="font-size:9px;color:#475569;margin-top:4px;line-height:1.45">{{ $t->deskripsi }}</div>
         @endif
 
+        {{-- ── LOKASI RENTAN ── --}}
+        @if(!empty($t->lokasi))
+        <div style="margin-top:5px;">
+            <span style="font-size:8px;font-weight:700;color:#9a3412;">📍 Lokasi Rentan: </span>
+            @if(preg_match('/^https?:\/\//i', $t->lokasi))
+                <span class="lokasi-box"><a href="{{ $t->lokasi }}" class="lokasi-url">{{ $t->lokasi }}</a></span>
+            @else
+                <span class="lokasi-box">{{ $t->lokasi }}</span>
+            @endif
+        </div>
+        @endif
+
         {{-- HYBRID ML VERDICT CARD (PILAR 1) --}}
         @if($mlSev)
         <div class="ml-box">
@@ -841,42 +909,130 @@ foreach ($cfiles as $f) {
         </table>
         @endif
 
-        {{-- Remediasi & Metadata --}}
+        {{-- ── BUKTI / EVIDENCE ── --}}
+        @php $evidenceList = $t->evidence ?? collect([]); @endphp
+        @if($evidenceList->count() > 0)
+        <div style="margin-top:6px;padding:5px 8px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:4px;page-break-inside:avoid;">
+            <div style="font-size:8.5px;font-weight:700;color:#0369a1;margin-bottom:4px;">🔍 Bukti / Evidence ({{ $evidenceList->count() }} item)</div>
+            @foreach($evidenceList->take(3) as $ev)
+            @php
+                $evContent = $ev->meta['content'] ?? null;
+                $evLabel   = $ev->label ?? ucfirst(str_replace('_', ' ', $ev->tipe ?? 'bukti'));
+                $evRemote  = $ev->remote_url ?? null;
+            @endphp
+            <div style="margin-bottom:4px;padding:4px 6px;background:#ffffff;border:1px solid #e0f2fe;border-radius:3px;">
+                <div class="ev-label">{{ $evLabel }}
+                    @if($ev->is_verified)<span style="color:#16a34a;font-weight:700;margin-left:4px">✓ Verified</span>@endif
+                </div>
+                @if($evContent)
+                <pre style="font-family:monospace;font-size:8px;color:#0c4a6e;white-space:pre-wrap;word-break:break-all;line-height:1.4;margin:0;">{{ mb_substr($evContent, 0, 400) }}{{ mb_strlen($evContent) > 400 ? '...' : '' }}</pre>
+                @elseif($evRemote)
+                <div style="font-size:8px;color:#0369a1;font-family:monospace;">URL: {{ $evRemote }}</div>
+                @endif
+            </div>
+            @endforeach
+            @if($evidenceList->count() > 3)
+            <div style="font-size:7.5px;color:#64748b;margin-top:2px;">+ {{ $evidenceList->count() - 3 }} bukti lainnya (lihat di portal)</div>
+            @endif
+        </div>
+        @endif
+
+        {{-- Remediasi --}}
         @if($t->remediasi)
         <div style="font-size:9px;color:#1e40af;margin-top:4px">
             <strong>Remediasi:</strong> {{ $t->remediasi }}
         </div>
         @endif
 
-        {{-- AI Panduan Perbaikan (hanya tampil jika sudah di-generate) --}}
+        {{-- ── AI PANDUAN PERBAIKAN (dari GenerateAiFixTemuan / cache) ── --}}
         @if($t->ai_remediasi && !empty($t->ai_remediasi['langkah_perbaikan']))
         <div style="margin-top:8px;padding:8px 10px;background:#f0fdf4;border-left:3px solid #22c55e;border-radius:4px;page-break-inside:avoid;">
-            <div style="font-size:9px;font-weight:700;color:#15803d;margin-bottom:4px;">🤖 AI Panduan Perbaikan</div>
+            {{-- Header AI Fix --}}
+            <table style="width:100%;border-collapse:collapse;margin-bottom:4px;">
+                <tr>
+                    <td style="vertical-align:middle;">
+                        <span style="font-size:9px;font-weight:700;color:#15803d;">AI Panduan Perbaikan</span>
+                        <span style="font-size:7.5px;color:#16a34a;margin-left:4px;padding:1px 5px;background:#dcfce7;border-radius:3px;border:1px solid #bbf7d0;">Tersimpan di Database</span>
+                    </td>
+                    @if(!empty($t->ai_remediasi['estimasi_waktu']) || !empty($t->ai_remediasi['tingkat_kesulitan']))
+                    <td style="text-align:right;font-size:7.5px;color:#6b7280;vertical-align:middle;">
+                        @if(!empty($t->ai_remediasi['estimasi_waktu'])){{ $t->ai_remediasi['estimasi_waktu'] }}@endif
+                        @if(!empty($t->ai_remediasi['tingkat_kesulitan'])) &middot; {{ ucfirst($t->ai_remediasi['tingkat_kesulitan']) }}@endif
+                    </td>
+                    @endif
+                </tr>
+            </table>
+
+            {{-- Ringkasan --}}
             @if(!empty($t->ai_remediasi['ringkasan']))
-            <div style="font-size:8px;color:#374151;margin-bottom:4px;font-style:italic;">{{ $t->ai_remediasi['ringkasan'] }}</div>
+            <div style="font-size:8px;color:#374151;margin-bottom:5px;font-style:italic;line-height:1.5;">{{ $t->ai_remediasi['ringkasan'] }}</div>
             @endif
+
+            {{-- Dampak jika dibiarkan --}}
+            @if(!empty($t->ai_remediasi['dampak_jika_tidak_diperbaiki']))
+            <div style="font-size:8px;color:#991b1b;margin-bottom:6px;padding:4px 7px;background:#fff5f5;border-left:2px solid #ef4444;border-radius:0 3px 3px 0;line-height:1.5;">
+                <strong>Dampak jika dibiarkan:</strong> {{ $t->ai_remediasi['dampak_jika_tidak_diperbaiki'] }}
+            </div>
+            @endif
+
+            {{-- Langkah Perbaikan --}}
+            <div style="font-size:8px;font-weight:700;color:#15803d;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.04em;">Langkah Perbaikan</div>
             @foreach($t->ai_remediasi['langkah_perbaikan'] as $step)
-            <div style="margin-bottom:3px;font-size:8px;">
-                <span style="font-weight:700;color:#15803d;">{{ $step['urutan'] ?? ($loop->iteration) }}. {{ $step['judul'] ?? '' }}</span>
-                <span style="color:#4b5563;"> — {{ $step['detail'] ?? '' }}</span>
+            <div style="margin-bottom:5px;padding:5px 7px;background:#ffffff;border:1px solid #bbf7d0;border-radius:3px;font-size:8px;page-break-inside:avoid;">
+                <table style="width:100%;border-collapse:collapse;">
+                    <tr>
+                        <td style="width:18px;vertical-align:top;">
+                            <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#dcfce7;border:1px solid #22c55e;text-align:center;line-height:14px;font-size:7px;font-weight:700;color:#15803d;">{{ $step['urutan'] ?? $loop->iteration }}</span>
+                        </td>
+                        <td style="vertical-align:top;padding-left:4px;">
+                            <div style="font-weight:700;color:#15803d;margin-bottom:2px;">{{ $step['judul'] ?? '' }}</div>
+                            <div style="color:#374151;line-height:1.5;">{{ $step['detail'] ?? '' }}</div>
+                            @if(!empty($step['kode_contoh']))
+                            <pre style="margin-top:4px;font-size:7px;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:4px 6px;border-radius:3px;white-space:pre-wrap;word-break:break-all;font-family:monospace;">{{ $step['kode_contoh'] }}</pre>
+                            @endif
+                        </td>
+                    </tr>
+                </table>
             </div>
             @endforeach
-            @if(!empty($t->ai_remediasi['estimasi_waktu']))
-            <div style="font-size:7.5px;color:#6b7280;margin-top:4px;">
-                Estimasi: {{ $t->ai_remediasi['estimasi_waktu'] }}
-                @if(!empty($t->ai_remediasi['referensi']))
-                · Ref: {{ implode(', ', $t->ai_remediasi['referensi']) }}
-                @endif
+
+            {{-- Cara Verifikasi Perbaikan --}}
+            @if(!empty($t->ai_remediasi['verifikasi_perbaikan']))
+            <div style="margin-top:5px;padding:4px 7px;background:#f0fdf4;border:1px dashed #86efac;border-radius:3px;font-size:8px;line-height:1.5;">
+                <strong style="color:#15803d;">Cara Verifikasi:</strong>
+                <span style="color:#374151;">{{ $t->ai_remediasi['verifikasi_perbaikan'] }}</span>
             </div>
             @endif
+
+            {{-- Footer: referensi, tools --}}
+            @if(!empty($t->ai_remediasi['referensi']) || !empty($t->ai_remediasi['tools_disarankan']))
+            <div style="font-size:7.5px;color:#6b7280;margin-top:5px;border-top:1px dashed #bbf7d0;padding-top:4px;line-height:1.5;">
+                @if(!empty($t->ai_remediasi['referensi']))<strong>Referensi:</strong> {{ implode(', ', $t->ai_remediasi['referensi']) }}@endif
+                @if(!empty($t->ai_remediasi['tools_disarankan'])) &middot; <strong>Tools:</strong> {{ implode(', ', $t->ai_remediasi['tools_disarankan']) }}@endif
+            </div>
+            @endif
+        </div>
+        @else
+        {{-- AI Fix belum di-generate saat PDF dicetak — tampilkan keterangan jelas --}}
+        <div style="margin-top:6px;padding:5px 8px;background:#fffbeb;border:1px solid #fcd34d;border-radius:3px;font-size:8px;line-height:1.5;page-break-inside:avoid;">
+            <table style="width:100%;border-collapse:collapse;">
+                <tr>
+                    <td style="width:14px;vertical-align:top;padding-top:1px;">
+                        <svg width="11" height="11" fill="none" stroke="#b45309" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </td>
+                    <td style="vertical-align:top;padding-left:5px;color:#78350f;">
+                        <strong>Panduan Perbaikan AI belum di-generate.</strong>
+                        Buka laporan di portal RedSim, klik <strong>Generate AI Fix</strong> pada temuan ini, lalu cetak ulang untuk mendapatkan panduan perbaikan teknis yang lengkap dengan langkah-langkah detail.
+                    </td>
+                </tr>
+            </table>
         </div>
         @endif
 
         <div style="font-size:8px;color:#64748b;margin-top:4px">
-            @if(!empty($t->lokasi))<span>Lokasi: <span class="mn">{{ $t->lokasi }}</span></span> &bull; @endif
             @if(!empty($t->estimasi_usaha))<span>Usaha: <strong>{{ ucfirst($t->estimasi_usaha) }}</strong></span> &bull; @endif
-            @if(!empty($t->tingkat_kepercayaan))<span>Kepercayaan: <strong>{{ ucfirst($t->tingkat_kepercayaan) }}</strong></span> &bull; @endif
-            @if(!empty($t->mitre_attack))<span>MITRE ATT&amp;CK: <strong style="color:#7c3aed">{{ $t->mitre_attack }}</strong></span>@endif
+            @if(!empty($t->tingkat_kepercayaan))<span>Kepercayaan: <strong>{{ ucfirst($t->tingkat_kepercayaan) }}</strong></span> @endif
+            @if(!empty($t->teknik_attck)) &bull; <span>MITRE ATT&amp;CK: <strong style="color:#7c3aed">{{ $t->teknik_attck }}</strong></span>@endif
         </div>
     </div>
     @endforeach

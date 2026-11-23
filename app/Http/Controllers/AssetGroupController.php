@@ -226,6 +226,24 @@ class AssetGroupController extends Controller
             ]);
         }
 
+        // Cek batas scan harian (hanya untuk user non-admin)
+        if ($user->tier !== 'admin') {
+            $bataHarian = (int) env('MAX_SCANS_PER_DAY_FREE', 20);
+            $sisaHari   = max(0, $bataHarian - $user->scan_count_today);
+
+            if ($sisaHari <= 0) {
+                return redirect()->route('asset-groups.show', $assetGroup->id)->with('pesan', [
+                    'tipe' => 'error',
+                    'isi'  => "Batas scan harian ({$bataHarian} scan/hari) telah tercapai. Silakan coba lagi besok.",
+                ]);
+            }
+
+            // Batasi jumlah target yang diproses jika kuota tidak cukup
+            if ($targets->count() > $sisaHari) {
+                $targets = $targets->take($sisaHari);
+            }
+        }
+
         $modeScan = $request->input('mode_scan', 'biasa');
         $dispatchedCount = 0;
 
@@ -253,9 +271,14 @@ class AssetGroupController extends Controller
             $dispatchedCount++;
         }
 
+        $pesanSukses = "Berhasil menjadwalkan pemindaian massal untuk {$dispatchedCount} target dalam grup '{$assetGroup->nama}'.";
+        if ($dispatchedCount < $assetGroup->targets->count()) {
+            $pesanSukses .= " (Beberapa target dilewati karena keterbatasan kuota harian.)";
+        }
+
         return redirect()->route('asset-groups.show', $assetGroup->id)->with('pesan', [
             'tipe' => 'sukses',
-            'isi'  => "Berhasil menjadwalkan pemindaian massal untuk {$dispatchedCount} target dalam grup '{$assetGroup->nama}'.",
+            'isi'  => $pesanSukses,
         ]);
     }
 }

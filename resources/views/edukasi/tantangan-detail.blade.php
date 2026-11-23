@@ -9,7 +9,7 @@
     $isBenar = $sudahDijawab?->is_benar ?? false;
 
     $formatMeta = [
-        'quiz'       => ['label' => 'Quiz Pilihan Ganda', 'color' => 'text-blue-400',   'bg' => 'bg-blue-500/10',   'border' => 'border-blue-500/30'],
+        'quiz'       => ['label' => 'Quiz Pilihan Ganda', 'color' => 'text-[--rs-text-3]',   'bg' => 'bg-[--rs-surface-2]/30',   'border' => 'border-[--rs-border]'],
         'kode'       => ['label' => 'Analisis Kode',      'color' => 'text-green-400',  'bg' => 'bg-green-500/10',  'border' => 'border-green-500/30'],
         'skenario'   => ['label' => 'Skenario Insiden',   'color' => 'text-yellow-400', 'bg' => 'bg-yellow-500/10', 'border' => 'border-yellow-500/30'],
         'ciphertext' => ['label' => 'Kriptografi',        'color' => 'text-purple-400', 'bg' => 'bg-purple-500/10', 'border' => 'border-purple-500/30'],
@@ -28,8 +28,8 @@
 <div class="max-w-3xl mx-auto space-y-6" x-data="tantanganSolver()">
 
     {{-- ===== BREADCRUMB ===== --}}
-    <div class="flex items-center gap-2 text-sm text-[#475569]">
-        <a href="{{ route('edukasi.tantangan') }}" class="hover:text-[#00d4ff] transition-colors flex items-center gap-1">
+    <div class="flex items-center gap-2 text-sm" style="color:var(--rs-text-4)">
+        <a href="{{ route('edukasi.tantangan') }}" class=" transition-colors flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
             Semua Tantangan
         </a>
@@ -58,14 +58,14 @@
             <p class="font-semibold text-red-300">Belum Tepat</p>
             <p class="text-sm mt-0.5 text-red-300/90">{{ session('error') }}</p>
             @if($tantangan->penjelasan)
-            <p class="text-sm mt-2 text-[#94a3b8]"><span class="font-semibold text-white">Penjelasan:</span> {{ $tantangan->penjelasan }}</p>
+            <p class="text-sm mt-2" style="color:var(--rs-text-2)"><span class="font-semibold text-white">Penjelasan:</span> {{ $tantangan->penjelasan }}</p>
             @endif
         </div>
     </div>
     @endif
 
     {{-- ===== HEADER CARD ===== --}}
-    <div class="bg-[#0f1629] rounded-2xl border border-[#1e2d4a] p-6">
+    <div class="rounded-2xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)" p-6">
         <div class="flex items-start gap-4">
             <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl {{ $fmt['bg'] }} shrink-0">{{ $fmt['icon'] }}</div>
             <div class="flex-1">
@@ -78,16 +78,16 @@
                     </span>
                     @endif
                 </div>
-                <div class="flex items-center gap-4 text-sm text-[#64748b]">
+                <div class="flex items-center gap-4 text-sm" style="color:var(--rs-text-3)">
                     <span class="flex items-center gap-1">
-                        <svg class="w-4 h-4 text-[#00d4ff]" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
-                        <span class="font-bold text-[#00d4ff]">{{ $tantangan->poin }} poin</span>
+                        <svg class="w-4 h-4" style="color:var(--rs-text)" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        <span class="font-bold" style="color:var(--rs-text)">{{ $tantangan->poin }} poin</span>
                     </span>
                     @if($tantangan->kategori)
-                    <span class="inline-flex items-center gap-1"><svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>{{ $tantangan->kategori }}</span>
+                    <span class="inline-flex items-center gap-1"><svg class="w-3.5 h-3.5 text-[--rs-text-2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>{{ $tantangan->kategori }}</span>
                     @endif
                     @if($tantangan->referensi_cwe)
-                    <span class="text-[10px] px-2 py-0.5 rounded bg-[#1e2d4a]">{{ $tantangan->referensi_cwe }}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded" style="background:var(--rs-surface-2)">{{ $tantangan->referensi_cwe }}</span>
                     @endif
                 </div>
             </div>
@@ -95,37 +95,37 @@
     </div>
 
     {{-- ===== SOAL / DESKRIPSI ===== --}}
-    <div class="bg-[#0f1629] rounded-2xl border border-[#1e2d4a] p-6">
+    <div class="rounded-2xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)" p-6">
         <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
-            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> Deskripsi Soal
+            <svg class="w-4 h-4 text-[--rs-text-2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> Deskripsi Soal
         </h2>
-        <p class="text-sm text-[#94a3b8] leading-relaxed whitespace-pre-wrap">{{ $tantangan->deskripsi }}</p>
+        <p class="text-smleading-relaxed whitespace-pre-wrap" style="color:var(--rs-text-2)">{{ $tantangan->deskripsi }}</p>
     </div>
 
     {{-- ===== FORMAT: KODE ===== --}}
     @if($format === 'kode' && !empty($konten['kode']))
-    <div class="bg-[#0f1629] rounded-2xl border {{ $fmt['border'] }} overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-2.5 bg-[#070b14] border-b border-[#1e2d4a]">
+    <div class="rounded-2xl border {{ $fmt['border'] }} overflow-hidden" style="background:var(--rs-surface-1)">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-[var(--rs-canvas)] border-b" style="border-color:var(--rs-border)">
             <div class="flex items-center gap-3">
                 <div class="flex gap-1.5">
-                    <span class="w-3 h-3 rounded-full bg-[#ff5f57]"></span>
-                    <span class="w-3 h-3 rounded-full bg-[#ffbd2e]"></span>
-                    <span class="w-3 h-3 rounded-full bg-[#28c941]"></span>
+                    <span class="w-3 h-3 rounded-full bg-[var(--rs-sev-critical)]"></span>
+                    <span class="w-3 h-3 rounded-full bg-[var(--rs-warning)]"></span>
+                    <span class="w-3 h-3 rounded-full bg-[var(--rs-success)]"></span>
                 </div>
-                <span class="text-xs text-[#475569] font-mono">{{ strtoupper($bahasa) }}</span>
+                <span class="text-xsfont-mono" style="color:var(--rs-text-4)">{{ strtoupper($bahasa) }}</span>
             </div>
-            <button onclick="copyToClipboard('kode-soal')" class="flex items-center gap-1.5 text-xs text-[#64748b] hover:text-[#00d4ff] transition-colors px-2 py-1 rounded hover:bg-[#1e2d4a]">
+            <button onclick="copyToClipboard('kode-soal')" class="flex items-center gap-1.5 text-xscolor:var(--rs-text-3)"color:var(--rs-text);" transition-colors px-2 py-1 rounded ">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                 <span id="copy-btn-kode">Salin Kode</span>
             </button>
         </div>
-        <pre id="kode-soal" class="px-5 py-4 text-sm text-[#e2e8f0] font-mono overflow-x-auto leading-relaxed"><code>{{ $konten['kode'] }}</code></pre>
+        <pre id="kode-soal" class="px-5 py-4 text-sm text-[--rs-text] font-mono overflow-x-auto leading-relaxed"><code>{{ $konten['kode'] }}</code></pre>
     </div>
     @endif
 
     {{-- ===== FORMAT: SKENARIO ===== --}}
     @if($format === 'skenario' && !empty($konten['poin_skenario']))
-    <div class="bg-[#0f1629] rounded-2xl border border-yellow-500/30 p-6">
+    <div class="rounded-2xl border border-yellow-500/30 p-6" style="background:var(--rs-surface-1)">
         <h3 class="text-sm font-semibold text-yellow-400 mb-4 flex items-center gap-2">
             <svg class="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Kronologi Kejadian
         </h3>
@@ -135,7 +135,7 @@
                 <div class="w-7 h-7 rounded-full bg-yellow-500/20 border border-yellow-500/40 flex items-center justify-center shrink-0 mt-0.5">
                     <span class="text-xs font-bold text-yellow-400">{{ $idx + 1 }}</span>
                 </div>
-                <p class="text-sm text-[#94a3b8] leading-relaxed pt-0.5">{{ $poin }}</p>
+                <p class="text-smleading-relaxed pt-0.5" style="color:var(--rs-text-2)">{{ $poin }}</p>
             </div>
             @if(!$loop->last)
             <div class="ml-3.5 w-0.5 h-3 bg-yellow-500/20"></div>
@@ -147,22 +147,22 @@
 
     {{-- ===== FORMAT: CIPHERTEXT ===== --}}
     @if($format === 'ciphertext' && !empty($konten['ciphertext']))
-    <div class="bg-[#0f1629] rounded-2xl border border-purple-500/30 overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-2.5 bg-[#070b14] border-b border-[#1e2d4a]">
+    <div class="rounded-2xl border border-purple-500/30 overflow-hidden" style="background:var(--rs-surface-1)">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-[var(--rs-canvas)] border-b" style="border-color:var(--rs-border)">
             <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                <span class="text-xs text-[#475569] font-mono tracking-widest">CIPHERTEXT</span>
+                <span class="text-xsfont-mono tracking-widest" style="color:var(--rs-text-4)">CIPHERTEXT</span>
             </div>
-            <button onclick="copyToClipboard('cipher-content')" class="flex items-center gap-1.5 text-xs text-[#64748b] hover:text-purple-400 transition-colors px-2 py-1 rounded hover:bg-[#1e2d4a]">
+            <button onclick="copyToClipboard('cipher-content')" class="flex items-center gap-1.5 text-xshover:text-purple-400 transition-colors px-2 py-1 rounded color:var(--rs-text-3)"background:var(--rs-surface-2);"">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                 Salin Ciphertext
             </button>
         </div>
         <div id="cipher-content" class="px-5 py-4 font-mono text-yellow-300 text-sm leading-relaxed break-all">{{ $konten['ciphertext'] }}</div>
         @if(!empty($konten['hint']))
-        <div class="px-5 py-3 border-t border-[#1e2d4a] flex items-start gap-2">
+        <div class="px-5 py-3 border-tflex items-start gap-2" style="border-color:var(--rs-border)">
             <svg class="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
-            <p class="text-xs text-[#94a3b8]"><span class="text-yellow-400 font-semibold">Hint:</span> {{ $konten['hint'] }}</p>
+            <p class="text-xs" style="color:var(--rs-text-2)"><span class="text-yellow-400 font-semibold">Hint:</span> {{ $konten['hint'] }}</p>
         </div>
         @endif
     </div>
@@ -170,14 +170,14 @@
 
     {{-- ===== FORMAT: FILE ===== --}}
     @if($format === 'file')
-    <div class="bg-[#0f1629] rounded-2xl border border-orange-500/30 overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-2.5 bg-[#070b14] border-b border-[#1e2d4a]">
+    <div class="rounded-2xl border border-orange-500/30 overflow-hidden" style="background:var(--rs-surface-1)">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-[var(--rs-canvas)] border-b" style="border-color:var(--rs-border)">
             <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                <span class="text-xs text-[#475569] font-mono">FILE CONTENT — SIMULATE</span>
+                <span class="text-xsfont-mono" style="color:var(--rs-text-4)">FILE CONTENT — SIMULATE</span>
             </div>
             <div class="flex items-center gap-2">
-                <button onclick="copyToClipboard('file-content')" class="flex items-center gap-1.5 text-xs text-[#64748b] hover:text-orange-400 transition-colors px-2 py-1 rounded hover:bg-[#1e2d4a]">
+                <button onclick="copyToClipboard('file-content')" class="flex items-center gap-1.5 text-xshover:text-orange-400 transition-colors px-2 py-1 rounded color:var(--rs-text-3)"background:var(--rs-surface-2);"">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                     Salin
                 </button>
@@ -189,9 +189,9 @@
         </div>
         <pre id="file-content" class="px-5 py-4 text-green-300 font-mono text-xs leading-relaxed overflow-x-auto max-h-72">{{ $konten['petunjuk'] ?? '' }}</pre>
         @if(!empty($konten['hint']))
-        <div class="px-5 py-3 border-t border-[#1e2d4a] flex items-start gap-2">
+        <div class="px-5 py-3 border-tflex items-start gap-2" style="border-color:var(--rs-border)">
             <svg class="w-4 h-4 text-orange-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
-            <p class="text-xs text-[#94a3b8]"><span class="text-orange-400 font-semibold">Hint:</span> {{ $konten['hint'] }}</p>
+            <p class="text-xs" style="color:var(--rs-text-2)"><span class="text-orange-400 font-semibold">Hint:</span> {{ $konten['hint'] }}</p>
         </div>
         @endif
     </div>
@@ -199,10 +199,10 @@
 
     {{-- ===== FORM JAWABAN ===== --}}
     @if(!$sudah)
-    <div class="bg-[#0f1629] rounded-2xl border {{ session('error') ? 'border-red-500/40' : 'border-[#1e2d4a]' }} p-6">
+    <div class="rounded-2xl border {{ session('error') ? 'border-red-500/40' : 'border-[--rs-border] bg-[--rs-surface-1]' }} p-6">
         <div class="flex items-center justify-between mb-5">
             <h2 class="text-base font-semibold text-white flex items-center gap-2">
-                <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg> Jawaban Kamu
+                <svg class="w-4 h-4 text-[--rs-text-2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg> Jawaban Kamu
             </h2>
             @if(session('error'))
             <span class="text-xs text-red-400 flex items-center gap-1">
@@ -220,13 +220,13 @@
                 @foreach($pilihan as $huruf => $teks)
                 @php $dipilih = old('jawaban') === $huruf; @endphp
                 <label class="group flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all
-                              {{ $dipilih ? 'border-red-500/60 bg-red-500/5' : 'border-[#1e2d4a] bg-[#0a0e1a] hover:border-[#00d4ff] hover:bg-[#00d4ff]/5' }}
-                              has-[:checked]:border-[#00d4ff] has-[:checked]:bg-[#00d4ff]/10">
+                              {{ $dipilih ? 'border-red-500/60 bg-red-500/5' : 'border-[--rs-border] bg-[--rs-surface-3] hover:border-[--rs-red-400] hover:bg-[--rs-red-400]/5' }}
+                              has-[:checked]:border-[var(--rs-red-400)] has-[:checked]:bg-[var(--rs-red-400)]/10">
                     <input type="radio" name="jawaban" value="{{ $huruf }}" required
-                           class="mt-1 accent-[#00d4ff] shrink-0" {{ $dipilih ? 'checked' : '' }}>
+                           class="mt-1 accent-[var(--rs-red-400)] shrink-0" {{ $dipilih ? 'checked' : '' }}>
                     <div>
-                        <span class="font-bold text-[#00d4ff] mr-1.5">{{ $huruf }}.</span>
-                        <span class="text-sm text-[#e2e8f0]">{{ $teks }}</span>
+                        <span class="font-bold mr-1.5" style="color:var(--rs-text)">{{ $huruf }}.</span>
+                        <span class="text-sm text-[--rs-text]">{{ $teks }}</span>
                     </div>
                 </label>
                 @endforeach
@@ -235,54 +235,54 @@
             @elseif($format === 'skenario')
             {{-- Skenario: textarea panjang --}}
             <div>
-                <p class="text-xs text-[#64748b] mb-2">Analisis skenario di atas dan tuliskan jawaban/identifikasi ancaman Anda:</p>
+                <p class="text-xs mb-2" style="color:var(--rs-text-3)">Analisis skenario di atas dan tuliskan jawaban/identifikasi ancaman Anda:</p>
                 <textarea name="jawaban" rows="5" required placeholder="Jelaskan analisis Anda terhadap skenario di atas..."
-                          class="w-full px-4 py-3 rounded-xl bg-[#0a0e1a] border {{ session('error') ? 'border-red-500/40' : 'border-[#1e2d4a]' }} text-sm text-white placeholder-[#475569] focus:border-[#7c3aed] focus:outline-none resize-y">{{ old('jawaban') }}</textarea>
+                          class="w-full px-4 py-3 rounded-xl border {{ session('error') ? 'border-red-500/40' : 'border-[--rs-border] bg-[--rs-surface-3]' }} text-sm text-white placeholder-[var(--rs-text-4)] focus:border-[var(--rs-text-2)] focus:outline-none resize-y">{{ old('jawaban') }}</textarea>
             </div>
 
             @elseif($format === 'ciphertext')
             {{-- Ciphertext: input plaintext --}}
             <div>
-                <p class="text-xs text-[#64748b] mb-2">Masukkan hasil dekripsi (plaintext) dari ciphertext di atas:</p>
+                <p class="text-xs mb-2" style="color:var(--rs-text-3)">Masukkan hasil dekripsi (plaintext) dari ciphertext di atas:</p>
                 <div class="relative">
                     <input type="text" name="jawaban" required
                            value="{{ old('jawaban') }}"
                            placeholder="Jawaban / Plaintext / Flag CTF{...}"
-                           class="w-full px-4 py-3 rounded-xl bg-[#0a0e1a] border {{ session('error') ? 'border-red-500/40' : 'border-[#1e2d4a]' }} text-white font-mono placeholder-[#475569] focus:border-[#7c3aed] focus:outline-none pr-24">
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#475569]">plaintext</span>
+                           class="w-full px-4 py-3 rounded-xl border {{ session('error') ? 'border-red-500/40' : 'border-[--rs-border] bg-[--rs-surface-3]' }} text-white font-mono placeholder-[var(--rs-text-4)] focus:border-[var(--rs-text-2)] focus:outline-none pr-24">
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--rs-text-4)">plaintext</span>
                 </div>
             </div>
 
             @elseif($format === 'kode')
             {{-- Kode: input nama kerentanan / flag --}}
             <div>
-                <p class="text-xs text-[#64748b] mb-2">Identifikasi kerentanan pada kode di atas, atau masukkan flag jika tersedia:</p>
+                <p class="text-xs mb-2" style="color:var(--rs-text-3)">Identifikasi kerentanan pada kode di atas, atau masukkan flag jika tersedia:</p>
                 <input type="text" name="jawaban" required
                        value="{{ old('jawaban') }}"
                        placeholder="Contoh: SQL Injection, XSS, Buffer Overflow, CTF{...}"
-                       class="w-full px-4 py-3 rounded-xl bg-[#0a0e1a] border {{ session('error') ? 'border-red-500/40' : 'border-[#1e2d4a]' }} text-white placeholder-[#475569] focus:border-[#00d4ff] focus:outline-none">
+                       class="w-full px-4 py-3 rounded-xl border {{ session('error') ? 'border-red-500/40' : 'border-[--rs-border] bg-[--rs-surface-3]' }} text-white placeholder-[var(--rs-text-4)] focus:border-rs-red focus:outline-none">
             </div>
 
             @elseif($format === 'file')
             {{-- File: input flag --}}
             <div>
-                <p class="text-xs text-[#64748b] mb-2">Analisis file di atas dan temukan flag atau jawaban yang tersembunyi:</p>
+                <p class="text-xs mb-2" style="color:var(--rs-text-3)">Analisis file di atas dan temukan flag atau jawaban yang tersembunyi:</p>
                 <input type="text" name="jawaban" required
                        value="{{ old('jawaban') }}"
                        placeholder="Flag / Jawaban yang ditemukan (CTF{...})"
-                       class="w-full px-4 py-3 rounded-xl bg-[#0a0e1a] border {{ session('error') ? 'border-red-500/40' : 'border-[#1e2d4a]' }} text-white font-mono placeholder-[#475569] focus:border-[#00d4ff] focus:outline-none">
+                       class="w-full px-4 py-3 rounded-xl border {{ session('error') ? 'border-red-500/40' : 'border-[--rs-border] bg-[--rs-surface-3]' }} text-white font-mono placeholder-[var(--rs-text-4)] focus:border-rs-red focus:outline-none">
             </div>
 
             @else
             {{-- Fallback --}}
             <textarea name="jawaban" rows="3" required placeholder="Masukkan jawaban Anda..."
-                      class="w-full px-4 py-3 rounded-xl bg-[#0a0e1a] border {{ session('error') ? 'border-red-500/40' : 'border-[#1e2d4a]' }} text-sm text-white placeholder-[#475569] focus:border-[#00d4ff] focus:outline-none">{{ old('jawaban') }}</textarea>
+                      class="w-full px-4 py-3 rounded-xl border {{ session('error') ? 'border-red-500/40' : 'border-[--rs-border] bg-[--rs-surface-3]' }} text-sm text-white placeholder-[var(--rs-text-4)] focus:border-rs-red focus:outline-none">{{ old('jawaban') }}</textarea>
             @endif
 
             <div class="flex justify-between items-center pt-2">
-                <a href="{{ route('edukasi.tantangan') }}" class="text-sm text-[#475569] hover:text-white transition-colors">← Kembali</a>
+                <a href="{{ route('edukasi.tantangan') }}" class="text-sm hover:text-white transition-colors" style="color:var(--rs-text-4)">← Kembali</a>
                 <button type="submit" class="px-7 py-2.5 rounded-xl text-white font-semibold text-sm hover:shadow-lg transition-all flex items-center gap-2"
-                        style="background:linear-gradient(135deg,#00d4ff,#7c3aed)">
+                        style="background:linear-gradient(135deg,var(--rs-red-400),var(--rs-text-2))">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     Kirim Jawaban
                 </button>
@@ -294,7 +294,7 @@
 
     @else
     {{-- Sudah dijawab: tampilkan hasil --}}
-    <div class="bg-[#0f1629] rounded-2xl border {{ $isBenar ? 'border-green-500/30' : 'border-red-500/30' }} p-6">
+    <div class="rounded-2xl border {{ $isBenar ? 'border-green-500/30' : 'border-red-500/30' }} p-6" style="background:var(--rs-surface-1)">
         <div class="flex items-start gap-4">
             <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 {{ $isBenar ? 'bg-green-500/10 border border-green-500/20 text-green-400' : 'bg-red-500/10 border border-red-500/20 text-red-400' }}">
                 @if($isBenar)
@@ -305,23 +305,23 @@
             </div>
             <div class="flex-1">
                 <h3 class="font-semibold text-white mb-1">{{ $isBenar ? 'Tantangan Diselesaikan!' : 'Jawaban Sudah Dicatat' }}</h3>
-                <p class="text-sm text-[#94a3b8] mb-3">Jawaban Anda: <code class="px-2 py-0.5 rounded bg-[#0a0e1a] text-[#00d4ff] font-mono">{{ $sudahDijawab->jawaban_user }}</code></p>
+                <p class="text-sm mb-3" style="color:var(--rs-text-2)">Jawaban Anda: <code class="px-2 py-0.5 rounded" style="background:var(--rs-surface-3);color:var(--rs-text)" font-mono">{{ $sudahDijawab->jawaban_user }}</code></p>
                 @if(!$isBenar)
-                <p class="text-sm text-[#94a3b8]">Jawaban benar: <code class="px-2 py-0.5 rounded bg-[#0a0e1a] text-green-400 font-mono">{{ $tantangan->jawaban_benar }}</code></p>
+                <p class="text-sm" style="color:var(--rs-text-2)">Jawaban benar: <code class="px-2 py-0.5 roundedtext-green-400 font-mono" style="background:var(--rs-surface-3)">{{ $tantangan->jawaban_benar }}</code></p>
                 @endif
                 @if($tantangan->penjelasan)
-                <div class="mt-3 p-3 rounded-xl bg-[#0a0e1a] border border-[#1e2d4a]">
-                    <p class="text-xs text-[#64748b] mb-1 font-semibold flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div class="mt-3 p-3 rs-panel">
+                    <p class="text-xsmb-1 font-semibold flex items-center gap-1.5" style="color:var(--rs-text-3)">
+                        <svg class="w-3.5 h-3.5 text-[--rs-text-2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span>Penjelasan:</span>
                     </p>
-                    <p class="text-sm text-[#94a3b8]">{{ $tantangan->penjelasan }}</p>
+                    <p class="text-sm" style="color:var(--rs-text-2)">{{ $tantangan->penjelasan }}</p>
                 </div>
                 @endif
                 <div class="mt-4 flex gap-3">
-                    <a href="{{ route('edukasi.tantangan') }}" class="px-4 py-2 rounded-xl bg-[#1e2d4a] text-sm text-white hover:bg-[#2a3a5c] transition-colors">← Tantangan Lain</a>
+                    <a href="{{ route('edukasi.tantangan') }}" class="px-4 py-2 rounded-xltext-sm text-white hover:bg-[var(--rs-surface-3)] transition-colors" style="background:var(--rs-surface-2)">← Tantangan Lain</a>
                     @if($isBenar)
-                    <a href="{{ route('edukasi.tantangan') }}?sort=sulit" class="px-4 py-2 rounded-xl text-sm text-white transition-colors" style="background:linear-gradient(135deg,#00d4ff,#7c3aed)">Tantangan Lebih Sulit →</a>
+                    <a href="{{ route('edukasi.tantangan') }}?sort=sulit" class="px-4 py-2 rounded-xl text-sm text-white transition-colors" style="background:linear-gradient(135deg,var(--rs-red-400),var(--rs-text-2))">Tantangan Lebih Sulit →</a>
                     @endif
                 </div>
             </div>
@@ -365,7 +365,7 @@
      class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md" 
      style="display: none;">
     <div @click.outside="open = false" 
-         class="relative max-w-2xl w-full bg-[#0a0e1a] border-4 rounded-3xl overflow-hidden flex flex-col items-center p-6 text-center transform transition-all"
+         class="relative max-w-2xl w-fullborder-4 rounded-3xl overflow-hidden flex flex-col items-center p-6 text-center transform transition-all" style="background:var(--rs-surface-3)"
          :class="{'border-red-500 animate-heboh shadow-[0_0_150px_rgba(255,0,0,0.6)]': '{{ $memeType }}' === 'salah', 'border-green-500 animate-bounce-2s shadow-[0_0_150px_rgba(0,255,0,0.6)]': '{{ $memeType }}' === 'benar'}">
          
          <button @click="open = false" class="absolute top-4 right-4 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors z-10">

@@ -15,7 +15,7 @@
         ],
         [
             'id' => 'analisis',
-            'label' => 'Analisis Keamanan',
+            'label' => 'Analisis',
             'children' => [
                 [
                     'value' => 'analisis.url',
@@ -31,7 +31,7 @@
                     'active' => request()->routeIs('analisis.cve-intel') || request()->routeIs('analisis.cve-intel.*'),
                     'icon' => 'shield-alert',
                     'badge' => 'ML',
-                    'badge_class' => 'bg-blue-500/20 text-blue-400 border border-blue-500/30',
+                    'badge_class' => 'rs-tag-neutral',
                 ],
                 [
                     'value' => 'threat-hunt.index',
@@ -40,7 +40,7 @@
                     'active' => request()->routeIs('threat-hunt.*'),
                     'icon' => 'radar',
                     'badge' => 'ASM',
-                    'badge_class' => 'bg-red-500/20 text-red-400 border border-red-500/30 font-bold',
+                    'badge_class' => 'rs-tag-neutral',
                 ],
                 [
                     'value' => 'asset-groups.index',
@@ -49,7 +49,7 @@
                     'active' => request()->routeIs('asset-groups.*'),
                     'icon' => 'server-group',
                     'badge' => 'ASM',
-                    'badge_class' => 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 font-semibold',
+                    'badge_class' => 'rs-tag-neutral',
                 ],
                 [
                     'value' => 'analisis.kode',
@@ -79,7 +79,7 @@
                     'active' => request()->routeIs('insiden.*'),
                     'icon' => 'incident',
                     'badge' => 'SOC',
-                    'badge_class' => 'bg-amber-500/20 text-amber-400 border border-amber-500/30 font-semibold',
+                    'badge_class' => 'rs-tag-neutral',
                 ],
                 [
                     'value' => 'red-team-lab',
@@ -88,13 +88,13 @@
                     'active' => request()->routeIs('red-team-lab'),
                     'icon' => 'terminal',
                     'badge' => 'LAB',
-                    'badge_class' => 'bg-red-500/20 text-red-400 border border-red-500/30',
+                    'badge_class' => 'rs-tag-neutral',
                 ],
             ],
         ],
         [
             'id'       => 'monitoring',
-            'label'    => 'Integrity Monitor',
+            'label'    => 'Pemantauan',
             'children' => [
                 [
                     'value'       => 'monitoring.index',
@@ -103,7 +103,7 @@
                     'active'      => request()->routeIs('monitoring.index') || request()->routeIs('monitoring.show') || request()->routeIs('monitoring.create'),
                     'icon'        => 'monitor-shield',
                     'badge'       => 'NEW',
-                    'badge_class' => 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30',
+                    'badge_class' => 'rs-tag-neutral',
                 ],
                 [
                     'value'  => 'monitoring.alerts',
@@ -116,7 +116,7 @@
         ],
         [
             'id' => 'edukasi',
-            'label' => 'Edukasi',
+            'label' => 'Belajar',
             'children' => [
 
                 [
@@ -133,6 +133,13 @@
                     'active' => request()->is('*/leaderboard'),
                     'icon' => 'trophy',
                 ],
+                [
+                    'value' => 'panduan',
+                    'label' => 'Panduan',
+                    'url' => route('panduan'),
+                    'active' => request()->routeIs('panduan'),
+                    'icon' => 'book-open',
+                ],
             ],
         ],
         [
@@ -146,7 +153,7 @@
                     'active' => request()->routeIs('profile.ai'),
                     'icon' => 'sparkles',
                     'badge' => 'AI',
-                    'badge_class' => 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30',
+                    'badge_class' => 'rs-tag-neutral',
                 ],
             ],
         ],
@@ -155,7 +162,7 @@
     if (Auth::check() && Auth::user()->tier === 'admin') {
         $sections[] = [
             'id' => 'admin',
-            'label' => 'Administrator',
+            'label' => 'Administrasi',
             'is_admin' => true,
             'children' => [
                 [
@@ -172,7 +179,7 @@
                     'active' => request()->routeIs('admin.benchmark*'),
                     'icon' => 'chart',
                     'badge' => 'RISET',
-                    'badge_class' => 'bg-purple-500/20 text-purple-400 border border-purple-500/30',
+                    'badge_class' => 'rs-tag-neutral',
                 ],
                 [
                     'value' => 'admin.users.index',
@@ -188,7 +195,7 @@
                     'active' => request()->routeIs('admin.ai-config'),
                     'icon' => 'brain',
                     'badge' => 'AI',
-                    'badge_class' => 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30',
+                    'badge_class' => 'rs-tag-neutral',
                 ],
                 [
                     'value' => 'admin.wa-settings',
@@ -197,7 +204,7 @@
                     'active' => request()->routeIs('admin.wa-settings*'),
                     'icon' => 'chat',
                     'badge' => 'WA',
-                    'badge_class' => 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30',
+                    'badge_class' => 'rs-tag-neutral',
                 ],
                 [
                     'value' => 'admin.tantangan.index',
@@ -250,7 +257,7 @@
          activeSection: {{ $activeSectionIndex }},
          activeValue: '{{ $activeItemValue }}'
      })"
-     style="--bm-w: 240px; --bm-ink: #f5f5f5; --bm-accent: #00d4ff; --bm-line: #27354f; --bm-font: 13.5px; --bm-row: 36px; --bm-indent: 40px; --bm-line-w: 1.5; --bm-draw: 400ms; --bm-fold: 300ms;">
+     style="--bm-w: 240px; --bm-ink: var(--rs-text); --bm-accent: var(--rs-red-500); --bm-line: var(--rs-border); --bm-font: 13.5px; --bm-row: 36px; --bm-indent: 40px; --bm-line-w: 1.5; --bm-draw: 400ms; --bm-fold: 300ms;">
      
     {{-- Active gliding marker --}}
     <span x-ref="marker" class="branched-menu__marker" :data-on="markerOn" aria-hidden="true"></span>
@@ -273,10 +280,10 @@
                     class="branched-menu__head"
                     @click="toggle({{ $i }})"
                     aria-expanded="isOpen({{ $i }})"
-                    style="{{ $isAdminSection ? 'color: #f87171;' : '' }}">
+                    style="{{ $isAdminSection ? 'color: var(--rs-text-2);' : '' }}">
                 <span class="branched-menu__head-title">
                     @if($isAdminSection)
-                        <span class="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.8)]"></span>
+                        <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--rs-red-500);flex-shrink:0;" aria-hidden="true"></span>
                     @endif
                     <span>{{ $section['label'] }}</span>
                 </span>
@@ -310,7 +317,7 @@
                                 @endphp
                                 <path class="branched-menu__reach"
                                       d="{{ $reachD }}"
-                                      style="stroke-dasharray: {{ $reachLen }}; stroke-dashoffset: {{ $kid['active'] ? '0' : $reachLen }}; {{ $isAdminSection && $kid['active'] ? 'stroke: #ef4444; filter: drop-shadow(0 0 3px rgba(239,68,68,0.6));' : '' }}" />
+                                      style="stroke-dasharray: {{ $reachLen }}; stroke-dashoffset: {{ $kid['active'] ? '0' : $reachLen }}; {{ $isAdminSection && $kid['active'] ? 'stroke: var(--rs-red-500); filter: drop-shadow(0 0 3px rgba(239,68,68,0.6));' : '' }}" />
                             @endforeach
                         </svg>
 
@@ -319,7 +326,7 @@
                             <a href="{{ $kid['url'] }}"
                                class="branched-menu__item"
                                {{ $kid['active'] ? 'data-active aria-current=page' : '' }}
-                               style="{{ $isAdminSection && $kid['active'] ? 'color:#f87171; background:rgba(239,68,68,0.09); border-left-color:#ef4444;' : '' }}"
+                               style="{{ $kid['active'] ? 'background:var(--rs-red-tint);color:var(--rs-text);border-left:2px solid var(--rs-red-500);' : '' }}"
                                tabindex="0">
                                 
                                 <span class="branched-menu__icon" aria-hidden="true">
@@ -377,7 +384,7 @@
                                 <span class="branched-menu__label">{{ $kid['label'] }}</span>
 
                                 @if(!empty($kid['badge']))
-                                    <span class="branched-menu__badge ml-auto {{ $kid['badge_class'] ?? 'bg-slate-800 text-slate-300' }}">
+                                    <span class="branched-menu__badge ml-auto {{ $kid['badge_class'] ?? 'bg-[--rs-surface-2] text-[--rs-text-2]' }}">
                                         {{ $kid['badge'] }}
                                     </span>
                                 @endif

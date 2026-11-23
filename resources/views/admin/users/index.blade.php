@@ -6,14 +6,14 @@
 @section('content')
 <div class="space-y-6">
     <div class="flex items-center gap-4 mb-6">
-        <a href="{{ route('admin.users.index') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ !request('status') ? 'bg-[#1e2d4a] text-white' : 'text-[#94a3b8] hover:bg-[#1e2d4a]/50' }}">Semua Pengguna</a>
-        <a href="{{ route('admin.users.index', ['status' => 'pending']) }}" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request('status') === 'pending' ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/20' : 'text-[#94a3b8] hover:bg-[#1e2d4a]/50' }}">
+        <a href="{{ route('admin.users.index') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ !request('status') ? 'bg-[--rs-surface-2] text-white' : 'text-[--rs-text-2] opacity-50' }}">Semua Pengguna</a>
+        <a href="{{ route('admin.users.index', ['status' => 'pending']) }}" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request('status') === 'pending' ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/20' : 'text-[--rs-text-2] opacity-50' }}">
             Menunggu Persetujuan
             @if($pendingCount > 0)
             <span class="px-1.5 py-0.5 rounded-md bg-yellow-500 text-black text-xs font-bold">{{ $pendingCount }}</span>
             @endif
         </a>
-        <a href="{{ route('admin.users.index', ['status' => 'verified']) }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request('status') === 'verified' ? 'bg-green-500/20 text-green-500 border border-green-500/20' : 'text-[#94a3b8] hover:bg-[#1e2d4a]/50' }}">Disetujui</a>
+        <a href="{{ route('admin.users.index', ['status' => 'verified']) }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request('status') === 'verified' ? 'bg-green-500/20 text-green-500 border border-green-500/20' : 'text-[--rs-text-2] opacity-50' }}">Disetujui</a>
     </div>
 
     @if(session('success'))
@@ -22,9 +22,9 @@
     </div>
     @endif
 
-    <div class="overflow-x-auto bg-[#0f1629] rounded-2xl border border-[#1e2d4a]">
+    <div class="overflow-x-autorounded-2xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)"">
         <table class="w-full text-left text-sm">
-            <thead class="text-xs uppercase bg-[#1e2d4a]/50 text-[#94a3b8]">
+            <thead class="text-xs uppercase/50" style="background:var(--rs-surface-2);color:var(--rs-text-2)"">
                 <tr>
                     <th class="px-6 py-4 rounded-tl-xl">Nama Pengguna</th>
                     <th class="px-6 py-4">Kontak</th>
@@ -33,22 +33,32 @@
                     <th class="px-6 py-4 text-center rounded-tr-xl">Aksi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-[#1e2d4a]">
+            <tbody class="divide-y divide-[var(--rs-border)]">
                 @forelse($users as $user)
-                <tr class="hover:bg-[#1e2d4a]/30 transition-colors">
+                <tr class="/30 transition-colors">
                     <td class="px-6 py-4">
                         <p class="font-medium text-white">{{ $user->name }}</p>
                         @if($user->nama_lengkap)
-                        <p class="text-xs text-[#64748b]">{{ $user->nama_lengkap }}</p>
+                        <p class="text-xs" style="color:var(--rs-text-3)">{{ $user->nama_lengkap }}</p>
                         @endif
                     </td>
                     <td class="px-6 py-4">
-                        <p class="text-[#e2e8f0]">{{ $user->email }}</p>
-                        <p class="text-xs text-[#25D366]">{{ $user->phone ?? '-' }}</p>
+                        <p class="text-[--rs-text]">{{ $user->email }}</p>
+                        @if($user->phone)
+                            <p class="text-xs font-mono flex items-center gap-1 mt-0.5" style="color:var(--rs-success)">
+                                <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                {{ $user->phone }}
+                            </p>
+                        @else
+                            <p class="text-xs flex items-center gap-1 mt-0.5" style="color:var(--rs-sev-high)">
+                                <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M12 2a10 10 0 100 20A10 10 0 0012 2z"/></svg>
+                                Belum ada nomor WA
+                            </p>
+                        @endif
                     </td>
                     <td class="px-6 py-4">
-                        <p class="text-[#e2e8f0]">{{ $user->created_at->format('d M Y') }}</p>
-                        <p class="text-xs text-[#64748b]">{{ $user->created_at->format('H:i') }}</p>
+                        <p class="text-[--rs-text]">{{ $user->created_at->format('d M Y') }}</p>
+                        <p class="text-xs" style="color:var(--rs-text-3)">{{ $user->created_at->format('H:i') }}</p>
                     </td>
                     <td class="px-6 py-4 text-center">
                         @if($user->is_verified)
@@ -61,13 +71,31 @@
                     </td>
                     <td class="px-6 py-4 flex gap-2 justify-center items-center">
                         @if(!$user->is_verified)
-                        <form action="{{ route('admin.users.verify', $user) }}" method="POST">
+                        @if($user->phone)
+                        {{-- Tombol Setujui: hanya aktif jika sudah ada nomor WA --}}
+                        <form action="{{ route('admin.users.verify', $user) }}" method="POST"
+                              data-confirm="Setujui pendaftaran {{ $user->name }}? Notifikasi akan dikirim ke WhatsApp {{ $user->phone }}."
+                              data-confirm-title="Setujui Pendaftaran"
+                              data-confirm-type="info"
+                              data-confirm-text="Ya, setujui">
                             @csrf @method('PATCH')
-                            <button type="submit" class="px-3 py-1.5 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-lg text-xs font-semibold transition-all">Setujui</button>
+                            <button type="submit"
+                                    class="px-3 py-1.5 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-lg text-xs font-semibold transition-all">
+                                Setujui
+                            </button>
                         </form>
+                        @else
+                        {{-- Tombol nonaktif: belum ada nomor WA --}}
+                        <span title="Tidak bisa disetujui — pengguna belum mendaftarkan nomor WhatsApp"
+                              class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-not-allowed opacity-40 select-none flex items-center gap-1"
+                              style="background:rgba(16,185,129,0.06);color:var(--rs-sev-low);border:1px solid rgba(16,185,129,0.2)">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                            Setujui
+                        </span>
+                        @endif
                         <form action="{{ route('admin.users.resendNotification', $user) }}" method="POST">
                             @csrf
-                            <button type="submit" class="px-3 py-1.5 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 border border-cyan-500/30 rounded-lg text-xs font-semibold transition-all">Kirim WA</button>
+                            <button type="submit" class="px-3 py-1.5 bg-[--rs-surface-1] text-[--rs-text-2] hover:bg-[--rs-surface-2] border border-[--rs-border] rounded-lg text-xs font-semibold transition-all">Kirim WA</button>
                         </form>
                         @else
                         <form action="{{ route('admin.users.unverify', $user) }}" method="POST">
@@ -76,7 +104,10 @@
                         </form>
                         @endif
                         
-                        <form action="{{ route('admin.users.destroy', $user) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus pengguna ini secara permanen?');">
+                        <form action="{{ route('admin.users.destroy', $user) }}" method="POST"
+                              data-confirm="Yakin ingin menghapus pengguna ini secara permanen? Semua data terkait akan ikut terhapus."
+                              data-confirm-title="Hapus Pengguna"
+                              data-confirm-text="Ya, hapus permanen">
                             @csrf @method('DELETE')
                             <button type="submit" class="px-3 py-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/30 rounded-lg text-xs font-semibold transition-all">Hapus</button>
                         </form>
@@ -84,7 +115,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="5" class="px-6 py-8 text-center text-[#94a3b8]">
+                    <td colspan="5" class="px-6 py-8 text-center" style="color:var(--rs-text-2)">
                         Tidak ada pengguna ditemukan.
                     </td>
                 </tr>

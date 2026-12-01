@@ -17,29 +17,29 @@
     @endif
 
     {{-- ===== PANEL AI GENERATOR ===== --}}
-    <div class="rounded-2xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)" overflow-hidden">
+    <div class="rounded-2xl p-6 overflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)">
         <div class="flex items-center justify-between px-6 py-4 cursor-pointer" @click="showAiForm = !showAiForm">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:linear-gradient(135deg,rgba(124,58,237,.25),rgba(236,72,153,.25))">
-                    <svg class="w-5 h-5 text-[var(--rs-red-400)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:var(--rs-surface-3);border:1px solid var(--rs-border)">
+                    <svg class="w-5 h-5 text-[var(--rs-text)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
                 </div>
                 <div>
                     <h3 class="text-sm font-semibold text-white">Buat Soal Otomatis dengan AI</h3>
                     <p class="text-xs" style="color:var(--rs-text-3)">Gunakan AI untuk membuat soal dalam format apapun, dengan atau tanpa RAG.</p>
                 </div>
             </div>
-            <svg class="w-5 h-5transition-transform duration-200" style="color:var(--rs-text-2)" :class="showAiForm ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            <svg class="w-5 h-5 transition-transform duration-200" style="color:var(--rs-text-2)" :class="showAiForm ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </div>
 
-        <div x-show="showAiForm" x-collapse class="px-6 pb-6 pt-1 border-tspace-y-4" style="border-color:var(--rs-border)">
+        <div x-show="showAiForm" x-collapse class="px-6 pb-6 pt-1 border-t space-y-4" style="border-color:var(--rs-border)">
             {{-- Row 1: Topik + Random --}}
             <div>
-                <label class="block text-xs font-mediummb-1.5" style="color:var(--rs-text-2)">Topik Spesifik</label>
+                <label class="block text-xs font-medium mb-1.5" style="color:var(--rs-text-2)">Topik Spesifik</label>
                 <div class="flex gap-2">
                     <input type="text" x-model="aiTopik" placeholder="Contoh: SQL Injection, AES Encryption..."
                            class="flex-1 px-3 py-2 rounded-lg rs-panel text-sm text-white focus:border-[var(--rs-text-2)] focus:outline-none">
                     <button type="button" @click="pickRandomTopik()" :disabled="isPickingTopik"
-                            class="px-3 py-2 rounded-lg bg-[var(--rs-text-2)]/20 border border-[var(--rs-text-2)]/40 text-[var(--rs-red-400)] text-xs font-medium hover:bg-[var(--rs-text-2)]/30 transition-colors flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50">
+                            class="px-3 py-2 rounded-lg bg-[var(--rs-text-2)]/20 border border-[var(--rs-text-2)]/40 text-[var(--rs-text)] text-xs font-medium hover:bg-[var(--rs-text-2)]/30 transition-colors flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50">
                         <span x-show="!isPickingTopik">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                         </span>
@@ -47,15 +47,15 @@
                         Soal Pilihan AI
                     </button>
                 </div>
-                <p class="text-[10px]mt-1" style="color:var(--rs-text-4)" x-show="aiTopik">
-                    Topik: <span class="text-[var(--rs-red-400)]" x-text="aiTopik"></span>
+                <p class="text-[10px] mt-1" style="color:var(--rs-text-4)" x-show="aiTopik">
+                    Topik: <span class="text-[var(--rs-text)]" x-text="aiTopik"></span>
                 </p>
             </div>
 
             {{-- Row 2: Format + Kesulitan --}}
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-xs font-mediummb-1.5" style="color:var(--rs-text-2)">Format Soal</label>
+                    <label class="block text-xs font-medium mb-1.5" style="color:var(--rs-text-2)">Format Soal</label>
                     <select x-model="aiFormat" class="w-full px-3 py-2 rounded-lg rs-panel text-sm text-white focus:border-[var(--rs-text-2)] focus:outline-none">
                         <option value="quiz">Quiz Pilihan Ganda</option>
                         <option value="kode">Analisis Kode (Code Box)</option>
@@ -65,7 +65,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-mediummb-1.5" style="color:var(--rs-text-2)">Tingkat Kesulitan</label>
+                    <label class="block text-xs font-medium mb-1.5" style="color:var(--rs-text-2)">Tingkat Kesulitan</label>
                     <select x-model="aiTingkat" class="w-full px-3 py-2 rounded-lg rs-panel text-sm text-white focus:border-[var(--rs-text-2)] focus:outline-none">
                         <option value="mudah">Mudah</option>
                         <option value="sedang">Sedang</option>
@@ -76,7 +76,7 @@
 
             {{-- Row 3: Metode RAG --}}
             <div>
-                <label class="block text-xs font-mediummb-2" style="color:var(--rs-text-2)">Metode Pembuatan</label>
+                <label class="block text-xs font-medium mb-2" style="color:var(--rs-text-2)">Metode Pembuatan</label>
                 <div class="flex gap-6">
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="radio" x-model="aiUseRag" value="ya" class="accent-[var(--rs-text-2)]">
@@ -94,7 +94,7 @@
                 <span class="text-xs text-red-400" x-text="aiError"></span>
                 <button @click="generateSoal()" :disabled="isLoading"
                         class="px-5 py-2 rounded-xl text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2 transition-all"
-                        style="background:linear-gradient(135deg,var(--rs-text-2),var(--rs-red-400))">
+                        style="background:var(--rs-red-500)">
                     <span x-show="isLoading" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                     <svg x-show="!isLoading" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     <span x-text="isLoading ? 'Memproses...' : 'Generate Soal dengan AI'"></span>
@@ -104,20 +104,20 @@
     </div>
 
     {{-- ===== FORM UTAMA ===== --}}
-    <div class="rounded-2xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)" p-8">
+    <div class="rounded-2xl p-6 overflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)">
         <form method="POST" action="{{ route('admin.tantangan.store') }}" class="space-y-6" id="formSoal" @submit.prevent="submitForm">
             @csrf
 
             {{-- SELECTOR FORMAT SOAL --}}
             <div>
-                <label class="block text-sm font-mediummb-3" style="color:var(--rs-text-2)">Format Soal</label>
+                <label class="block text-sm font-medium mb-3" style="color:var(--rs-text-2)">Format Soal</label>
                 <div class="grid grid-cols-5 gap-2">
                     <template x-for="f in formatList" :key="f.value">
                         <button type="button" @click="form.format_soal = f.value"
                                 class="flex flex-col items-center gap-1.5 px-2 py-3 rounded-xl border text-center transition-all"
                                 :class="form.format_soal === f.value
                                     ? 'border-[var(--rs-text-2)] bg-[var(--rs-text-2)]/15 text-white'
-                                    : 'style="border-color:var(--rs-border);" style="background:var(--rs-surface-3);" style="color:var(--rs-text-3);" hover:border-[var(--rs-text-2)]/50'">
+                                    : 'border-[var(--rs-border)] bg-[var(--rs-surface-3)] text-[var(--rs-text-3)] hover:border-[var(--rs-text-2)]/50'">
                             <span class="w-5 h-5 flex items-center justify-center" style="color:var(--rs-text-2)" x-html="f.icon"></span>
                             <span class="text-[10px] font-medium leading-tight" x-text="f.label"></span>
                         </button>
@@ -126,13 +126,13 @@
             </div>
 
             {{-- INFO FORMAT --}}
-            <div class="text-xspx-3 py-2 rounded-lg rs-panel" style="color:var(--rs-text-3)">
+            <div class="text-xs px-3 py-2 rounded-lg rs-panel" style="color:var(--rs-text-3)">
                 <span x-text="formatDesc[form.format_soal]"></span>
             </div>
 
             {{-- JUDUL + KESULITAN + POIN --}}
             <div>
-                <label class="block text-sm font-mediummb-2" style="color:var(--rs-text-2)">Judul Soal</label>
+                <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">Judul Soal</label>
                 <input type="text" name="judul" x-model="form.judul" required
                        class="w-full px-4 py-3 rs-panel text-white focus:border-rs-red focus:outline-none"
                        placeholder="Judul singkat soal atau challenge">
@@ -140,7 +140,7 @@
 
             <div class="grid grid-cols-3 gap-4">
                 <div class="col-span-2">
-                    <label class="block text-sm font-mediummb-2" style="color:var(--rs-text-2)">Tingkat Kesulitan</label>
+                    <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">Tingkat Kesulitan</label>
                     <select name="tingkat_kesulitan" x-model="form.tingkat_kesulitan" required
                             class="w-full px-4 py-3 rs-panel text-white focus:border-rs-red focus:outline-none">
                         <option value="mudah">Mudah</option>
@@ -149,7 +149,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-sm font-mediummb-2" style="color:var(--rs-text-2)">Poin</label>
+                    <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">Poin</label>
                     <input type="number" name="poin" x-model="form.poin" required min="1"
                            class="w-full px-4 py-3 rs-panel text-white focus:border-rs-red focus:outline-none">
                 </div>
@@ -157,7 +157,7 @@
 
             {{-- DESKRIPSI / PERTANYAAN --}}
             <div>
-                <label class="block text-sm font-mediummb-2" style="color:var(--rs-text-2)">
+                <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">
                     <span x-text="form.format_soal === 'quiz' ? 'Pertanyaan / Kasus Soal' : 'Instruksi / Pertanyaan Utama'"></span>
                 </label>
                 <textarea name="deskripsi" x-model="form.deskripsi" rows="4" required
@@ -182,7 +182,7 @@
                 <div class="relative">
                     <div class="flex items-center gap-2 px-4 py-2 bg-[var(--rs-canvas)] rounded-t-xl border border-b-0" style="border-color:var(--rs-border)">
                         <div class="flex gap-1.5"><span class="w-3 h-3 rounded-full bg-[var(--rs-sev-critical)]"></span><span class="w-3 h-3 rounded-full bg-[var(--rs-warning)]"></span><span class="w-3 h-3 rounded-full bg-[var(--rs-success)]"></span></div>
-                        <span class="text-xsml-1" style="color:var(--rs-text-4)" x-text="form.bahasa_kode + ' code'"></span>
+                        <span class="text-xs ml-1" style="color:var(--rs-text-4)" x-text="form.bahasa_kode + ' code'"></span>
                     </div>
                     <textarea name="konten_kode" x-model="form.konten_kode" rows="10"
                               class="w-full px-4 py-3 rounded-b-xl bg-[var(--rs-canvas)]text-green-400 font-mono text-sm focus:border-rs-red focus:outline-none resize-y" style="border:1px solid var(--rs-border)"
@@ -196,7 +196,7 @@
                 <div class="space-y-2" id="skenarioPoinContainer">
                     <template x-for="(poin, idx) in form.skenario_poin" :key="idx">
                         <div class="flex gap-2 items-start">
-                            <span class="text-xsfont-bold mt-3 w-6 shrink-0" style="color:var(--rs-text)" x-text="(idx+1) + '.'"></span>
+                            <span class="text-xs font-bold mt-3 w-6 shrink-0" style="color:var(--rs-text)" x-text="(idx+1) + '.'"></span>
                             <input type="text" x-model="form.skenario_poin[idx]"
                                    class="flex-1 px-3 py-2 rounded-lg rs-panel text-sm text-white focus:border-[var(--rs-text-2)] focus:outline-none"
                                    :placeholder="'Langkah ' + (idx+1) + ': Deskripsi kejadian pada tahap ini...'">
@@ -207,7 +207,7 @@
                     </template>
                 </div>
                 <button type="button" @click="addSkenarioPoin()"
-                        class="flex items-center gap-1.5 text-xshover:text-[var(--rs-red-400)] transition-colors" style="color:var(--rs-text)">
+                        class="flex items-center gap-1.5 text-xs hover:text-[var(--rs-text)] transition-colors" style="color:var(--rs-text)">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     Tambah Poin Skenario
                 </button>
@@ -216,7 +216,7 @@
             {{-- ===== FORMAT: CIPHERTEXT ===== --}}
             <div x-show="form.format_soal === 'ciphertext'" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-mediummb-2" style="color:var(--rs-text-2)">Teks Terenkripsi (Ciphertext)</label>
+                    <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">Teks Terenkripsi (Ciphertext)</label>
                     <div class="relative">
                         <div class="flex items-center px-4 py-2 bg-[var(--rs-canvas)] rounded-t-xl border border-b-0" style="border-color:var(--rs-border)">
                             <svg class="w-4 h-4mr-2" style="color:var(--rs-text)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
@@ -228,7 +228,7 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-sm font-mediummb-2" style="color:var(--rs-text-2)">Petunjuk/Hint (Opsional)</label>
+                    <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">Petunjuk/Hint (Opsional)</label>
                     <input type="text" name="hint_cipher" x-model="form.hint_cipher"
                            class="w-full px-3 py-2 rounded-lg rs-panel text-sm text-white focus:border-[var(--rs-text-2)] focus:outline-none"
                            placeholder="Contoh: Gunakan Base64, atau pergeseran 3...">
@@ -238,8 +238,8 @@
             {{-- ===== FORMAT: FILE ===== --}}
             <div x-show="form.format_soal === 'file'" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-mediummb-2" style="color:var(--rs-text-2)">Konten/Petunjuk File (Simulasi)</label>
-                    <p class="text-xsmb-2" style="color:var(--rs-text-4)">Karena ini platform web, simulasikan excerpt/konten file yang relevan agar user bisa menganalisisnya.</p>
+                    <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">Konten/Petunjuk File (Simulasi)</label>
+                    <p class="text-xs mb-2" style="color:var(--rs-text-4)">Karena ini platform web, simulasikan excerpt/konten file yang relevan agar user bisa menganalisisnya.</p>
                     <div class="relative">
                         <div class="flex items-center px-4 py-2 bg-[var(--rs-canvas)] rounded-t-xl border border-b-0" style="border-color:var(--rs-border)">
                             <svg class="w-4 h-4mr-2" style="color:var(--rs-text)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -251,7 +251,7 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-sm font-mediummb-2" style="color:var(--rs-text-2)">Hint (Opsional)</label>
+                    <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">Hint (Opsional)</label>
                     <input type="text" name="hint_file" x-model="form.hint_file"
                            class="w-full px-3 py-2 rounded-lg rs-panel text-sm text-white focus:border-rs-red focus:outline-none"
                            placeholder="Petunjuk tambahan untuk menemukan flag/jawaban...">
@@ -272,7 +272,7 @@
                 </template>
 
                 <div class="pt-3 border-t" style="border-color:var(--rs-border)">
-                    <label class="block text-sm font-mediummb-2" style="color:var(--rs-text-2)">Jawaban Benar</label>
+                    <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">Jawaban Benar</label>
                     <div class="flex gap-4">
                         <template x-for="opt in ['A','B','C','D']" :key="opt">
                             <label class="flex items-center gap-2 cursor-pointer">
@@ -286,7 +286,7 @@
 
             {{-- ===== JAWABAN BENAR (untuk format non-quiz) ===== --}}
             <div x-show="form.format_soal !== 'quiz'" class="pt-4 border-t" style="border-color:var(--rs-border)">
-                <label class="block text-sm font-mediummb-2" style="color:var(--rs-text-2)">
+                <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">
                     Jawaban Benar / Flag
                     <span class="text-[10px]ml-1" style="color:var(--rs-text-4)">
                         (untuk format kode: nama kerentanan; cipher: plaintext; file: flag CTF{...}; skenario: analisis teks bebas)
@@ -300,7 +300,7 @@
 
             {{-- PENJELASAN --}}
             <div>
-                <label class="block text-sm font-mediummb-2" style="color:var(--rs-text-2)">Penjelasan (Opsional)</label>
+                <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">Penjelasan (Opsional)</label>
                 <textarea name="penjelasan" x-model="form.penjelasan" rows="3"
                           class="w-full px-4 py-3 rs-panel text-white focus:border-rs-red focus:outline-none"
                           placeholder="Penjelasan mengapa itu jawaban benar, teknik yang digunakan, dll..."></textarea>
@@ -308,7 +308,7 @@
 
             {{-- TOMBOL --}}
             <div class="flex gap-3 justify-end pt-4 border-t" style="border-color:var(--rs-border)">
-                <a href="{{ route('admin.tantangan.index') }}" class="px-6 py-2.5 rounded-xltext-white font-medium hover:bg-[var(--rs-surface-3)] transition-colors" style="background:var(--rs-surface-2)">Batal</a>
+                <a href="{{ route('admin.tantangan.index') }}" class="px-6 py-2.5 rounded-xl text-white font-medium hover:bg-[var(--rs-surface-3)] transition-colors" style="background:var(--rs-surface-2)">Batal</a>
                 <button type="submit" class="px-6 py-2.5 rounded-xl text-white font-semibold hover:shadow-lg transition-all" style="background:linear-gradient(135deg,var(--rs-red-400),var(--rs-text-2))">
                     Simpan Soal
                 </button>

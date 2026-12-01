@@ -479,33 +479,6 @@
                     tipsLabel: 'CATATAN EVALUASI',
                 },
 
-                // ─── ASSET GROUPS ────────────────────────────────────────
-                'asset-groups': {
-                    title: 'Grup Aset & Multi-Target ASM',
-                    subtitle: 'Kelola dan pantau postur keamanan seluruh aset digital Anda',
-                    description: 'ASM (Attack Surface Management) memungkinkan pengelompokan dan pemantauan keamanan seluruh aset digital secara terpusat — domain, subdomain, API, dan infrastruktur. Seperti memiliki peta lengkap semua "pintu" masuk ke sistem digital Anda.',
-                    stepTitles: [
-                        'Buat grup aset baru',
-                        'Tambahkan target ke grup',
-                        'Jalankan scan ASM',
-                        'Monitor skor keamanan',
-                    ],
-                    steps: [
-                        'Klik "Buat Grup Aset Baru" dan beri nama kelompok aset (misalnya: "Website Utama", "API Backend").',
-                        'Tambahkan URL/domain target ke dalam grup yang telah dibuat.',
-                        'Jalankan scan ASM pada grup untuk menganalisis seluruh aset dalam satu grup sekaligus.',
-                        'Monitor skor keamanan agregat dan temuan di seluruh aset dalam grup tersebut.',
-                    ],
-                    benefits: [
-                        'Pemantauan postur keamanan terpusat untuk semua aset dalam satu tampilan.',
-                        'Pemindaian massal hemat waktu dibanding scan satu per satu.',
-                        'Visibilitas lengkap terhadap attack surface (permukaan serangan) organisasi.',
-                        'Memudahkan prioritisasi remediasi berdasarkan grup yang paling kritikal.',
-                    ],
-                    tips: 'Organisasikan grup berdasarkan lingkungan (Production, Staging, Dev). Jangan lupa memindai subdomain yang sering terlupakan — mereka sering menjadi titik masuk serangan.',
-                    tipsLabel: 'TIPS ORGANISASI',
-                },
-
                 // ─── PROFIL ──────────────────────────────────────────────
                 'profil': {
                     title: 'Profil & Pengaturan Akun',

@@ -52,7 +52,7 @@
 
             {{-- Row: Judul Insiden --}}
             <div>
-                <label class="block text-xs font-semibolduppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
+                <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
                     Judul Insiden <span class="text-red-400">*</span>
                 </label>
                 <input type="text"
@@ -60,31 +60,31 @@
                        required
                        value="{{ old('judul', $prefillTemuan ? '[TEMUAN] ' . $prefillTemuan->judul : '') }}"
                        placeholder="Contoh: [CRITICAL] SQL Injection pada Endpoint /api/v1/auth"
-                       class="w-fullrounded-xl px-4 py-2.5 text-sm text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
+                       class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
             </div>
 
             {{-- 3-Col Grid: Target, Keparahan, Status --}}
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {{-- Target Asset --}}
                 <div>
-                    <label class="block text-xs font-semibolduppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
+                    <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
                         Target Aset / Host
                     </label>
                     <input type="text"
                            name="target"
                            value="{{ old('target', $prefillTemuan?->scan?->target ?? $prefillScan?->target ?? '') }}"
                            placeholder="https://example.com atau app.local"
-                           class="w-fullrounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
+                           class="w-full rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
                 </div>
 
                 {{-- Tingkat Keparahan --}}
                 <div>
-                    <label class="block text-xs font-semibolduppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
+                    <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
                         Tingkat Keparahan <span class="text-red-400">*</span>
                     </label>
                     <select name="tingkat_keparahan"
                             required
-                            class="w-fullrounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
+                            class="w-full rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
                         @php
                             $defaultSev = old('tingkat_keparahan', $prefillTemuan ? strtolower($prefillTemuan->tingkat_keparahan) : 'sedang');
                         @endphp
@@ -97,11 +97,11 @@
 
                 {{-- Status Awal --}}
                 <div>
-                    <label class="block text-xs font-semibolduppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
+                    <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
                         Status Awal
                     </label>
                     <select name="status"
-                            class="w-fullrounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
+                            class="w-full rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
                         <option value="open" {{ old('status') === 'open' ? 'selected' : '' }}>Open (Baru Teridentifikasi)</option>
                         <option value="investigating" {{ old('status') === 'investigating' ? 'selected' : '' }}>Investigating (Analisis Tim)</option>
                         <option value="patching" {{ old('status') === 'patching' ? 'selected' : '' }}>Patching (Perbaikan Kode)</option>
@@ -115,24 +115,24 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {{-- PIC / Assigned to --}}
                 <div>
-                    <label class="block text-xs font-semibolduppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
+                    <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
                         Penanggung Jawab (PIC / Tim)
                     </label>
                     <input type="text"
                            name="assigned_to"
                            value="{{ old('assigned_to', auth()->user()->nama_lengkap ?? auth()->user()->name) }}"
                            placeholder="Nama Pengembang atau Security Engineer"
-                           class="w-fullrounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
+                           class="w-full rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
                 </div>
 
                 {{-- Tautkan ke Scan --}}
                 @if(!$prefillTemuan)
                 <div>
-                    <label class="block text-xs font-semibolduppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
+                    <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
                         Tautkan ke Riwayat Scan (Opsional)
                     </label>
                     <select name="scan_id"
-                            class="w-fullrounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
+                            class="w-full rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rs-red" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
                         <option value="">-- Tidak Ditautkan --</option>
                         @foreach($scans as $s)
                         <option value="{{ $s->id }}" {{ (old('scan_id') ?? $prefillScan?->id) === $s->id ? 'selected' : '' }}>
@@ -146,35 +146,35 @@
 
             {{-- Deskripsi Masalah --}}
             <div>
-                <label class="block text-xs font-semibolduppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
+                <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
                     Deskripsi Kerentanan / Dampak
                 </label>
                 <textarea name="deskripsi"
                           rows="4"
                           placeholder="Jelaskan bagaimana kerentanan ini dapat dieksploitasi oleh aktor ancaman dan potensi dampak kerugiannya..."
-                          class="w-fullrounded-xl px-4 py-3 text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red leading-relaxed" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">{{ old('deskripsi', $prefillTemuan?->deskripsi ?? '') }}</textarea>
+                          class="w-full rounded-xl px-4 py-3 text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red leading-relaxed" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">{{ old('deskripsi', $prefillTemuan?->deskripsi ?? '') }}</textarea>
             </div>
 
             {{-- Catatan Investigasi --}}
             <div>
-                <label class="block text-xs font-semibolduppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
+                <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
                     Catatan Investigasi & Temuan Teknis
                 </label>
                 <textarea name="catatan_investigasi"
                           rows="3"
                           placeholder="Detail teknis hasil triase, CVE/CWE terkait, payload pengujian, log jejak serangan..."
-                          class="w-fullrounded-xl px-4 py-3 text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red leading-relaxed" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">{{ old('catatan_investigasi', $prefillTemuan ? "Lokasi: " . ($prefillTemuan->lokasi ?? '-') . ($prefillTemuan->cve_id ? " | CVE: " . $prefillTemuan->cve_id : '') : '') }}</textarea>
+                          class="w-full rounded-xl px-4 py-3 text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red leading-relaxed" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">{{ old('catatan_investigasi', $prefillTemuan ? "Lokasi: " . ($prefillTemuan->lokasi ?? '-') . ($prefillTemuan->cve_id ? " | CVE: " . $prefillTemuan->cve_id : '') : '') }}</textarea>
             </div>
 
             {{-- Solusi Remediasi / Action Plan --}}
             <div>
-                <label class="block text-xs font-semibolduppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
+                <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color:var(--rs-text-2)">
                     Solusi Remediasi & Langkah Mitigasi
                 </label>
                 <textarea name="solusi_remediasi"
                           rows="3"
                           placeholder="Panduan perbaikan kode, update patch dependensi, atau rekonfigurasi server yang wajib dilakukan..."
-                          class="w-fullrounded-xl px-4 py-3 text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red leading-relaxed" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">{{ old('solusi_remediasi', $prefillTemuan?->remediasi ?? '') }}</textarea>
+                          class="w-full rounded-xl px-4 py-3 text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-rs-red leading-relaxed" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">{{ old('solusi_remediasi', $prefillTemuan?->remediasi ?? '') }}</textarea>
             </div>
 
             {{-- Actions --}}

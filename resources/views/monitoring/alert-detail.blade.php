@@ -41,7 +41,7 @@
                     <span class="text-xs px-2 py-1 rounded-lg border font-semibold {{ $alert->severity_badge['class'] }}">
                         {{ $alert->severity_badge['label'] }}
                     </span>
-                    <span class="text-xs px-2 py-1 rounded-lg border" style="color:var(--rs-text-3)"border-color:var(--rs-border);"">
+                    <span class="text-xs px-2 py-1 rounded-lg border" style="color:var(--rs-text-3);border-color:var(--rs-border);">
                         {{ $alert->check_type === 'quick_check' ? 'Quick Check' : 'Pemeriksaan Terjadwal' }}
                     </span>
                     @if($alert->is_acknowledged)
@@ -51,8 +51,23 @@
                 <p class="text-sm" style="color:var(--rs-text-2)">
                     Target: <a href="{{ $alert->target_url }}" target="_blank" class="text-[--rs-text-3] hover:text-[--rs-text]">{{ $alert->target_url }}</a>
                 </p>
+                @php
+                    $affectedPaths = $alert->evidence['affected_paths'] ?? [];
+                    $repeatCount   = (int) ($alert->evidence['repeat_check_count'] ?? 1);
+                @endphp
+                @if(!empty($affectedPaths))
+                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                        <span class="text-xs" style="color:var(--rs-text-3)">Halaman Terdampak:</span>
+                        @foreach($affectedPaths as $ap)
+                            <span class="text-xs font-mono px-2 py-0.5 rounded border bg-red-500/15 text-red-300 border-red-500/30">{{ $ap }}</span>
+                        @endforeach
+                    </div>
+                @endif
                 <p class="text-xs text-[--rs-text-4] mt-1">
                     Terdeteksi: {{ $alert->detected_at->format('d M Y, H:i:s') }} WIB
+                    @if($repeatCount > 1)
+                        · <span class="text-amber-400">Terpantau masih aktif ({{ $repeatCount }}x pemeriksaan · anti-spam WA aktif)</span>
+                    @endif
                     @if($alert->monitor)
                         · Monitor: <a href="{{ route('monitoring.show', $alert->monitor->id) }}" class="text-[--rs-text-3] hover:text-[--rs-text]">{{ $alert->monitor->nama ?? $alert->monitor->clean_url }}</a>
                     @endif
@@ -167,7 +182,7 @@
                                 @endif
 
                                 @if(!empty($change['change_pct']))
-                                    <p class="text-xsmt-1" style="color:var(--rs-text-3)">Perubahan konten ~{{ $change['change_pct'] }}%</p>
+                                    <p class="text-xs mt-1" style="color:var(--rs-text-3)">Perubahan konten ~{{ $change['change_pct'] }}%</p>
                                 @endif
                             </div>
                             <span class="text-xs px-1.5 py-0.5 rounded border shrink-0 {{ match($change['severity'] ?? 'info') {
@@ -195,7 +210,7 @@
                     </span>
                 @endif
             </div>
-            <div class="text-smleading-relaxed whitespace-pre-line" style="color:var(--rs-text-2)">{{ $alert->ai_analysis }}</div>
+            <div class="text-sm leading-relaxed whitespace-pre-line" style="color:var(--rs-text-2)">{{ $alert->ai_analysis }}</div>
         </div>
     @endif
 
@@ -228,7 +243,7 @@
             <h3 class="text-sm font-semibold text-white mb-3">📋 Script & Iframe Baru</h3>
             @if(!empty($evidence['new_scripts']))
                 <div class="mb-3">
-                    <p class="text-xsmb-1.5 font-medium" style="color:var(--rs-text-3)">Script Asing Baru:</p>
+                    <p class="text-xs mb-1.5 font-medium" style="color:var(--rs-text-3)">Script Asing Baru:</p>
                     @foreach($evidence['new_scripts'] as $src)
                         <div class="text-xs font-mono px-3 py-1.5 rounded mb-1 text-orange-200 break-all" style="background:rgba(249,115,22,0.08);">{{ $src }}</div>
                     @endforeach
@@ -236,7 +251,7 @@
             @endif
             @if(!empty($evidence['new_iframes']))
                 <div>
-                    <p class="text-xsmb-1.5 font-medium" style="color:var(--rs-text-3)">Iframe Asing Baru:</p>
+                    <p class="text-xs mb-1.5 font-medium" style="color:var(--rs-text-3)">Iframe Asing Baru:</p>
                     @foreach($evidence['new_iframes'] as $src)
                         <div class="text-xs font-mono px-3 py-1.5 rounded mb-1 text-red-200 break-all" style="background:rgba(220,38,38,0.08);">{{ $src }}</div>
                     @endforeach
@@ -249,17 +264,17 @@
     <div class="flex items-center justify-between">
         @if($alert->monitor)
             <a href="{{ route('monitoring.show', $alert->monitor->id) }}"
-               class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm hover:text-white border" style="color:var(--rs-text-2);border-color:var(--rs-border)" hover:border-[--rs-border] transition-all">
+               class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm hover:text-white border hover:border-[--rs-border] transition-all" style="color:var(--rs-text-2);border-color:var(--rs-border)">
                 ← Detail Monitor
             </a>
         @else
             <a href="{{ route('monitoring.alerts') }}"
-               class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm hover:text-white border" style="color:var(--rs-text-2);border-color:var(--rs-border)" hover:border-[--rs-border] transition-all">
+               class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm hover:text-white border hover:border-[--rs-border] transition-all" style="color:var(--rs-text-2);border-color:var(--rs-border)">
                 ← Semua Alert
             </a>
         @endif
         <a href="{{ route('monitoring.index') }}"
-           class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm hover:text-white border" style="color:var(--rs-text-2);border-color:var(--rs-border)" hover:border-[--rs-border] transition-all">
+           class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm hover:text-white border hover:border-[--rs-border] transition-all" style="color:var(--rs-text-2);border-color:var(--rs-border)">
             Dashboard Monitor
         </a>
     </div>

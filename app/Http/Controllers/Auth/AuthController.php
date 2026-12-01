@@ -20,21 +20,34 @@ class AuthController extends Controller
 {
     // ========== reCAPTCHA v3 Helper ==========
 
+    protected function isRecaptchaEnabled(): bool
+    {
+        return !empty(config('services.recaptcha.site_key'))
+            && !empty(config('services.recaptcha.secret_key'));
+    }
+
     protected function verifyRecaptcha(?string $token): bool
     {
-        if (empty($token)) return false;
-        $secret = env('RECAPTCHA_SECRET_KEY');
-        if (empty($secret)) return true; // Skip jika belum dikonfigurasi
+        if (!$this->isRecaptchaEnabled()) {
+            return true; // Skip jika belum dikonfigurasi
+        }
+
+        if (empty($token)) {
+            return false;
+        }
+
+        $secret = config('services.recaptcha.secret_key');
 
         try {
-            $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-                'secret' => $secret,
+            $response = Http::timeout(8)->asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
+                'secret'   => $secret,
                 'response' => $token,
             ]);
 
             $data = $response->json();
             return ($data['success'] ?? false) && ($data['score'] ?? 0) >= 0.3;
         } catch (\Exception $e) {
+            Log::warning('[reCAPTCHA] Verifikasi gagal: ' . $e->getMessage());
             return false;
         }
     }
@@ -48,20 +61,24 @@ class AuthController extends Controller
 
     public function prosesMasuk(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
+        $rules = [
+            'email'    => 'required|email',
             'password' => 'required',
-            'g-recaptcha-response' => 'required',
-        ], [
+        ];
+        if ($this->isRecaptchaEnabled()) {
+            $rules['g-recaptcha-response'] = 'required';
+        }
+
+        $credentials = $request->validate($rules, [
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'password.required' => 'Kata sandi wajib diisi.',
-            'g-recaptcha-response.required' => 'Verifikasi reCAPTCHA gagal. Muat ulang halaman.',
+            'g-recaptcha-response.required' => 'Verifikasi reCAPTCHA gagal. Muat ulang halaman atau pastikan domain terdaftar di Google reCAPTCHA.',
         ]);
 
         // Verifikasi reCAPTCHA v3
         if (!$this->verifyRecaptcha($request->input('g-recaptcha-response'))) {
-            return back()->withErrors(['email' => 'Verifikasi reCAPTCHA gagal. Anda terdeteksi sebagai bot.'])->onlyInput('email');
+            return back()->withErrors(['email' => 'Verifikasi reCAPTCHA gagal. Anda terdeteksi sebagai bot atau token kedaluwarsa.'])->onlyInput('email');
         }
 
         if (Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password']], $request->boolean('remember'))) {
@@ -112,7 +129,7 @@ class AuthController extends Controller
 
     public function prosesDaftar(Request $request)
     {
-        $request->validate([
+        $rules = [
             'name' => 'required|string|max:255',
             'nama_lengkap' => 'nullable|string|max:255',
             'email' => 'required|email|unique:users,email',
@@ -125,8 +142,12 @@ class AuthController extends Controller
                     ->numbers()       // Harus ada angka
                     ->symbols(),      // Harus ada simbol/karakter spesial
             ],
-            'g-recaptcha-response' => 'required',
-        ], [
+        ];
+        if ($this->isRecaptchaEnabled()) {
+            $rules['g-recaptcha-response'] = 'required';
+        }
+
+        $request->validate($rules, [
             'name.required' => 'Nama pengguna wajib diisi.',
             'email.required' => 'Email wajib diisi.',
             'email.unique' => 'Email sudah terdaftar.',
@@ -134,6 +155,7 @@ class AuthController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
+            'g-recaptcha-response.required' => 'Verifikasi reCAPTCHA gagal. Muat ulang halaman.',
         ]);
 
         // Verifikasi reCAPTCHA v3
@@ -272,10 +294,14 @@ class AuthController extends Controller
 
     public function kirimOtp(Request $request, WhatsappService $wa)
     {
-        $request->validate([
+        $rules = [
             'phone' => 'required|string|max:20',
-            'g-recaptcha-response' => 'required',
-        ], [
+        ];
+        if ($this->isRecaptchaEnabled()) {
+            $rules['g-recaptcha-response'] = 'required';
+        }
+
+        $request->validate($rules, [
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
             'g-recaptcha-response.required' => 'Verifikasi reCAPTCHA gagal.',
         ]);
@@ -453,7 +479,7 @@ class AuthController extends Controller
         if ($user) {
             // Pastikan user biasa tidak bisa jadi admin
             if ($user->tier === 'admin') {
-                $user->update(['tier' => 'user']);
+                $user->update(['tier' => 'gratis']);
             }
 
             // Update google_id jika belum ada

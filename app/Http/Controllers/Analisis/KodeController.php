@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Analisis;
 use App\Http\Controllers\Controller;
 use App\Jobs\ProsesAnalisisKode;
 use App\Models\Scan;
+use App\Models\UserAiConfig;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -32,6 +33,14 @@ class KodeController extends Controller
         $modeAi = $request->input('mode_ai', 'dengan_ai');
         $modeRag = $request->input('mode_rag', 'dengan_rag');
         $modelAi = $request->input('model_ai');
+
+        if ($modeAi !== 'tanpa_ai') {
+            $userConfig = UserAiConfig::getActiveForUser($user->id);
+            if (!$userConfig || empty($userConfig->getActiveKey())) {
+                return redirect()->route('profile.ai')
+                    ->with('warning', 'Anda belum mengatur Model AI pribadi. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu sebelum memulai analisis kode berbasis AI.');
+            }
+        }
 
         $scan = Scan::create([
             'user_id' => Auth::id(),

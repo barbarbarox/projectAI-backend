@@ -1,63 +1,91 @@
 /*
- * RedSim Design Tokens
+ * RedSim Design Tokens (Mode Gelap & Mode Terang)
  * Satu sumber kebenaran untuk seluruh sistem desain.
- * Semua komponen hanya boleh menggunakan var(--rs-*).
- * Jangan hardcode hex/px di komponen manapun.
+ * Semua komponen menggunakan var(--rs-*).
  */
 
-/* ── Import IBM Plex Sans & Mono via Bunny Fonts ── */
 @import url('https://fonts.bunny.net/css?family=ibm-plex-sans:400,500,600,700|ibm-plex-mono:400,500&display=swap');
 
-:root {
+:root,
+html[data-theme="dark"] {
     color-scheme: dark;
 
     /* ══ Tipografi ══ */
     --rs-font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
     --rs-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Consolas, monospace;
 
-    /* ══ Permukaan: naik satu tingkat = lebih terang ══ */
-    --rs-canvas:          #0E0C0D;   /* latar aplikasi */
-    --rs-surface-1:       #151213;   /* sidebar, panel */
-    --rs-surface-2:       #1C1819;   /* kartu, hover baris */
-    --rs-surface-3:       #262021;   /* input, dropdown, elemen terangkat */
+    /* ══ Permukaan (Dark: naik satu tingkat = lebih terang) ══ */
+    --rs-canvas:          #0E0C0D;
+    --rs-surface-1:       #151213;
+    --rs-surface-2:       #1C1819;
+    --rs-surface-3:       #262021;
+    --rs-bg:              #0E0C0D;
     --rs-border-subtle:   #2A2425;
     --rs-border:          #3A3234;
     --rs-border-strong:   #54494C;
 
-    /* ══ Teks (kontras ≥ 4.5:1 di atas surface-1) ══ */
+    /* ══ Teks (kontras >= 4.5:1 di atas surface-1) ══ */
     --rs-text:            #F3EEEE;
     --rs-text-2:          #B8AEB0;
     --rs-text-3:          #90858A;
-    --rs-text-disabled:   #5E5457;
+    --rs-text-4:          #90858A;
+    --rs-text-disabled:   #685E61;
+    --rs-on-red:          #FFFFFF;
+    --rs-on-sev-critical: #1A0509;
 
-    /* ══ Merah brand: sinyal, bukan latar ══ */
+    /* ══ Merah brand: HANYA aksen (logo, 1 tombol utama/layar, bar 2px menu aktif, focus ring) ══ */
     --rs-red-300:         #F58A8C;
-    --rs-red-400:         #F0575A;   /* teks/ikon merah, tautan, hover */
-    --rs-red-500:         #D92D31;   /* tombol utama, bar aktif */
-    --rs-red-600:         #B5242A;   /* pressed */
+    --rs-red-400:         #F0575A;
+    --rs-red-500:         #D92D31;
+    --rs-red-600:         #B5242A;
     --rs-red-700:         #861B20;
     --rs-red-tint:        rgba(217, 45, 49, 0.10);
     --rs-red-tint-strong: rgba(217, 45, 49, 0.18);
     --rs-red-ring:        rgba(240, 87, 90, 0.55);
 
-    /* ══ Severity: sistem terpisah dari brand ══ */
-    --rs-sev-critical:    #FF4D6A;
-    --rs-sev-high:        #F28C28;
-    --rs-sev-medium:      #E9C03F;
-    --rs-sev-low:         #3DB7A4;
-    --rs-sev-info:        #6EA8E0;
+    /* ══ Severity: sistem warna data terpisah dari brand ══ */
+    --rs-sev-critical:        #FF4D6A;
+    --rs-sev-critical-bg:     rgba(255, 77, 106, 0.14);
+    --rs-sev-critical-border: rgba(255, 77, 106, 0.38);
 
-    /* ══ Status fungsional ══ */
-    --rs-success:         #3DBE7A;
-    --rs-warning:         #E9C03F;
-    --rs-danger:          #F0575A;
-    --rs-info:            #6EA8E0;
+    --rs-sev-high:            #F28C28;
+    --rs-sev-high-bg:         rgba(242, 140, 40, 0.14);
+    --rs-sev-high-border:     rgba(242, 140, 40, 0.38);
+
+    --rs-sev-medium:          #E9C03F;
+    --rs-sev-medium-bg:       rgba(233, 192, 63, 0.14);
+    --rs-sev-medium-border:   rgba(233, 192, 63, 0.38);
+
+    --rs-sev-low:             #3DB7A4;
+    --rs-sev-low-bg:          rgba(61, 183, 164, 0.14);
+    --rs-sev-low-border:      rgba(61, 183, 164, 0.38);
+
+    --rs-sev-info:            #6EA8E0;
+    --rs-sev-info-bg:         rgba(110, 168, 224, 0.14);
+    --rs-sev-info-border:     rgba(110, 168, 224, 0.38);
+
+    /* ══ Status fungsional / semantik (terpisah dari merah brand) ══ */
+    --rs-success:             #3DBE7A;
+    --rs-success-bg:          rgba(61, 190, 122, 0.14);
+    --rs-success-border:      rgba(61, 190, 122, 0.38);
+
+    --rs-warning:             #E9C03F;
+    --rs-warning-bg:          rgba(233, 192, 63, 0.14);
+    --rs-warning-border:      rgba(233, 192, 63, 0.38);
+
+    --rs-danger:              #FF5468;
+    --rs-danger-bg:           rgba(255, 84, 104, 0.14);
+    --rs-danger-border:       rgba(255, 84, 104, 0.38);
+
+    --rs-info:                #6EA8E0;
+    --rs-info-bg:             rgba(110, 168, 224, 0.14);
+    --rs-info-border:         rgba(110, 168, 224, 0.38);
 
     /* ══ Radius berjenjang ══ */
-    --rs-r-xs:   4px;    /* chip, badge, tag */
-    --rs-r-sm:   6px;    /* tombol, input, select */
-    --rs-r-md:   10px;   /* panel, kartu */
-    --rs-r-lg:   14px;   /* modal, popover, drawer */
+    --rs-r-xs:   4px;
+    --rs-r-sm:   6px;
+    --rs-r-md:   10px;
+    --rs-r-lg:   14px;
 
     /* ══ Gerak ══ */
     --rs-ease:      cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -66,8 +94,9 @@
     --rs-dur-slow:  320ms;
 
     /* ══ Elevasi ══ */
-    --rs-shadow-overlay: 0 12px 40px rgba(0, 0, 0, 0.55);
-    --rs-glow-red:        0 0 0 1px var(--rs-red-500), 0 0 24px var(--rs-red-tint-strong);
+    --rs-shadow-panel:   none;
+    --rs-shadow-overlay: 0 12px 40px rgba(0, 0, 0, 0.60);
+    --rs-glow-red:       0 0 0 1px var(--rs-red-500);
 
     /* ══ Z-index scale ══ */
     --rs-z-sticky:   10;
@@ -78,9 +107,98 @@
     --rs-z-toast:    60;
 }
 
-/* ══ Reset dasar ══ */
-html { color-scheme: dark; }
+/* ═══════════════════════════════════════════════════════════════════════════
+   PALET TEMA TERANG (Divalidasi Kontras WCAG AA >= 4.5:1 Teks, >= 3:1 Kontrol)
+   ═══════════════════════════════════════════════════════════════════════════ */
+html[data-theme="light"] {
+    color-scheme: light;
 
+    --rs-canvas:          #F6F3F3;
+    --rs-surface-1:       #FFFFFF;
+    --rs-surface-2:       #FAF7F7;
+    --rs-surface-3:       #F1ECEC;
+    --rs-bg:              #F6F3F3;
+    --rs-border-subtle:   #E6DFDF;
+    --rs-border:          #D6CDCE;
+    --rs-border-strong:   #B9ADAF;
+
+    /* Teks: #1C1718 (17.8:1), #5B5053 (7.6:1), #6E6265 (5.1:1 di atas surface-3) */
+    --rs-text:            #1C1718;
+    --rs-text-2:          #5B5053;
+    --rs-text-3:          #6E6265;
+    --rs-text-4:          #6E6265;
+    --rs-text-disabled:   #94888B;
+    --rs-on-red:          #FFFFFF;
+    --rs-on-sev-critical: #FFFFFF;
+
+    /* Merah brand terang: #C62A2F (5.6:1 dgn putih), teks merah #B3242A (6.7:1 di atas putih) */
+    --rs-red-300:         #B3242A;
+    --rs-red-400:         #B3242A;
+    --rs-red-500:         #C62A2F;
+    --rs-red-600:         #A31F24;
+    --rs-red-700:         #7E171B;
+    --rs-red-tint:        rgba(198, 42, 47, 0.08);
+    --rs-red-tint-strong: rgba(198, 42, 47, 0.14);
+    --rs-red-ring:        rgba(198, 42, 47, 0.45);
+
+    /* Severity tema terang (lolos kontras AA di atas putih & surface-2) */
+    --rs-sev-critical:        #C81E4A;
+    --rs-sev-critical-bg:     rgba(200, 30, 74, 0.10);
+    --rs-sev-critical-border: rgba(200, 30, 74, 0.35);
+
+    --rs-sev-high:            #B85407;
+    --rs-sev-high-bg:         rgba(194, 94, 10, 0.10);
+    --rs-sev-high-border:     rgba(194, 94, 10, 0.35);
+
+    --rs-sev-medium:          #8F6200;
+    --rs-sev-medium-bg:       rgba(154, 107, 0, 0.11);
+    --rs-sev-medium-border:   rgba(154, 107, 0, 0.35);
+
+    --rs-sev-low:             #17786D;
+    --rs-sev-low-bg:          rgba(27, 133, 121, 0.10);
+    --rs-sev-low-border:      rgba(27, 133, 121, 0.32);
+
+    --rs-sev-info:            #235FA4;
+    --rs-sev-info-bg:         rgba(43, 108, 176, 0.10);
+    --rs-sev-info-border:     rgba(43, 108, 176, 0.32);
+
+    /* Status fungsional tema terang */
+    --rs-success:             #18794E;
+    --rs-success-bg:          rgba(31, 138, 87, 0.10);
+    --rs-success-border:      rgba(31, 138, 87, 0.32);
+
+    --rs-warning:             #945F00;
+    --rs-warning-bg:          rgba(166, 106, 0, 0.11);
+    --rs-warning-border:      rgba(166, 106, 0, 0.35);
+
+    --rs-danger:              #C62A2F;
+    --rs-danger-bg:           rgba(198, 42, 47, 0.10);
+    --rs-danger-border:       rgba(198, 42, 47, 0.32);
+
+    --rs-info:                #235FA4;
+    --rs-info-bg:             rgba(43, 108, 176, 0.10);
+    --rs-info-border:         rgba(43, 108, 176, 0.32);
+
+    /* Elevasi lembut di tema terang */
+    --rs-shadow-panel:   0 1px 3px rgba(28, 23, 24, 0.05), 0 1px 2px rgba(28, 23, 24, 0.03);
+    --rs-shadow-overlay: 0 12px 32px rgba(28, 23, 24, 0.15), 0 2px 6px rgba(28, 23, 24, 0.08);
+    --rs-glow-red:       0 0 0 1px var(--rs-red-500);
+}
+
+/* ══ Transisi 150ms HANYA saat pengguna menekan toggle tema ══ */
+@media (prefers-reduced-motion: no-preference) {
+    html.rs-theme-transitioning,
+    html.rs-theme-transitioning *,
+    html.rs-theme-transitioning *::before,
+    html.rs-theme-transitioning *::after {
+        transition: background-color 150ms ease,
+                    border-color 150ms ease,
+                    color 150ms ease,
+                    box-shadow 150ms ease !important;
+    }
+}
+
+/* ══ Reset dasar ══ */
 body {
     background-color: var(--rs-canvas);
     color: var(--rs-text);
@@ -91,11 +209,12 @@ body {
     -moz-osx-font-smoothing: grayscale;
     margin: 0;
     padding: 0;
+    overflow-x: hidden;
 }
 
 /* ══ Seleksi teks ══ */
 ::selection {
-    background: var(--rs-red-tint-strong);
+    background: var(--rs-surface-3);
     color: var(--rs-text);
 }
 
@@ -106,13 +225,13 @@ body {
 }
 
 /* ══ Scrollbar tipis ══ */
-::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
     background: var(--rs-border-strong);
     border-radius: 999px;
 }
-::-webkit-scrollbar-thumb:hover { background: var(--rs-text-disabled); }
+::-webkit-scrollbar-thumb:hover { background: var(--rs-text-3); }
 
 /* ══ Mono untuk data teknis ══ */
 code, pre, kbd, samp, .rs-mono {
@@ -137,7 +256,7 @@ code, pre, kbd, samp, .rs-mono {
 /* ══ Keyframes ══ */
 @keyframes rs-dot-pulse {
     0%, 100% { opacity: 1; transform: scale(1); }
-    50%       { opacity: 0.4; transform: scale(0.7); }
+    50%      { opacity: 0.4; transform: scale(0.75); }
 }
 @keyframes rs-scan-bar {
     0%   { transform: translateX(-100%); }
@@ -148,6 +267,5 @@ code, pre, kbd, samp, .rs-mono {
     to   { opacity: 1; transform: translateY(0); }
 }
 
-/* ══ Utility ══ */
 .rs-pulse-dot { animation: rs-dot-pulse 1s ease-in-out infinite; }
 .rs-animate-once { animation: rs-fade-in var(--rs-dur-base) var(--rs-ease) both; }

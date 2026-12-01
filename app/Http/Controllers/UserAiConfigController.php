@@ -72,14 +72,14 @@ class UserAiConfigController extends Controller
     }
 
     /**
-     * Hapus konfigurasi AI user → kembali ke admin default.
+     * Hapus konfigurasi AI pribadi user.
      */
     public function destroy()
     {
         $user = Auth::user();
         UserAiConfig::where('user_id', $user->id)->delete();
 
-        return redirect()->route('profile.ai')->with('success', 'Konfigurasi AI dihapus. Menggunakan model default sistem.');
+        return redirect()->route('profile.ai')->with('warning', 'Konfigurasi Model AI dihapus. Atur kembali Model AI pribadi Anda sebelum menjalankan pemindaian berbasis AI.');
     }
 
     /**
@@ -357,7 +357,7 @@ class UserAiConfigController extends Controller
                     $modelsResponse = Http::timeout(10)->get("https://generativelanguage.googleapis.com/v1beta/models?key={$adminApiKey}");
                 } else {
                     return response()->json([
-                        'error' => 'Admin API key belum dikonfigurasi untuk Google AI. Pastikan GOOGLE_GEMINI_API_KEY telah diatur di .env VPS atau di Menu Admin Konfigurasi AI.'
+                        'error' => 'GOOGLE_GEMINI_API_KEY belum dikonfigurasi di environment server untuk mengambil daftar model Google OAuth.'
                     ], 500);
                 }
             } else {
@@ -591,18 +591,15 @@ class UserAiConfigController extends Controller
 
         $provider = $config->provider;
 
-        // Untuk Google OAuth: gunakan admin API key (bukan OAuth token)
+        // Untuk Google OAuth: gunakan GOOGLE_GEMINI_API_KEY server (bukan OAuth token)
         // karena OAuth token tidak bisa dipakai sebagai ?key= parameter
         $isGoogleOAuth = ($config->method === 'oauth_google');
         if ($provider === 'google' && $isGoogleOAuth) {
-            $googleApiKey = env('GOOGLE_GEMINI_API_KEY')
-                ?: \App\Models\AiConfiguration::where('is_active', true)
-                    ->where(function($q) { $q->where('provider', 'google')->orWhere('detected_provider', 'google'); })
-                    ->value('api_key');
+            $googleApiKey = env('GOOGLE_GEMINI_API_KEY') ?: (str_starts_with((string) env('GEMINI_API_KEY', ''), 'AIza') ? env('GEMINI_API_KEY') : null);
 
             if (empty($googleApiKey)) {
                 return response()->json([
-                    'error' => 'Admin Google API key belum dikonfigurasi (GOOGLE_GEMINI_API_KEY). Tidak dapat test model Google.',
+                    'error' => 'GOOGLE_GEMINI_API_KEY belum dikonfigurasi di environment server. Tidak dapat menguji daftar model Google OAuth.',
                 ], 500);
             }
             $effectiveApiKey = $googleApiKey;

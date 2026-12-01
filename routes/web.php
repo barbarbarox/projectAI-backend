@@ -125,20 +125,7 @@ Route::middleware('auth')->group(function () {
         // Fase D: Threat Hunt by CVE
         Route::get('/threat-hunt', [\App\Http\Controllers\Analisis\ThreatHuntController::class, 'index'])->name('threat-hunt.index');
         Route::post('/threat-hunt/execute', [\App\Http\Controllers\Analisis\ThreatHuntController::class, 'execute'])->name('threat-hunt.execute');
-
-        // Fase B.2: Asset Groups & Multi-Target ASM (read & manage routes with rate limit)
-        Route::get('/asset-groups', [\App\Http\Controllers\AssetGroupController::class, 'index'])->name('asset-groups.index');
-        Route::get('/asset-groups/tambah', [\App\Http\Controllers\AssetGroupController::class, 'create'])->name('asset-groups.create');
-        Route::post('/asset-groups', [\App\Http\Controllers\AssetGroupController::class, 'store'])->name('asset-groups.store');
-        Route::get('/asset-groups/{assetGroup}', [\App\Http\Controllers\AssetGroupController::class, 'show'])->name('asset-groups.show');
-        Route::put('/asset-groups/{assetGroup}', [\App\Http\Controllers\AssetGroupController::class, 'update'])->name('asset-groups.update');
-        Route::delete('/asset-groups/{assetGroup}', [\App\Http\Controllers\AssetGroupController::class, 'destroy'])->name('asset-groups.destroy');
-        Route::post('/asset-groups/{assetGroup}/targets', [\App\Http\Controllers\AssetGroupController::class, 'addTarget'])->name('asset-groups.add-target');
-        Route::delete('/asset-groups/targets/{target}', [\App\Http\Controllers\AssetGroupController::class, 'removeTarget'])->name('asset-groups.remove-target');
     });
-
-    // Batch scan tidak di-throttle per-request (1 request = banyak job); daily limit ditangani di controller
-    Route::post('/asset-groups/{assetGroup}/batch-scan', [\App\Http\Controllers\AssetGroupController::class, 'batchScan'])->name('asset-groups.batch-scan');
 
     // Domain verification routes (no rate limit needed)
     Route::get('/analisis/url/verifikasi/{domainVerification}', [UrlController::class, 'formVerifikasi'])->name('analisis.url.verifikasi');
@@ -208,7 +195,8 @@ Route::middleware('auth')->group(function () {
 
     // Edukasi
     Route::get('/edukasi', [EdukasiController::class, 'index'])->name('edukasi.index');
-    Route::get('/edukasi/ensiklopedia', [EdukasiController::class, 'ensiklopedia']);
+    Route::get('/edukasi/ensiklopedia', [EdukasiController::class, 'ensiklopedia'])->name('edukasi.ensiklopedia');
+    Route::get('/edukasi/ensiklopedia/{slug}', [EdukasiController::class, 'ensiklopedia'])->name('edukasi.ensiklopedia.show');
     Route::get('/edukasi/tantangan', [EdukasiController::class, 'tantangan'])->name('edukasi.tantangan');
     Route::get('/edukasi/tantangan/{tantangan}', [EdukasiController::class, 'detailTantangan'])->name('edukasi.tantangan.detail');
     Route::post('/edukasi/tantangan/{tantangan}/jawab', [EdukasiController::class, 'jawab'])->name('edukasi.tantangan.jawab');
@@ -222,14 +210,8 @@ Route::middleware('auth')->group(function () {
         // Pilar 2 — Benchmark LLM vs ML
         Route::get('/benchmark', [\App\Http\Controllers\BenchmarkController::class, 'index'])->name('admin.benchmark');
         Route::get('/benchmark/export-csv', [\App\Http\Controllers\BenchmarkController::class, 'exportCsv'])->name('admin.benchmark.csv');
-        
-        Route::get('/ai-config', [AdminController::class, 'aiConfig'])->name('admin.ai-config');
-        Route::post('/ai-config/detect', [AdminController::class, 'detectApiKey']);
-        Route::post('/ai-config', [AdminController::class, 'storeAiConfig']);
-        Route::patch('/ai-config/{config}', [AdminController::class, 'updateAiConfig']);
-        Route::delete('/ai-config/{config}/hapus', [AdminController::class, 'deleteAiConfig']);
 
-        // Manajemen Edukasi (Soal Pilihan Ganda)
+        // Manajemen Edukasi (Soal Pilihan Ganda & CTF)
         Route::get('/tantangan', [\App\Http\Controllers\AdminTantanganController::class, 'index'])->name('admin.tantangan.index');
         Route::get('/tantangan/tambah', [\App\Http\Controllers\AdminTantanganController::class, 'create'])->name('admin.tantangan.create');
         Route::post('/tantangan', [\App\Http\Controllers\AdminTantanganController::class, 'store'])->name('admin.tantangan.store');
@@ -238,6 +220,17 @@ Route::middleware('auth')->group(function () {
         Route::delete('/tantangan/{tantangan}', [\App\Http\Controllers\AdminTantanganController::class, 'destroy'])->name('admin.tantangan.destroy');
         Route::post('/tantangan/generate-ai', [\App\Http\Controllers\AdminTantanganController::class, 'generateAi'])->name('admin.tantangan.generate-ai');
         Route::get('/tantangan/random-topik', [\App\Http\Controllers\AdminTantanganController::class, 'randomTopik'])->name('admin.tantangan.random-topik');
+
+        // Manajemen Ensiklopedia & Materi Edukasi (Berbasis AI & Dataset RAG)
+        Route::get('/ensiklopedia', [\App\Http\Controllers\AdminEnsiklopediaController::class, 'index'])->name('admin.ensiklopedia.index');
+        Route::get('/ensiklopedia/tambah', [\App\Http\Controllers\AdminEnsiklopediaController::class, 'create'])->name('admin.ensiklopedia.create');
+        Route::post('/ensiklopedia', [\App\Http\Controllers\AdminEnsiklopediaController::class, 'store'])->name('admin.ensiklopedia.store');
+        Route::post('/ensiklopedia/generate-ai', [\App\Http\Controllers\AdminEnsiklopediaController::class, 'generateAi'])->name('admin.ensiklopedia.generate-ai');
+        Route::get('/ensiklopedia/random-topik', [\App\Http\Controllers\AdminEnsiklopediaController::class, 'randomTopik'])->name('admin.ensiklopedia.random-topik');
+        Route::get('/ensiklopedia/{materi}/edit', [\App\Http\Controllers\AdminEnsiklopediaController::class, 'edit'])->name('admin.ensiklopedia.edit');
+        Route::put('/ensiklopedia/{materi}', [\App\Http\Controllers\AdminEnsiklopediaController::class, 'update'])->name('admin.ensiklopedia.update');
+        Route::patch('/ensiklopedia/{materi}/toggle', [\App\Http\Controllers\AdminEnsiklopediaController::class, 'toggleStatus'])->name('admin.ensiklopedia.toggle');
+        Route::delete('/ensiklopedia/{materi}', [\App\Http\Controllers\AdminEnsiklopediaController::class, 'destroy'])->name('admin.ensiklopedia.destroy');
 
         // Manajemen Pengguna (Approval)
         Route::get('/pengguna', [\App\Http\Controllers\AdminUserController::class, 'index'])->name('admin.users.index');
@@ -275,8 +268,14 @@ Route::middleware('auth')->group(function () {
             ->middleware(\App\Http\Middleware\MonitoringCooldown::class)
             ->name('quick-check');
 
+        // Deteksi sub-halaman otomatis (Opsi 2: Sitemap + Shallow Internal Link Crawler)
+        Route::post('/discover-pages', [\App\Http\Controllers\WebsiteMonitorController::class, 'discoverPages'])
+            ->name('discover-pages');
+
         // Detail monitor
         Route::get('/{monitor}', [\App\Http\Controllers\WebsiteMonitorController::class, 'show'])->name('show');
+        Route::patch('/{monitor}/pages', [\App\Http\Controllers\WebsiteMonitorController::class, 'updatePages'])->name('update-pages');
+        Route::post('/{monitor}/check-now', [\App\Http\Controllers\WebsiteMonitorController::class, 'checkNow'])->name('check-now');
         Route::patch('/{monitor}/toggle-pause', [\App\Http\Controllers\WebsiteMonitorController::class, 'togglePause'])->name('toggle-pause');
         Route::delete('/{monitor}', [\App\Http\Controllers\WebsiteMonitorController::class, 'destroy'])->name('destroy');
         Route::post('/{monitor}/update-baseline', [\App\Http\Controllers\WebsiteMonitorController::class, 'updateBaseline'])

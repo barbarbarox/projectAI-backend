@@ -65,9 +65,13 @@
     @endif
 
     {{-- ===== HEADER CARD ===== --}}
-    <div class="rounded-2xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)" p-6">
+    <div class="rounded-2xl p-6" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)">
         <div class="flex items-start gap-4">
-            <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl {{ $fmt['bg'] }} shrink-0">{{ $fmt['icon'] }}</div>
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center {{ $fmt['bg'] }} {{ $fmt['color'] }} {{ $fmt['border'] }} border shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+            </div>
             <div class="flex-1">
                 <div class="flex flex-wrap gap-2 mb-2">
                     <span class="text-xs font-semibold px-2.5 py-1 rounded-full {{ $fmt['bg'] }} {{ $fmt['color'] }} {{ $fmt['border'] }} border">{{ $fmt['label'] }}</span>
@@ -95,11 +99,11 @@
     </div>
 
     {{-- ===== SOAL / DESKRIPSI ===== --}}
-    <div class="rounded-2xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)" p-6">
+    <div class="rounded-2xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)">
         <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
             <svg class="w-4 h-4 text-[--rs-text-2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> Deskripsi Soal
         </h2>
-        <p class="text-smleading-relaxed whitespace-pre-wrap" style="color:var(--rs-text-2)">{{ $tantangan->deskripsi }}</p>
+        <p class="text-sm leading-relaxed whitespace-pre-wrap" style="color:var(--rs-text-2)">{{ $tantangan->deskripsi }}</p>
     </div>
 
     {{-- ===== FORMAT: KODE ===== --}}
@@ -112,9 +116,9 @@
                     <span class="w-3 h-3 rounded-full bg-[var(--rs-warning)]"></span>
                     <span class="w-3 h-3 rounded-full bg-[var(--rs-success)]"></span>
                 </div>
-                <span class="text-xsfont-mono" style="color:var(--rs-text-4)">{{ strtoupper($bahasa) }}</span>
+                <span class="text-xs font-mono" style="color:var(--rs-text-4)">{{ strtoupper($bahasa) }}</span>
             </div>
-            <button onclick="copyToClipboard('kode-soal')" class="flex items-center gap-1.5 text-xscolor:var(--rs-text-3)"color:var(--rs-text);" transition-colors px-2 py-1 rounded ">
+            <button onclick="copyToClipboard('kode-soal')" class="flex items-center gap-1.5 text-xs text-[--rs-text-3] hover:text-[--rs-text] transition-colors px-2 py-1 rounded">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                 <span id="copy-btn-kode">Salin Kode</span>
             </button>
@@ -135,7 +139,7 @@
                 <div class="w-7 h-7 rounded-full bg-yellow-500/20 border border-yellow-500/40 flex items-center justify-center shrink-0 mt-0.5">
                     <span class="text-xs font-bold text-yellow-400">{{ $idx + 1 }}</span>
                 </div>
-                <p class="text-smleading-relaxed pt-0.5" style="color:var(--rs-text-2)">{{ $poin }}</p>
+                <p class="text-sm leading-relaxed pt-0.5" style="color:var(--rs-text-2)">{{ $poin }}</p>
             </div>
             @if(!$loop->last)
             <div class="ml-3.5 w-0.5 h-3 bg-yellow-500/20"></div>
@@ -151,16 +155,16 @@
         <div class="flex items-center justify-between px-4 py-2.5 bg-[var(--rs-canvas)] border-b" style="border-color:var(--rs-border)">
             <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                <span class="text-xsfont-mono tracking-widest" style="color:var(--rs-text-4)">CIPHERTEXT</span>
+                <span class="text-xs font-mono tracking-widest" style="color:var(--rs-text-4)">CIPHERTEXT</span>
             </div>
-            <button onclick="copyToClipboard('cipher-content')" class="flex items-center gap-1.5 text-xshover:text-purple-400 transition-colors px-2 py-1 rounded color:var(--rs-text-3)"background:var(--rs-surface-2);"">
+            <button onclick="copyToClipboard('cipher-content')" class="flex items-center gap-1.5 text-xs hover:text-purple-400 transition-colors px-2 py-1 rounded " style="color:var(--rs-text-3);background:var(--rs-surface-2);">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                 Salin Ciphertext
             </button>
         </div>
         <div id="cipher-content" class="px-5 py-4 font-mono text-yellow-300 text-sm leading-relaxed break-all">{{ $konten['ciphertext'] }}</div>
         @if(!empty($konten['hint']))
-        <div class="px-5 py-3 border-tflex items-start gap-2" style="border-color:var(--rs-border)">
+        <div class="px-5 py-3 border-t flex items-start gap-2" style="border-color:var(--rs-border)">
             <svg class="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
             <p class="text-xs" style="color:var(--rs-text-2)"><span class="text-yellow-400 font-semibold">Hint:</span> {{ $konten['hint'] }}</p>
         </div>
@@ -174,10 +178,10 @@
         <div class="flex items-center justify-between px-4 py-2.5 bg-[var(--rs-canvas)] border-b" style="border-color:var(--rs-border)">
             <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                <span class="text-xsfont-mono" style="color:var(--rs-text-4)">FILE CONTENT — SIMULATE</span>
+                <span class="text-xs font-mono" style="color:var(--rs-text-4)">FILE CONTENT — SIMULATE</span>
             </div>
             <div class="flex items-center gap-2">
-                <button onclick="copyToClipboard('file-content')" class="flex items-center gap-1.5 text-xshover:text-orange-400 transition-colors px-2 py-1 rounded color:var(--rs-text-3)"background:var(--rs-surface-2);"">
+                <button onclick="copyToClipboard('file-content')" class="flex items-center gap-1.5 text-xs hover:text-orange-400 transition-colors px-2 py-1 rounded " style="color:var(--rs-text-3);background:var(--rs-surface-2);">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                     Salin
                 </button>
@@ -189,7 +193,7 @@
         </div>
         <pre id="file-content" class="px-5 py-4 text-green-300 font-mono text-xs leading-relaxed overflow-x-auto max-h-72">{{ $konten['petunjuk'] ?? '' }}</pre>
         @if(!empty($konten['hint']))
-        <div class="px-5 py-3 border-tflex items-start gap-2" style="border-color:var(--rs-border)">
+        <div class="px-5 py-3 border-t flex items-start gap-2" style="border-color:var(--rs-border)">
             <svg class="w-4 h-4 text-orange-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
             <p class="text-xs" style="color:var(--rs-text-2)"><span class="text-orange-400 font-semibold">Hint:</span> {{ $konten['hint'] }}</p>
         </div>
@@ -305,13 +309,13 @@
             </div>
             <div class="flex-1">
                 <h3 class="font-semibold text-white mb-1">{{ $isBenar ? 'Tantangan Diselesaikan!' : 'Jawaban Sudah Dicatat' }}</h3>
-                <p class="text-sm mb-3" style="color:var(--rs-text-2)">Jawaban Anda: <code class="px-2 py-0.5 rounded" style="background:var(--rs-surface-3);color:var(--rs-text)" font-mono">{{ $sudahDijawab->jawaban_user }}</code></p>
+                <p class="text-sm mb-3" style="color:var(--rs-text-2)">Jawaban Anda: <code class="px-2 py-0.5 rounded font-mono" style="background:var(--rs-surface-3);color:var(--rs-text)">{{ $sudahDijawab->jawaban_user }}</code></p>
                 @if(!$isBenar)
                 <p class="text-sm" style="color:var(--rs-text-2)">Jawaban benar: <code class="px-2 py-0.5 roundedtext-green-400 font-mono" style="background:var(--rs-surface-3)">{{ $tantangan->jawaban_benar }}</code></p>
                 @endif
                 @if($tantangan->penjelasan)
                 <div class="mt-3 p-3 rs-panel">
-                    <p class="text-xsmb-1 font-semibold flex items-center gap-1.5" style="color:var(--rs-text-3)">
+                    <p class="text-xs mb-1 font-semibold flex items-center gap-1.5" style="color:var(--rs-text-3)">
                         <svg class="w-3.5 h-3.5 text-[--rs-text-2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span>Penjelasan:</span>
                     </p>
@@ -319,7 +323,7 @@
                 </div>
                 @endif
                 <div class="mt-4 flex gap-3">
-                    <a href="{{ route('edukasi.tantangan') }}" class="px-4 py-2 rounded-xltext-sm text-white hover:bg-[var(--rs-surface-3)] transition-colors" style="background:var(--rs-surface-2)">← Tantangan Lain</a>
+                    <a href="{{ route('edukasi.tantangan') }}" class="px-4 py-2 rounded-xl text-sm text-white hover:bg-[var(--rs-surface-3)] transition-colors" style="background:var(--rs-surface-2)">← Tantangan Lain</a>
                     @if($isBenar)
                     <a href="{{ route('edukasi.tantangan') }}?sort=sulit" class="px-4 py-2 rounded-xl text-sm text-white transition-colors" style="background:linear-gradient(135deg,var(--rs-red-400),var(--rs-text-2))">Tantangan Lebih Sulit →</a>
                     @endif
@@ -365,7 +369,7 @@
      class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md" 
      style="display: none;">
     <div @click.outside="open = false" 
-         class="relative max-w-2xl w-fullborder-4 rounded-3xl overflow-hidden flex flex-col items-center p-6 text-center transform transition-all" style="background:var(--rs-surface-3)"
+         class="relative max-w-2xl w-full border-4 rounded-3xl overflow-hidden flex flex-col items-center p-6 text-center transform transition-all" style="background:var(--rs-surface-3)"
          :class="{'border-red-500 animate-heboh shadow-[0_0_150px_rgba(255,0,0,0.6)]': '{{ $memeType }}' === 'salah', 'border-green-500 animate-bounce-2s shadow-[0_0_150px_rgba(0,255,0,0.6)]': '{{ $memeType }}' === 'benar'}">
          
          <button @click="open = false" class="absolute top-4 right-4 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors z-10">

@@ -18,13 +18,18 @@ class WebsiteMonitorController extends Controller
 {
     private const MAX_MONITORS = 2;
     private const MIN_INTERVAL = 15; // menit
+    private const MAX_PAGES    = 5;  // maksimal 5 halaman per monitor
 
     // ─────────────────────────────────────────────────────────────────────────
     //  Dashboard: daftar semua monitor milik user
     // ─────────────────────────────────────────────────────────────────────────
     public function index()
     {
-        $user     = Auth::user();
+        $user = Auth::user();
+
+        // Self-healing: pulihkan monitor yang sempat error & dispatch yang sudah jatuh tempo
+        $this->dispatchDueMonitorsForUser($user->id);
+
         $monitors = WebsiteMonitor::with(['currentBaseline', 'latestAlert'])
             ->where('user_id', $user->id)
             ->latest()
@@ -67,17 +72,21 @@ class WebsiteMonitorController extends Controller
 
         // Validasi input
         $validated = $request->validate([
-            'target_url'         => 'required|url|max:2048',
-            'nama'               => 'nullable|string|max:100',
-            'interval_menit'     => "required|integer|min:" . self::MIN_INTERVAL . "|max:1440",
-            'is_dynamic_content' => 'nullable|boolean',
-            'threshold_pct'      => 'nullable|integer|min:1|max:50',
-            'alert_wa'           => 'nullable|boolean',
-            'disclaimer_check'   => 'accepted',
+            'target_url'          => 'required|url|max:2048',
+            'nama'                => 'nullable|string|max:100',
+            'interval_menit'      => "required|integer|min:" . self::MIN_INTERVAL . "|max:1440",
+            'is_dynamic_content'  => 'nullable|boolean',
+            'threshold_pct'       => 'nullable|integer|min:1|max:50',
+            'alert_wa'            => 'nullable|boolean',
+            'monitored_urls'      => 'nullable|array|max:' . self::MAX_PAGES,
+            'monitored_urls.*'    => 'nullable|string|max:2048',
+            'auto_discover_pages' => 'nullable|boolean',
+            'disclaimer_check'    => 'accepted',
         ], [
             'target_url.required'      => 'URL target wajib diisi.',
             'target_url.url'           => 'Format URL tidak valid. Pastikan menggunakan http:// atau https://',
             'interval_menit.min'       => "Interval minimum adalah " . self::MIN_INTERVAL . " menit.",
+            'monitored_urls.max'       => 'Maksimal ' . self::MAX_PAGES . ' halaman yang dapat dipantau per monitor.',
             'disclaimer_check.accepted'=> 'Anda harus menyetujui pernyataan penggunaan.',
         ]);
 
@@ -109,27 +118,49 @@ class WebsiteMonitorController extends Controller
             return back()->with('error', "Cooldown aktif. Tunggu sekitar {$minutes} menit lagi.");
         }
 
+        // Susun daftar halaman yang dipantau (Hybrid Opsi 1 Manual + Opsi 2 Auto-Discover, maks 5 halaman)
+        $integrityService = app(WebsiteIntegrityService::class);
+        $extraInputs      = is_array($validated['monitored_urls'] ?? null) ? $validated['monitored_urls'] : [];
+        $autoDiscover     = (bool) ($validated['auto_discover_pages'] ?? true);
+
+        if ($autoDiscover && count($extraInputs) < self::MAX_PAGES) {
+            $discovered = $integrityService->discoverPages($validated['target_url'], 10);
+            foreach ($discovered as $item) {
+                if (!empty($item['url'])) {
+                    $extraInputs[] = $item['url'];
+                }
+            }
+        }
+
+        $monitoredUrls = $integrityService->normalizeMonitoredUrls(
+            $validated['target_url'],
+            $extraInputs,
+            self::MAX_PAGES
+        );
+
         // Buat monitor
         $monitor = WebsiteMonitor::create([
             'user_id'            => $user->id,
-            'target_url'         => $validated['target_url'],
+            'target_url'         => rtrim($validated['target_url'], '/'),
+            'monitored_urls'     => $monitoredUrls,
             'nama'               => $validated['nama'] ?? null,
             'status'             => 'active',
             'interval_menit'     => (int) $validated['interval_menit'],
             'is_dynamic_content' => (bool) ($validated['is_dynamic_content'] ?? false),
             'threshold_pct'      => (int) ($validated['threshold_pct'] ?? 10),
             'alert_wa'           => (bool) ($validated['alert_wa'] ?? true),
-            'next_check_at'      => now(), // Langsung check pertama kali
+            'next_check_at'      => now()->addMinutes((int) $validated['interval_menit']),
         ]);
 
-        // Dispatch job pertama untuk buat baseline
+        // Dispatch job pertama untuk buat baseline seluruh halaman
         WebsiteMonitoringCheckJob::dispatch($monitor->id);
 
         // Set cooldown 15 menit
         MonitoringCooldown::setCooldown($user->id);
 
+        $pageCount = count($monitoredUrls);
         return redirect()->route('monitoring.show', $monitor->id)
-            ->with('success', "Monitor berhasil dibuat! Baseline awal sedang diambil. Pemeriksaan berikutnya dalam {$monitor->interval_menit} menit.");
+            ->with('success', "Monitor berhasil dibuat untuk {$pageCount} halaman! Baseline awal sedang diambil. Pemeriksaan berkala setiap {$monitor->interval_menit} menit.");
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -139,7 +170,8 @@ class WebsiteMonitorController extends Controller
     {
         abort_if($monitor->user_id !== Auth::id(), 403);
 
-        $monitor->load('currentBaseline');
+        $this->dispatchDueMonitorsForUser(Auth::id());
+        $monitor->refresh()->load('currentBaseline');
 
         $alerts = WebsiteIntegrityAlert::where('monitor_id', $monitor->id)
             ->orderBy('created_at', 'desc')
@@ -332,11 +364,138 @@ class WebsiteMonitorController extends Controller
         WebsiteBaseline::where('monitor_id', $monitor->id)->update(['is_current' => false]);
 
         // Set next_check_at ke now agar job segera dijalankan
-        $monitor->update(['next_check_at' => now(), 'consecutive_errors' => 0]);
+        $monitor->update(['next_check_at' => now()->addMinutes($monitor->interval_menit), 'consecutive_errors' => 0, 'status' => 'active']);
         WebsiteMonitoringCheckJob::dispatch($monitor->id);
 
         MonitoringCooldown::setCooldown(Auth::id());
 
-        return back()->with('success', 'Baseline sedang diperbarui. Proses ini akan selesai dalam beberapa detik.');
+        return back()->with('success', 'Baseline seluruh halaman yang dipantau sedang diperbarui. Proses ini selesai dalam beberapa detik.');
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  AJAX: Deteksi sub-halaman otomatis (Opsi 2: Sitemap + Shallow Crawler)
+    // ─────────────────────────────────────────────────────────────────────────
+    public function discoverPages(Request $request, WebsiteIntegrityService $integrityService)
+    {
+        $validated = $request->validate([
+            'target_url' => 'required|url|max:2048',
+        ]);
+
+        $ssrf = app(SSRFProtectionService::class)->validate($validated['target_url']);
+        if (!$ssrf['valid']) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'URL tidak diizinkan: ' . $ssrf['reason'],
+            ], 422);
+        }
+
+        $pages = $integrityService->discoverPages($validated['target_url'], 12);
+
+        return response()->json([
+            'status'    => 'success',
+            'max_pages' => self::MAX_PAGES,
+            'pages'     => $pages,
+        ]);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Perbarui daftar halaman yang dipantau (Hybrid Opsi 1 & Opsi 2, maks 5)
+    // ─────────────────────────────────────────────────────────────────────────
+    public function updatePages(Request $request, WebsiteMonitor $monitor, WebsiteIntegrityService $integrityService)
+    {
+        abort_if($monitor->user_id !== Auth::id(), 403);
+
+        $validated = $request->validate([
+            'monitored_urls'   => 'nullable|array|max:' . self::MAX_PAGES,
+            'monitored_urls.*' => 'nullable|string|max:2048',
+            'auto_discover'    => 'nullable|boolean',
+        ], [
+            'monitored_urls.max' => 'Maksimal ' . self::MAX_PAGES . ' halaman yang dapat dipantau per monitor.',
+        ]);
+
+        $inputs = is_array($validated['monitored_urls'] ?? null) ? $validated['monitored_urls'] : [];
+
+        if (!empty($validated['auto_discover'])) {
+            $discovered = $integrityService->discoverPages($monitor->target_url, 10);
+            foreach ($discovered as $item) {
+                if (!empty($item['url'])) {
+                    $inputs[] = $item['url'];
+                }
+            }
+        }
+
+        $normalized = $integrityService->normalizeMonitoredUrls(
+            $monitor->target_url,
+            $inputs,
+            self::MAX_PAGES
+        );
+
+        $monitor->update([
+            'monitored_urls' => $normalized,
+            'status'         => 'active',
+        ]);
+
+        // Jalankan pengecekan agar sub-halaman baru segera memiliki baseline
+        WebsiteMonitoringCheckJob::dispatch($monitor->id);
+
+        return back()->with('success', 'Daftar halaman pantauan diperbarui (' . count($normalized) . '/' . self::MAX_PAGES . ' halaman). Baseline sub-halaman baru sedang disinkronkan.');
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Trigger pemeriksaan sekarang (tanpa mereset baseline)
+    // ─────────────────────────────────────────────────────────────────────────
+    public function checkNow(WebsiteMonitor $monitor)
+    {
+        abort_if($monitor->user_id !== Auth::id(), 403);
+
+        $lockKey = "monitor_check_now_lock_{$monitor->id}";
+        if (\Illuminate\Support\Facades\Cache::has($lockKey)) {
+            return back()->with('error', 'Pemeriksaan baru saja dijalankan. Tunggu 15 detik sebelum menekan Periksa Sekarang lagi.');
+        }
+
+        \Illuminate\Support\Facades\Cache::put($lockKey, true, now()->addSeconds(15));
+
+        $monitor->update([
+            'status'        => 'active',
+            'next_check_at' => now()->addMinutes(max(15, (int) $monitor->interval_menit)),
+        ]);
+
+        WebsiteMonitoringCheckJob::dispatch($monitor->id);
+
+        return back()->with('success', 'Pemeriksaan manual seluruh halaman (' . count($monitor->monitored_urls_list) . ' halaman) telah dijadwalkan ke antrean monitoring.');
+    }
+
+    /**
+     * Self-healing helper: pulihkan monitor yang sempat 'error' dan dispatch
+     * monitor yang sudah jatuh tempo jika scheduler cron belum memicunya.
+     */
+    protected function dispatchDueMonitorsForUser(int $userId): void
+    {
+        try {
+            WebsiteMonitor::where('user_id', $userId)
+                ->where('status', 'error')
+                ->update(['status' => 'active']);
+
+            $dueMonitors = WebsiteMonitor::where('user_id', $userId)
+                ->where('status', 'active')
+                ->where(function ($q) {
+                    $q->whereNull('next_check_at')
+                      ->orWhere('next_check_at', '<=', now());
+                })
+                ->get();
+
+            foreach ($dueMonitors as $dueMonitor) {
+                $lockKey = "monitor_auto_dispatch_{$dueMonitor->id}";
+                if (!\Illuminate\Support\Facades\Cache::has($lockKey)) {
+                    \Illuminate\Support\Facades\Cache::put($lockKey, true, now()->addSeconds(60));
+                    $dueMonitor->update([
+                        'next_check_at' => now()->addMinutes(max(15, (int) $dueMonitor->interval_menit)),
+                    ]);
+                    WebsiteMonitoringCheckJob::dispatch($dueMonitor->id);
+                }
+            }
+        } catch (\Throwable $e) {
+            // Abaikan error non-kritis
+        }
     }
 }

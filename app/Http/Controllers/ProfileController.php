@@ -17,9 +17,10 @@ class ProfileController extends Controller
         $scanHariIni = min($user->scan_count_today ?? 0, $batasHarian);
 
         return view('profile.edit', [
-            'user'        => $user,
-            'scanHariIni' => $scanHariIni,
-            'batasHarian' => $batasHarian,
+            'user'         => $user,
+            'scanHariIni'  => $scanHariIni,
+            'batasHarian'  => $batasHarian,
+            'isGoogleUser' => !empty($user->google_id),
         ]);
     }
 
@@ -61,26 +62,36 @@ class ProfileController extends Controller
 
     public function updatePassword(Request $request)
     {
-        $request->validate([
-            'current_password' => ['required', 'current_password'],
+        $user         = Auth::user();
+        $isGoogleUser = !empty($user->google_id);
+
+        $rules = [
             'password' => [
-                'required', 
-                'confirmed', 
+                'required',
+                'confirmed',
                 Password::min(8)
                     ->mixedCase()
                     ->numbers()
-                    ->symbols()
+                    ->symbols(),
             ],
-        ], [
-            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
-            'password.min' => 'Kata sandi minimal 8 karakter.',
+        ];
+
+        if (!$isGoogleUser) {
+            $rules['current_password'] = ['required', 'current_password'];
+        }
+
+        $request->validate($rules, [
+            'current_password.required'         => 'Kata sandi saat ini wajib diisi.',
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+            'password.confirmed'                => 'Konfirmasi kata sandi tidak cocok.',
+            'password.min'                      => 'Kata sandi minimal 8 karakter.',
         ]);
 
-        Auth::user()->update([
+        $user->update([
             'password' => Hash::make($request->password),
         ]);
 
-        return back()->with('success', 'Kata sandi berhasil diperbarui.');
+        return back()->with('success', $isGoogleUser ? 'Kata sandi berhasil diatur.' : 'Kata sandi berhasil diperbarui.');
     }
 
     public function updateAvatar(Request $request)

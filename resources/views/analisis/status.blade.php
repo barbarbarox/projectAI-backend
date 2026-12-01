@@ -1,574 +1,567 @@
 @extends('layouts.app')
-@section('title', 'Memproses Analisis — RedSim')
-@section('header', 'Memproses Analisis')
-@section('subheader', 'Sistem sedang menganalisis target secara menyeluruh')
 
-@section('content')
 @php
-    $stages = \App\Models\Scan::pipelineStages();
-    $isBiasa = $scan->mode_scan !== 'intens';
-    // Untuk scan biasa, hanya tampilkan 4 tahap (tanpa fingerprint intens & SSL intens)
-    $activeStages = $isBiasa ? [1,2,3,5,6] : [1,2,3,4,5,6];
+    $isKode     = ($scan->tipe_scan ?? 'url') === 'kode';
+    $isBiasa    = ($scan->mode_scan ?? 'biasa') !== 'intens';
+    $modeAiInit = $scan->mode_ai ?? 'dengan_ai';
+    $modeRag    = $scan->mode_rag ?? 'dengan_rag';
+
+    if ($isKode) {
+        $stageItems = [
+            ['id' => 1, 'min' => 0,  'label' => 'Ekstraksi & validasi kode', 'desc' => 'Membaca struktur baris, ukuran berkas, dan konteks bahasa pemrograman.'],
+            ['id' => 2, 'min' => 30, 'label' => 'Pemeriksaan pola kerentanan (SAST)', 'desc' => 'Memindai titik injeksi, penanganan input, autentikasi, dan konfigurasi rawan.'],
+            ['id' => 3, 'min' => 60, 'label' => $modeAiInit === 'dengan_ai' ? 'Evaluasi kontekstual AI & RAG' : 'Korelasi aturan keamanan', 'desc' => $modeAiInit === 'dengan_ai' ? 'Menyusun analisis dampak, pemetaan CWE/OWASP, dan rekomendasi kode perbaikan.' : 'Memetakan temuan terhadap kategori kerentanan standar CWE dan OWASP.'],
+            ['id' => 4, 'min' => 88, 'label' => 'Penyusunan laporan hasil', 'desc' => 'Menghitung skor keamanan dan menyiapkan ringkasan temuan.'],
+        ];
+    } else {
+        $rawStages  = \App\Models\Scan::pipelineStages();
+        $wantedKeys = $isBiasa ? [1, 2, 3, 5, 6] : [1, 2, 3, 4, 5, 6];
+        $stageItems = [];
+        $countKeys  = count($wantedKeys);
+        foreach ($wantedKeys as $idx => $key) {
+            if (!isset($rawStages[$key])) continue;
+            $st = $rawStages[$key];
+            if ($key === 6 && $modeAiInit === 'tanpa_ai') {
+                $st['label'] = 'Penyusunan laporan';
+                $st['desc']  = 'Menghitung skor akhir dan merangkum seluruh temuan teknis.';
+            }
+            $stageItems[] = [
+                'id'    => $key,
+                'min'   => (int) floor(($idx / max(1, $countKeys)) * 90),
+                'label' => $st['label'],
+                'desc'  => $st['desc'],
+            ];
+        }
+    }
+
+    $retryUrl = $isKode
+        ? route('analisis.kode')
+        : route('analisis.url', ['target' => $scan->target]);
+
+    $elapsedInitial = $scan->created_at ? max(0, (int) now()->diffInSeconds($scan->created_at, true)) : 0;
 @endphp
 
-<div class="max-w-3xl mx-auto mt-6 pb-12" x-data="{
-    status: '{{ $scan->status }}',
-    step: '{{ $scan->progress_step ?? 'Memulai...' }}',
-    persen: {{ $scan->progress_persen ?? 0 }},
-    pipelineStage: {{ $scan->pipeline_stage ?? 0 }},
-    modeAi: '{{ $scan->mode_ai ?? 'dengan_ai' }}',
-    modeScan: '{{ $scan->mode_scan ?? 'biasa' }}',
-    error: @js($scan->error_message ?? ''),
-    timer: null,
-    init() {
-        if (this.status === 'selesai') {
-            window.location = '{{ route('analisis.hasil', $scan) }}';
-            return;
-        }
-        this.timer = setInterval(async () => {
-            try {
-                const r = await fetch('{{ route('analisis.status', $scan) }}', {
-                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                const d = await r.json();
-                this.status = d.status;
-                this.step = d.progress_step || this.step;
-                this.persen = d.progress_persen || this.persen;
-                this.pipelineStage = d.pipeline_stage || this.pipelineStage;
-                this.error = d.error_message || '';
-                if (d.status === 'selesai') {
-                    this.persen = 100;
-                    this.pipelineStage = 6;
-                    this.step = 'Selesai!';
-                    clearInterval(this.timer);
-                    setTimeout(() => { window.location = '{{ route('analisis.hasil', $scan) }}'; }, 1000);
-                }
-                if (d.status === 'gagal') { clearInterval(this.timer); }
-            } catch(e) { console.error(e); }
-        }, 2000);
-    },
-    stageState(n) {
-        if (this.status === 'selesai' || n < this.pipelineStage) return 'done';
-        if (n === this.pipelineStage) return 'active';
-        return 'pending';
-    }
-}">
+@section('title', ($isKode ? 'Analisis Kode Berlangsung' : 'Pemindaian URL Berlangsung') . ' — RedSim')
+@section('header', $isKode ? 'Analisis Kode' : 'Pemindaian URL')
+@section('subheader', 'Memproses ' . $scan->target)
 
-    {{-- ===== HEADER CARD: Status & Progress ===== --}}
-    <div class="rs-panel mb-5 p-6">
-        <div class="flex items-center justify-between mb-4">
-            <div>
-                <h2 class="text-base font-semibold text-white flex items-center gap-2">
-                    <span class="relative flex h-2.5 w-2.5">
-                        <template x-if="status === 'memproses'">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[--rs-text-2] opacity-75"></span>
-                        </template>
-                        <span class="relative inline-flex rounded-full h-2.5 w-2.5"
-                            :class="status === 'gagal' ? 'bg-red-500' : status === 'selesai' ? 'bg-emerald-400' : 'bg-[--rs-text-2]'"></span>
-                    </span>
-                    <span x-text="status === 'gagal' ? 'Analisis Gagal' : status === 'selesai' ? 'Analisis Selesai' : 'Analisis Berjalan'"></span>
-                </h2>
-                <p class="text-xs  mt-0.5" x-text="step"></p>
-            </div>
-            <div class="text-right">
-                <div class="text-2xl font-mono font-bold text-white" x-text="persen + '%'"></div>
-                <div class="text-[10px] ">selesai</div>
-            </div>
+@section('content')
+@include('components.rs-shell-styles')
+
+<div class="fs-root scan-status"
+     x-data="scanProgressView({
+         status: @js($scan->status),
+         step: @js($scan->progress_step ?? 'Memulai inisialisasi…'),
+         persen: {{ (int) ($scan->progress_persen ?? 5) }},
+         pipelineStage: {{ (int) ($scan->pipeline_stage ?? 0) }},
+         isKode: {{ $isKode ? 'true' : 'false' }},
+         stages: @js($stageItems),
+         error: @js($scan->error_message ?? ''),
+         elapsedSeconds: {{ $elapsedInitial }},
+         statusUrl: @js(route('analisis.status', $scan)),
+         resultUrl: @js(route('analisis.hasil', $scan))
+     })"
+     x-init="init()">
+
+    {{-- ═════════ KEPALA HALAMAN ═════════ --}}
+    <div class="fs-head">
+        <div class="fs-head-text">
+            <h1 class="fs-title"
+                x-text="status === 'gagal'
+                    ? ({{ $isKode ? "'Analisis Kode Gagal'" : "'Pemindaian URL Gagal'" }})
+                    : (status === 'selesai'
+                        ? ({{ $isKode ? "'Analisis Kode Selesai'" : "'Pemindaian URL Selesai'" }})
+                        : ({{ $isKode ? "'Analisis Kode Berlangsung'" : "'Pemindaian URL Berlangsung'" }}))">
+                {{ $isKode ? 'Analisis Kode Berlangsung' : 'Pemindaian URL Berlangsung' }}
+            </h1>
+            <p class="fs-subtitle">
+                Target: <strong style="color:var(--rs-text)" class="rs-mono">{{ $scan->target }}</strong>
+                <span style="color:var(--rs-text-4)">· #{{ substr($scan->id, 0, 8) }}</span>
+            </p>
         </div>
 
-        {{-- Progress Bar --}}
-        <div class="w-full rounded-full" style="background:var(--rs-surface-3) h-2 overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-700 ease-out relative overflow-hidden"
-                :class=""
-                :style="'width: ' + persen + '%'">
-                <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer"></div>
+        <div class="fs-head-meta">
+            <div class="fs-pill"
+                 :class="status === 'gagal' ? 'is-danger' : (status === 'selesai' ? 'is-success' : 'is-info')">
+                <span class="rs-status-dot"
+                      :class="status === 'memproses' ? 'rs-pulse-dot' : ''"
+                      :style="status === 'gagal'
+                          ? 'background:var(--rs-danger);'
+                          : (status === 'selesai' ? 'background:var(--rs-success);' : 'background:var(--rs-info);')"></span>
+                <span x-text="status === 'gagal' ? 'Gagal' : (status === 'selesai' ? 'Selesai' : 'Sedang berjalan')">Sedang berjalan</span>
             </div>
-        </div>
 
-        {{-- Mode badges --}}
-        <div class="mt-3 flex items-center gap-2 flex-wrap">
-            <span class="pipeline-badge-cyan text-[10px]">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                {{ ucfirst($scan->mode_scan) }}
-            </span>
-            <span class="pipeline-badge text-[10px]" :class="modeAi === 'dengan_ai' ? 'pipeline-badge-purple' : 'pipeline-badge-dim'">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                <span x-text="modeAi === 'dengan_ai' ? 'AI Aktif' : 'Tanpa AI'"></span>
-            </span>
-            <span class="pipeline-badge-dim text-[10px]">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
-                {{ $scan->target }}
-            </span>
+            <div class="fs-pill is-neutral" title="Durasi sejak pemindaian dimulai">
+                <svg class="w-3.5 h-3.5" style="color:var(--rs-text-3)" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span class="rs-mono" x-text="elapsedFormatted">00:00</span>
+            </div>
         </div>
     </div>
 
-    {{-- ===== PIPELINE STAGES ===== --}}
-    <template x-if="status !== 'gagal'">
-        <div class="rs-panel mb-5 p-6">
-            <div class="flex items-center gap-2 mb-5">
-                <svg class="w-4 h-4 " fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--rs-text-2)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                <h3 class="text-sm font-semibold text-white">Pipeline Analisis</h3>
-                <span class="ml-auto text-[10px]" style="color:var(--rs-text-4)">{{ count($activeStages) }} tahap</span>
-            </div>
+    <div class="fs-grid">
 
-            <div class="space-y-3">
-                @foreach($stages as $n => $stage)
-                @if(in_array($n, $activeStages))
-                <div class="pipeline-stage-row"
-                    :class="{
-                        'is-done':    {{ $n }} < pipelineStage || ({{ $n }} === pipelineStage && status === 'selesai'),
-                        'is-active':  {{ $n }} === pipelineStage && status === 'memproses',
-                        'is-pending': {{ $n }} > pipelineStage
-                    }">
+        {{-- ═════════ KOLOM KIRI: PROGRES + TAHAPAN / ERROR + LOG ═════════ --}}
+        <div class="fs-main">
 
-                    {{-- Icon --}}
-                    <div class="stage-icon-wrap">
-                        {{-- Done check --}}
-                        <template x-if="{{ $n }} < pipelineStage || ({{ $n }} === pipelineStage && status === 'selesai')">
-                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                        </template>
-                        {{-- Active spinner --}}
-                        <template x-if="{{ $n }} === pipelineStage && status === 'memproses'">
-                            <svg class="w-4 h-4 text-[--rs-text-2] animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>
-                        </template>
-                        {{-- Pending dot --}}
-                        <template x-if="{{ $n }} > pipelineStage">
-                            <span class="w-1.5 h-1.5 rounded-full inline-block" style="background:var(--rs-border-strong)"></span>
-                        </template>
+            {{-- Kartu 1: Status & Batang Progres --}}
+            <section class="fs-card st-hero" :class="status === 'memproses' ? 'is-running' : ''" aria-live="polite">
+                <div class="st-top-bar" x-show="status === 'memproses'" aria-hidden="true"></div>
+
+                <div class="st-hero-row">
+                    <div class="min-w-0 flex-1">
+                        <p class="st-eyebrow" x-text="status === 'gagal' ? 'Proses terhenti' : (status === 'selesai' ? 'Seluruh tahap selesai — mengalihkan ke laporan…' : ('Tahap ' + currentOrder + ' dari ' + stages.length))"></p>
+                        <h2 class="st-step-title" x-text="step">Memulai…</h2>
                     </div>
-
-                    {{-- Content --}}
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2">
-                            <span class="text-[11px] font-semibold stage-label">{{ $stage['label'] }}</span>
-                            <template x-if="{{ $n }} === pipelineStage && status === 'memproses'">
-                                <span class="stage-running-badge">Berjalan</span>
-                            </template>
-                            <template x-if="{{ $n }} < pipelineStage || ({{ $n }} === pipelineStage && status === 'selesai')">
-                                <span class="stage-done-badge">Selesai</span>
-                            </template>
-                        </div>
-                        <p class="text-[10px] mt-0.5 stage-desc" style="color:var(--rs-text-3)">{{ $stage['desc'] }}</p>
-                    </div>
-
-                    {{-- Stage number --}}
-                    <span class="stage-number">{{ array_search($n, $activeStages) + 1 }}</span>
-                </div>
-                @endif
-                @endforeach
-            </div>
-        </div>
-    </template>
-
-    {{-- ===== ANIMATION PANEL ===== --}}
-    <template x-if="status === 'memproses'">
-        <div class="rs-panel overflow-hidden flex justify-center items-center min-h-[260px] relative">
-
-            {{-- Stage 1: Rekon -- radar/satellite animation --}}
-            <div x-show="pipelineStage <= 1" x-transition:enter="transition opacity duration-500"
-                x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-                class="absolute inset-0 flex items-center justify-center">
-                <div class="anim-inisialisasi relative w-full max-w-[320px] h-[200px] overflow-hidden flex items-center justify-center rounded-xl bg-transparent border border-rs-subtle">
-                    <div class="nebula"></div>
-                    <div class="grid-plane"></div>
-                    <div class="stars-container">
-                        <div class="star-layer"></div><div class="star-layer"></div><div class="star-layer"></div>
-                    </div>
-                    <div class="button-container scale-75">
-                        <div class="button-hexagons">
-                            <div class="hexagon"></div><div class="hexagon"></div><div class="hexagon"></div>
-                            <div class="hexagon"></div><div class="hexagon"></div><div class="hexagon"></div>
-                        </div>
-                        <div class="digital-glyphs">
-                            <div class="digital-glyph">DNS_RECON.INIT()</div>
-                            <div class="digital-glyph">WHOIS QUERY → TARGET</div>
-                            <div class="digital-glyph">01001001 01010000 00100000 01000111 01000101 01001111</div>
-                            <div class="digital-glyph">ASSET_MAP.BUILDING</div>
-                        </div>
-                        <button class="holo-button cursor-default">
-                            <div class="button-text">REKON ASET</div>
-                            <div class="holo-glow"></div>
-                            <div class="button-glitch"></div>
-                            <div class="corner-accents">
-                                <div class="corner-accent"></div><div class="corner-accent"></div>
-                                <div class="corner-accent"></div><div class="corner-accent"></div>
-                            </div>
-                            <div class="holo-lines">
-                                <div class="holo-line"></div><div class="holo-line"></div>
-                                <div class="holo-line"></div><div class="holo-line"></div>
-                            </div>
-                            <div class="scan-line"></div>
-                            <div class="holo-particles">
-                                <div class="holo-particle"></div><div class="holo-particle"></div><div class="holo-particle"></div>
-                                <div class="holo-particle"></div><div class="holo-particle"></div><div class="holo-particle"></div>
-                            </div>
-                        </button>
-                        <div class="sound-wave">
-                            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
-                            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
-                            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
-                            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
-                            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
-                        </div>
+                    <div class="st-pct-wrap">
+                        <span class="st-pct"
+                              :style="status === 'gagal' ? 'color:var(--rs-danger)' : (status === 'selesai' ? 'color:var(--rs-success)' : 'color:var(--rs-text)')"
+                              x-text="persen + '%'">0%</span>
+                        <span class="st-pct-sub">progres</span>
                     </div>
                 </div>
-            </div>
 
-            {{-- Stage 2-4: Scanning animation (tech stack, keamanan, SSL) --}}
-            <div x-show="pipelineStage >= 2 && pipelineStage <= 4" x-transition:enter="transition opacity duration-500"
-                x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-                class="absolute inset-0 flex items-center justify-center">
-                <div class="scan-loader scale-50 md:scale-75">
-                    <div class="modelViewPort">
-                        <div class="eva">
-                            <div class="head">
-                                <div class="eyeChamber">
-                                    <div class="eye"></div><div class="eye"></div>
+                <div class="st-meter" role="progressbar" :aria-valuenow="persen" aria-valuemin="0" aria-valuemax="100" aria-label="Progres analisis">
+                    <div class="st-meter-fill"
+                         :class="status === 'gagal' ? 'is-danger' : (status === 'selesai' ? 'is-success' : 'is-info')"
+                         :style="'width:' + Math.max(4, Math.min(100, persen)) + '%'"></div>
+                </div>
+
+                <div class="st-meta-strip">
+                    <span class="rs-tag">{{ $isKode ? 'Analisis Kode' : ('URL · ' . ucfirst($scan->mode_scan ?? 'biasa')) }}</span>
+                    <span class="rs-tag">{{ $modeAiInit === 'dengan_ai' ? 'Scan + AI' : 'Scan tanpa AI' }}</span>
+                    @if($modeAiInit === 'dengan_ai')
+                        <span class="rs-tag">{{ $modeRag === 'dengan_rag' ? 'Dengan RAG' : 'Tanpa RAG' }}</span>
+                    @endif
+                    <span class="st-poll-note" x-show="status === 'memproses'">Diperbarui otomatis setiap 2 detik</span>
+                </div>
+            </section>
+
+            {{-- Kartu 2A: State Gagal (Alasan jelas + Tombol Coba Lagi) --}}
+            <section class="fs-card st-fail" x-show="status === 'gagal'" x-cloak role="alert">
+                <div class="st-fail-head">
+                    <span class="st-fail-icon" aria-hidden="true">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <h2 class="fs-card-title">Pemindaian tidak dapat diselesaikan</h2>
+                        <p class="fs-card-hint">Periksa penyebab di bawah ini, lalu ulangi pemindaian atau buka laporan parsial bila tersedia.</p>
+                    </div>
+                </div>
+
+                <div class="st-fail-reason" x-show="error">
+                    <span class="st-fail-label">Detail kendala</span>
+                    <p x-text="error"></p>
+                </div>
+
+                <div class="st-fail-actions">
+                    <a href="{{ $retryUrl }}" class="btn-primary">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>Coba Lagi</span>
+                    </a>
+                    <a href="{{ route('laporan.detail', $scan) }}" class="fs-btn">Lihat Detail Laporan</a>
+                    <a href="{{ route('laporan.index') }}" class="fs-btn">Ke Riwayat Scan</a>
+                </div>
+            </section>
+
+            {{-- Kartu 2B: Daftar Tahapan Pipeline --}}
+            <section class="fs-card" x-show="status !== 'gagal'" aria-labelledby="st-h-pipeline">
+                <div class="fs-card-head">
+                    <div>
+                        <h2 id="st-h-pipeline" class="fs-card-title">Tahapan pemeriksaan</h2>
+                        <p class="fs-card-hint">Urutan proses yang dijalankan sistem sebelum menghasilkan laporan akhir.</p>
+                    </div>
+                    <span class="fs-badge" x-text="doneCount + ' / ' + stages.length + ' selesai'">0 / {{ count($stageItems) }} selesai</span>
+                </div>
+
+                <ol class="st-stage-list">
+                    <template x-for="(item, idx) in stages" :key="item.id">
+                        <li class="st-stage" :class="'is-' + stateOf(idx)">
+                            <span class="st-stage-indicator" aria-hidden="true">
+                                <svg x-show="stateOf(idx) === 'done'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M5 13l4 4L19 7"/></svg>
+                                <span x-show="stateOf(idx) === 'active'" class="w-4 h-4 rounded-full border-2 border-t-transparent animate-spin" style="border-color:currentColor;border-top-color:transparent;"></span>
+                                <span x-show="stateOf(idx) === 'pending'" class="rs-mono text-xs" x-text="idx + 1"></span>
+                            </span>
+
+                            <div class="min-w-0 flex-1">
+                                <div class="st-stage-top">
+                                    <h3 x-text="item.label"></h3>
+                                    <span class="st-stage-chip"
+                                          :class="'is-' + stateOf(idx)"
+                                          x-text="stateOf(idx) === 'done' ? '✓ Selesai' : (stateOf(idx) === 'active' ? 'Berjalan' : 'Menunggu')"></span>
                                 </div>
+                                <p x-text="item.desc"></p>
                             </div>
-                            <div class="body">
-                                <div class="hand"></div><div class="hand"></div>
-                                <div class="scannerThing"></div>
-                                <div class="scannerOrigin"></div>
-                            </div>
-                        </div>
+                        </li>
+                    </template>
+                </ol>
+            </section>
+
+            {{-- Kartu 3: Panel Lipat Log Aktivitas Langsung --}}
+            <section class="fs-card st-log-card">
+                <button type="button" class="st-log-toggle" @click="logOpen = !logOpen" :aria-expanded="logOpen">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="fs-card-title">Catatan progres langsung</span>
+                        <span class="rs-tag rs-mono" x-text="logs.length + ' entri'"></span>
                     </div>
-                </div>
-            </div>
+                    <svg class="w-4 h-4 shrink-0 transition-transform duration-150" :class="logOpen ? 'rotate-180' : ''" style="color:var(--rs-text-3)" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="m6 9 6 6 6-6"/></svg>
+                </button>
 
-            {{-- Stage 5: Threat Intelligence / ML animation --}}
-            <div x-show="pipelineStage === 5" x-transition:enter="transition opacity duration-500"
-                x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-                class="absolute inset-0 flex items-center justify-center">
-                <div class="analisis-main-container w-full h-[200px]">
-                    <div class="analisis-loader w-full h-full flex justify-center items-center">
-                        <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg" class="w-full h-full max-w-[300px]">
-                            <defs>
-                                <linearGradient id="chipGradient" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="var(--rs-surface-2)"></stop><stop offset="100%" stop-color="#0f0f0f"></stop>
-                                </linearGradient>
-                                <linearGradient id="textGradient" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="var(--rs-text)"></stop><stop offset="100%" stop-color="var(--rs-text-3)"></stop>
-                                </linearGradient>
-                                <linearGradient id="pinGradient" x1="1" y1="0" x2="0" y2="0">
-                                    <stop offset="0%" stop-color="var(--rs-text-2)"></stop>
-                                    <stop offset="50%" stop-color="var(--rs-text-3)"></stop>
-                                    <stop offset="100%" stop-color="var(--rs-text-4)"></stop>
-                                </linearGradient>
-                            </defs>
-                            <g id="traces">
-                                <path d="M100 100 H200 V210 H326" class="trace-bg"></path>
-                                <path d="M100 100 H200 V210 H326" class="trace-flow purple"></path>
-                                <path d="M80 180 H180 V230 H326" class="trace-bg"></path>
-                                <path d="M80 180 H180 V230 H326" class="trace-flow blue"></path>
-                                <path d="M60 260 H150 V250 H326" class="trace-bg"></path>
-                                <path d="M60 260 H150 V250 H326" class="trace-flow yellow"></path>
-                                <path d="M100 350 H200 V270 H326" class="trace-bg"></path>
-                                <path d="M100 350 H200 V270 H326" class="trace-flow green"></path>
-                                <path d="M700 90 H560 V210 H474" class="trace-bg"></path>
-                                <path d="M700 90 H560 V210 H474" class="trace-flow blue"></path>
-                                <path d="M740 160 H580 V230 H474" class="trace-bg"></path>
-                                <path d="M740 160 H580 V230 H474" class="trace-flow green"></path>
-                                <path d="M720 250 H590 V250 H474" class="trace-bg"></path>
-                                <path d="M720 250 H590 V250 H474" class="trace-flow red"></path>
-                                <path d="M680 340 H570 V270 H474" class="trace-bg"></path>
-                                <path d="M680 340 H570 V270 H474" class="trace-flow yellow"></path>
-                            </g>
-                            <rect x="330" y="190" width="140" height="100" rx="20" ry="20" fill="url(#chipGradient)" stroke="#222" stroke-width="3" filter="drop-shadow(0 0 6px rgba(0,0,0,0.8))"></rect>
-                            <g>
-                                <rect x="322" y="205" width="8" height="10" fill="url(#pinGradient)" rx="2"></rect>
-                                <rect x="322" y="225" width="8" height="10" fill="url(#pinGradient)" rx="2"></rect>
-                                <rect x="322" y="245" width="8" height="10" fill="url(#pinGradient)" rx="2"></rect>
-                                <rect x="322" y="265" width="8" height="10" fill="url(#pinGradient)" rx="2"></rect>
-                            </g>
-                            <g>
-                                <rect x="470" y="205" width="8" height="10" fill="url(#pinGradient)" rx="2"></rect>
-                                <rect x="470" y="225" width="8" height="10" fill="url(#pinGradient)" rx="2"></rect>
-                                <rect x="470" y="245" width="8" height="10" fill="url(#pinGradient)" rx="2"></rect>
-                                <rect x="470" y="265" width="8" height="10" fill="url(#pinGradient)" rx="2"></rect>
-                            </g>
-                            <text x="400" y="240" font-family="Arial, sans-serif" font-size="16" fill="url(#textGradient)" text-anchor="middle" alignment-baseline="middle">CVE CORR.</text>
-                        </svg>
+                <div class="st-log-body" x-show="logOpen" x-transition>
+                    <ul class="st-log-list">
+                        <template x-for="(entry, i) in logs" :key="i">
+                            <li>
+                                <span class="st-log-time rs-mono" x-text="entry.time"></span>
+                                <span class="st-log-msg" x-text="entry.msg"></span>
+                                <span class="st-log-pct rs-mono" x-text="entry.pct + '%'"></span>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+            </section>
+        </div>
+
+        {{-- ═════════ KOLOM KANAN: RINGKASAN KONFIGURASI + AKSI ═════════ --}}
+        <aside class="fs-rail" aria-label="Ringkasan pemindaian">
+
+            <section class="fs-card fs-summary">
+                <h2 class="fs-card-title">Ringkasan pemindaian</h2>
+                <dl class="fs-rows">
+                    <div class="fs-row">
+                        <dt>Target</dt>
+                        <dd class="is-mono">{{ $scan->target }}</dd>
                     </div>
+                    <div class="fs-row">
+                        <dt>Jenis modul</dt>
+                        <dd>{{ $isKode ? 'Analisis Kode (SAST)' : 'Pemindaian URL' }}</dd>
+                    </div>
+                    <div class="fs-row">
+                        <dt>Kedalaman</dt>
+                        <dd>{{ $isKode ? 'Otomatis menyeluruh' : ($isBiasa ? 'Scan Biasa' : 'Scan Intens') }}</dd>
+                    </div>
+                    <div class="fs-row">
+                        <dt>Mode analisis</dt>
+                        <dd>{{ $modeAiInit === 'dengan_ai' ? 'Scan + AI' : 'Scan tanpa AI' }}</dd>
+                    </div>
+                    <div class="fs-row">
+                        <dt>Sumber pengetahuan</dt>
+                        <dd>{{ $modeAiInit === 'tanpa_ai' ? 'Tidak aktif' : ($modeRag === 'dengan_rag' ? 'Dengan RAG' : 'Tanpa RAG') }}</dd>
+                    </div>
+                    @if(!empty($scan->model_ai) && $modeAiInit === 'dengan_ai')
+                    <div class="fs-row">
+                        <dt>Model AI</dt>
+                        <dd class="is-mono">{{ $scan->model_ai }}</dd>
+                    </div>
+                    @endif
+                    <div class="fs-row">
+                        <dt>Waktu mulai</dt>
+                        <dd class="is-mono">{{ $scan->created_at ? $scan->created_at->format('H:i:s') . ' WIB' : '-' }}</dd>
+                    </div>
+                    <div class="fs-row" style="border-bottom:0;padding-bottom:0;">
+                        <dt>Durasi berjalan</dt>
+                        <dd class="is-mono" x-text="elapsedFormatted">00:00</dd>
+                    </div>
+                </dl>
+
+                <div class="fs-ready" :class="status === 'selesai' ? 'is-ready' : (status === 'gagal' ? 'is-warning' : '')">
+                    <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <p x-text="status === 'selesai'
+                        ? 'Laporan siap dibuka. Mengalihkan secara otomatis…'
+                        : (status === 'gagal'
+                            ? 'Pemindaian berhenti sebelum selesai. Gunakan tombol Coba Lagi untuk mengulangi.'
+                            : 'Proses tetap berjalan di latar belakang meskipun Anda membuka menu lain. Hasil otomatis tersimpan di Riwayat Scan.')"></p>
                 </div>
-            </div>
+            </section>
 
-            {{-- Stage 6: Finalisasi AI --}}
-            <div x-show="pipelineStage >= 6" x-transition:enter="transition opacity duration-500"
-                x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-                class="absolute inset-0 flex items-center justify-center">
-                <div class="final-loader-wrapper scale-[1.3] md:scale-[1.8]">
-                    <span class="final-loader-letter">A</span>
-                    <span class="final-loader-letter">N</span>
-                    <span class="final-loader-letter">A</span>
-                    <span class="final-loader-letter">L</span>
-                    <span class="final-loader-letter">I</span>
-                    <span class="final-loader-letter">S</span>
-                    <span class="final-loader-letter">I</span>
-                    <span class="final-loader-letter">S</span>
-                    <span class="final-loader-letter">&nbsp;</span>
-                    <span class="final-loader-letter">A</span>
-                    <span class="final-loader-letter">I</span>
-                    <div class="final-loader"></div>
-                </div>
-            </div>
+            {{-- Bar Aksi --}}
+            <div class="fs-action">
+                <a x-show="status === 'selesai'" x-cloak
+                   href="{{ route('analisis.hasil', $scan) }}"
+                   class="btn-primary fs-submit">
+                    <span>Buka Hasil Analisis</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                </a>
 
-        </div>
-    </template>
+                <a x-show="status === 'gagal'" x-cloak
+                   href="{{ $retryUrl }}"
+                   class="btn-primary fs-submit">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span>Ulangi Pemindaian</span>
+                </a>
 
-    {{-- ===== FAILED STATE ===== --}}
-    <template x-if="status === 'gagal'">
-        <div class="rs-panel p-8 text-center">
-            <div class="w-16 h-16 mx-auto mb-5 rounded-full flex items-center justify-center" style="background:color-mix(in srgb,var(--rs-sev-critical) 10%,transparent);border:1px solid color-mix(in srgb,var(--rs-sev-critical) 20%,transparent)">
-                <svg class="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                <a href="{{ route('laporan.index') }}" class="fs-btn fs-secondary">Buka Riwayat Scan</a>
+                <a href="{{ $retryUrl }}" x-show="status === 'memproses'" class="fs-btn fs-secondary">Konfigurasi Pemindaian Baru</a>
             </div>
-            <h3 class="text-base font-semibold text-red-400 mb-2">Analisis Gagal</h3>
-            <p class="text-sm mb-2" style="color:var(--rs-text-2)">Terjadi kesalahan saat memproses.</p>
-            <p x-show="error" class="text-xs text-red-400/70 mb-6 px-4 py-2 rounded-lg bg-red-500/5 border border-red-500/10 inline-block" x-text="error"></p>
-            <div class="flex justify-center gap-3 mt-4">
-                <a href="{{ url()->previous() }}" class="btn-secondary px-5 py-2.5 rounded-xl text-sm">← Kembali</a>
-                <a href="{{ route('dashboard') }}" class="btn-primary px-5 py-2.5 rounded-xl text-sm">Dashboard</a>
-            </div>
-        </div>
-    </template>
+        </aside>
 
+        {{-- ═════════ PANDUAN BAWAH 3 KOLOM ═════════ --}}
+        <section class="fs-card fs-guide" aria-labelledby="st-h-guide">
+            <h2 id="st-h-guide" class="fs-card-title">Apa yang dikerjakan sistem saat ini</h2>
+            <ul class="fs-guide-list">
+                <li>
+                    <span class="fs-guide-icon">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    </span>
+                    <div>
+                        <h3>{{ $isKode ? 'Deteksi celah kode sumber' : 'Pemeriksaan berlapis' }}</h3>
+                        <p>{{ $isKode ? 'Memeriksa alur input pengguna, kueri basis data, eksekusi perintah, dan potensi kebocoran kredensial.' : 'Mengumpulkan informasi DNS/SSL, security headers, reputasi domain, dan indikator eksposur layanan.' }}</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="fs-guide-icon">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                    </span>
+                    <div>
+                        <h3>Korelasi referensi standar</h3>
+                        <p>Setiap indikasi kerentanan dipetakan ke standar NVD CVE, CWE, CAPEC, MITRE ATT&amp;CK, dan OWASP bila relevan.</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="fs-guide-icon">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    </span>
+                    <div>
+                        <h3>Otomatis beralih ke hasil</h3>
+                        <p>Begitu progres mencapai 100%, Anda langsung diarahkan ke laporan lengkap beserta panduan remediasi.</p>
+                    </div>
+                </li>
+            </ul>
+        </section>
+    </div>
 </div>
 
 <style>
-/* ======================================================= */
-/* PIPELINE CARD BASE                                       */
-/* ======================================================= */
-.pipeline-card {
-    background: var(--rs-surface-1);
-    border: 1px solid var(--rs-border-subtle);
-    border-radius: var(--rs-r-lg);
+.scan-status .st-hero { position: relative; overflow: hidden; }
+.scan-status .st-top-bar {
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--rs-border); overflow: hidden;
+}
+.scan-status .st-top-bar::after {
+  content: ''; display: block; width: 35%; height: 100%;
+  background: var(--rs-red-400);
+  animation: st-slide 1.8s ease-in-out infinite;
+}
+@keyframes st-slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(390%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-status .st-top-bar::after { animation: none; width: 100%; opacity: .5; }
 }
 
-/* ======================================================= */
-/* BADGES                                                   */
-/* ======================================================= */
-.pipeline-badge-cyan {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 10px; border-radius: 999px;
-    background: color-mix(in srgb,var(--rs-red-500) 8%,transparent); color: var(--rs-red-400);
-    border: 1px solid color-mix(in srgb,var(--rs-red-500) 20%,transparent); font-weight: 500;
+.scan-status .st-hero-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.scan-status .st-eyebrow { margin: 0 0 4px; font-size: 12px; color: var(--rs-text-3); }
+.scan-status .st-step-title { margin: 0; font-size: clamp(16px, 1rem + .4vw, 20px); font-weight: 600; color: var(--rs-text); line-height: 1.35; overflow-wrap: anywhere; }
+.scan-status .st-pct-wrap { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.scan-status .st-pct { font-family: var(--rs-font-mono); font-size: clamp(26px, 1.4rem + .8vw, 34px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.scan-status .st-pct-sub { margin-top: 4px; font-size: 11px; color: var(--rs-text-4); }
+
+.scan-status .st-meter {
+  width: 100%; height: 10px; border-radius: 999px;
+  background: var(--rs-surface-3); border: 1px solid var(--rs-border); overflow: hidden;
 }
-.pipeline-badge-purple {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 10px; border-radius: 999px;
-    background: var(--rs-surface-3); color: var(--rs-text-2);
-    border: 1px solid var(--rs-border); font-weight: 500;
+.scan-status .st-meter-fill {
+  height: 100%; border-radius: 999px; transition: width .5s ease, background-color .3s ease;
 }
-.pipeline-badge-dim {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 10px; border-radius: 999px;
-    background: var(--rs-surface-2); color: var(--rs-text-3);
-    border: 1px solid var(--rs-border); font-weight: 500;
+.scan-status .st-meter-fill.is-info    { background: var(--rs-info); }
+.scan-status .st-meter-fill.is-success { background: var(--rs-success); }
+.scan-status .st-meter-fill.is-danger  { background: var(--rs-danger); }
+
+.scan-status .st-meta-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.scan-status .st-poll-note { margin-left: auto; font-size: 11px; color: var(--rs-text-4); }
+
+/* Tahapan */
+.scan-status .st-stage-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.scan-status .st-stage {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px;
+  background: var(--rs-surface-3); border: 1px solid var(--rs-border); border-radius: var(--rs-r-sm);
+  transition: border-color .2s, background .2s, opacity .2s;
+}
+.scan-status .st-stage.is-done {
+  background: var(--rs-success-bg); border-color: var(--rs-success-border);
+}
+.scan-status .st-stage.is-active {
+  background: var(--rs-info-bg); border-color: var(--rs-info-border);
+}
+.scan-status .st-stage.is-pending { opacity: .62; }
+
+.scan-status .st-stage-indicator {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 28px; height: 28px; border-radius: var(--rs-r-sm);
+  background: var(--rs-surface-2); border: 1px solid var(--rs-border); color: var(--rs-text-3);
+}
+.scan-status .st-stage.is-done .st-stage-indicator {
+  color: var(--rs-success); background: var(--rs-surface-1); border-color: var(--rs-success-border);
+}
+.scan-status .st-stage.is-active .st-stage-indicator {
+  color: var(--rs-info); background: var(--rs-surface-1); border-color: var(--rs-info-border);
 }
 
-/* ======================================================= */
-/* PIPELINE STAGE ROW                                       */
-/* ======================================================= */
-.pipeline-stage-row {
-    display: flex; align-items: center; gap: 12px;
-    padding: 10px 14px; border-radius: 10px;
-    border: 1px solid transparent;
-    transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
-    background: transparent;
-}
-.pipeline-stage-row.is-active {
-    background: color-mix(in srgb,var(--rs-red-500) 4%,transparent);
-    border-color: color-mix(in srgb,var(--rs-red-500) 18%,transparent);
-    box-shadow: 0 0 20px color-mix(in srgb,var(--rs-red-500) 6%,transparent);
-}
-.pipeline-stage-row.is-done {
-    background: color-mix(in srgb,var(--rs-success) 3%,transparent);
-    border-color: color-mix(in srgb,var(--rs-success) 12%,transparent);
-}
-.pipeline-stage-row.is-pending {
-    opacity: 0.4;
-}
+.scan-status .st-stage-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.scan-status .st-stage h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--rs-text); }
+.scan-status .st-stage p { margin: 3px 0 0; font-size: 12px; line-height: 1.5; color: var(--rs-text-3); }
 
-.stage-icon-wrap {
-    width: 28px; height: 28px;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 8px;
-    flex-shrink: 0;
+.scan-status .st-stage-chip {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; border: 1px solid var(--rs-border); color: var(--rs-text-3); background: var(--rs-surface-2);
 }
-.is-done .stage-icon-wrap    { background: color-mix(in srgb,var(--rs-success) 10%,transparent); }
-.is-active .stage-icon-wrap  { background: color-mix(in srgb,var(--rs-red-500) 12%,transparent); }
-.is-pending .stage-icon-wrap { background: var(--rs-surface-3); }
+.scan-status .st-stage-chip.is-done { color: var(--rs-success); border-color: var(--rs-success-border); background: var(--rs-surface-1); }
+.scan-status .st-stage-chip.is-active { color: var(--rs-info); border-color: var(--rs-info-border); background: var(--rs-surface-1); }
 
-.stage-label {
-    transition: color 0.3s;
-    color: var(--rs-text-2);
+/* State Gagal */
+.scan-status .st-fail { border-color: var(--rs-danger-border); }
+.scan-status .st-fail-head { display: flex; align-items: flex-start; gap: 12px; }
+.scan-status .st-fail-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 36px; height: 36px; border-radius: var(--rs-r-sm);
+  color: var(--rs-danger); background: var(--rs-danger-bg); border: 1px solid var(--rs-danger-border);
 }
-.is-done .stage-label   { color: var(--rs-success); }
-.is-active .stage-label { color: var(--rs-text); }
-
-.stage-desc { transition: color 0.3s; }
-.is-active .stage-desc { color: var(--rs-text-3); }
-
-.stage-running-badge {
-    font-size: 9px; font-weight: 600; letter-spacing: 0.05em;
-    padding: 1px 6px; border-radius: 999px;
-    background: color-mix(in srgb,var(--rs-red-500) 12%,transparent); color: var(--rs-red-400);
-    border: 1px solid color-mix(in srgb,var(--rs-red-500) 25%,transparent);
-    animation: pulse-badge 1.5s ease-in-out infinite;
+.scan-status .st-fail-reason {
+  padding: 12px 14px; background: var(--rs-danger-bg); border: 1px solid var(--rs-danger-border); border-radius: var(--rs-r-sm);
 }
-@keyframes pulse-badge {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.6; }
+.scan-status .st-fail-label { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 600; color: var(--rs-danger); }
+.scan-status .st-fail-reason p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--rs-text); overflow-wrap: anywhere; }
+.scan-status .st-fail-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Log langsung */
+.scan-status .st-log-card { gap: 0; padding: 0; overflow: hidden; }
+.scan-status .st-log-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: 48px; padding: 14px clamp(16px, 2vw, 22px);
+  background: transparent; border: 0; cursor: pointer; text-align: left;
 }
-
-.stage-done-badge {
-    font-size: 9px; font-weight: 600;
-    padding: 1px 6px; border-radius: 999px;
-    background: color-mix(in srgb,var(--rs-success) 10%,transparent); color: var(--rs-success);
-    border: 1px solid color-mix(in srgb,var(--rs-success) 15%,transparent);
+.scan-status .st-log-body {
+  padding: 12px clamp(16px, 2vw, 22px) 16px;
+  border-top: 1px solid var(--rs-border); background: var(--rs-surface-1);
 }
-
-.stage-number {
-    font-size: 10px; font-family: var(--rs-font-mono);
-    color: var(--rs-text-4); flex-shrink: 0;
+.scan-status .st-log-list {
+  display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none;
+  max-height: 180px; overflow-y: auto;
 }
-.is-done .stage-number   { color: color-mix(in srgb,var(--rs-success) 70%,transparent); }
-.is-active .stage-number { color: var(--rs-red-400); }
-
-/* ======================================================= */
-/* PROGRESS BAR SHIMMER                                     */
-/* ======================================================= */
-@keyframes shimmer {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(100%); }
+.scan-status .st-log-list li {
+  display: flex; align-items: baseline; gap: 10px; font-size: 12px; line-height: 1.5;
 }
-.animate-shimmer { animation: shimmer 2s infinite; }
-
-/* ======================================================= */
-/* STAGE 1: REKON ANIMATION (kept from original)           */
-/* ======================================================= */
-.stars-container { position: absolute; width: 100%; height: 100%; perspective: 500px; transform-style: preserve-3d; }
-.star-layer { position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0.8; }
-.star-layer:nth-child(1) { transform: translateZ(-50px); animation: star-drift 150s linear infinite; }
-.star-layer:nth-child(2) { transform: translateZ(-100px); animation: star-drift 200s linear infinite reverse; opacity: 0.6; }
-.star-layer:nth-child(3) { transform: translateZ(-200px); animation: star-drift 250s linear infinite; opacity: 0.4; }
-@keyframes star-drift { 0% { transform: translateZ(-50px) translateY(0); } 100% { transform: translateZ(-50px) translateY(100%); } }
-.star-layer::before, .star-layer::after { content: ""; position: absolute; width: 100%; height: 100%; }
-.star-layer:nth-child(1)::before { background-image: radial-gradient(1px 1px at 10% 10%, white 100%, transparent), radial-gradient(1px 1px at 20% 20%, white 100%, transparent), radial-gradient(2px 2px at 30% 30%, white 100%, transparent), radial-gradient(1px 1px at 40% 40%, white 100%, transparent), radial-gradient(2px 2px at 50% 50%, white 100%, transparent), radial-gradient(1px 1px at 60% 60%, white 100%, transparent), radial-gradient(2px 2px at 70% 70%, white 100%, transparent), radial-gradient(1px 1px at 80% 80%, white 100%, transparent), radial-gradient(2px 2px at 90% 90%, white 100%, transparent), radial-gradient(1px 1px at 15% 85%, white 100%, transparent); }
-.nebula { position: absolute; width: 120%; height: 120%; top: -10%; left: -10%; background: radial-gradient(ellipse at 30% 30%, rgba(63,0,113,0.3) 0%, rgba(63,0,113,0) 70%), radial-gradient(ellipse at 70% 60%, rgba(0,113,167,0.3) 0%, rgba(0,113,167,0) 70%); filter: blur(30px); opacity: 0.5; animation: nebula-shift 30s infinite alternate ease-in-out; }
-@keyframes nebula-shift { 0% { transform: scale(1) rotate(0deg); opacity:0.3; } 50% { opacity: 0.5; } 100% { transform: scale(1.2) rotate(5deg); opacity:0.4; } }
-.grid-plane { position: absolute; width: 200%; height: 200%; top: -50%; left: -50%; background-image: linear-gradient(rgba(0,162,255,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(0,162,255,0.15) 1px, transparent 1px); background-size: 40px 40px; transform: perspective(500px) rotateX(60deg); transform-origin: center; animation: grid-move 20s linear infinite; opacity: 0.3; }
-@keyframes grid-move { 0% { transform: perspective(500px) rotateX(60deg) translateY(0); } 100% { transform: perspective(500px) rotateX(60deg) translateY(40px); } }
-.button-container { position: relative; perspective: 1000px; transform-style: preserve-3d; z-index: 10; }
-.holo-button { position: relative; width: 280px; height: 80px; background: rgba(10,10,30,0.6); border: none; color: rgba(0,221,255,0.8); font-family: "Orbitron", sans-serif; font-size: 18px; font-weight: 700; letter-spacing: 3px; text-shadow: 0 0 10px rgba(0,221,255,0.5); overflow: hidden; transform-style: preserve-3d; transition: all 0.3s ease; z-index: 5; border-radius: 2px; }
-.holo-button::before { content: ""; position: absolute; top: 2px; left: 2px; right: 2px; bottom: 2px; background: linear-gradient(45deg, rgba(0,0,40,0.8) 0%, rgba(0,20,50,0.8) 50%, rgba(5,10,30,0.8) 100%); z-index: -1; border-radius: 1px; }
-.holo-glow { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 100%; height: 100%; background: radial-gradient(ellipse at center, rgba(0,221,255,0.2) 0%, rgba(0,0,0,0) 70%); pointer-events: none; z-index: 1; opacity: 0.7; filter: blur(10px); animation: glow-pulse 3s infinite alternate; }
-@keyframes glow-pulse { 0% { opacity: 0.4; filter: blur(10px) brightness(0.8); } 100% { opacity: 0.7; filter: blur(15px) brightness(1.2); } }
-.holo-lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; z-index: 2; }
-.holo-line { position: absolute; background: rgba(0,221,255,0.5); filter: blur(1px); }
-.holo-line:nth-child(1) { top: 0; left: 30px; width: 1.5px; height: 100%; animation: line-pulse 2s infinite alternate; animation-delay:-0.5s; }
-.holo-line:nth-child(2) { top: 0; right: 30px; width: 1.5px; height: 100%; animation: line-pulse 2s infinite alternate; animation-delay:-1s; }
-.holo-line:nth-child(3) { top: 15px; left: 0; width: 100%; height: 1.5px; animation: line-pulse 2s infinite alternate; animation-delay:-1.5s; }
-.holo-line:nth-child(4) { bottom: 15px; left: 0; width: 100%; height: 1.5px; animation: line-pulse 2s infinite alternate; animation-delay:-2s; }
-@keyframes line-pulse { 0% { opacity: 0.3; background: rgba(0,221,255,0.5); } 100% { opacity: 0.7; background: rgba(255,0,222,0.5); } }
-.scan-line { position: absolute; width: 100%; height: 3px; background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,221,255,0.5) 20%, rgba(255,255,255,0.8) 50%, rgba(255,0,222,0.5) 80%, rgba(0,0,0,0) 100%); top: 0; left: 0; filter: blur(1px); opacity: 0; z-index: 2; pointer-events: none; animation: scan 2s infinite; }
-@keyframes scan { 0% { top:-5px; opacity:0; } 15%, 85% { opacity:0.7; } 100% { top:85px; opacity:0; } }
-.holo-particles { position: absolute; width: 100%; height: 100%; top: 0; left: 0; overflow: hidden; pointer-events: none; z-index: 1; }
-.holo-particle { position: absolute; background: white; box-shadow: 0 0 10px rgba(0,221,255,0.7); border-radius: 50%; filter: blur(1px); opacity: 0; animation: particle-float 3s infinite ease-out; }
-.holo-particle:nth-child(1) { width:3px; height:3px; top:70%; left:30%; animation-delay:0.2s; }
-.holo-particle:nth-child(2) { width:2px; height:2px; top:60%; left:40%; animation-delay:0.5s; }
-.holo-particle:nth-child(3) { width:4px; height:4px; top:80%; left:60%; animation-delay:0.8s; }
-.holo-particle:nth-child(4) { width:2px; height:2px; top:70%; left:70%; animation-delay:1.1s; }
-.holo-particle:nth-child(5) { width:3px; height:3px; top:75%; left:50%; animation-delay:1.4s; }
-.holo-particle:nth-child(6) { width:2px; height:2px; top:65%; left:65%; animation-delay:1.7s; }
-@keyframes particle-float { 0% { transform:translateY(0) rotate(0deg); opacity:0; } 10% { opacity:0.8; } 100% { transform:translateY(-40px) rotate(360deg); opacity:0; } }
-.button-hexagons { position: absolute; width: 380px; height: 180px; top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none; z-index: 1; }
-.hexagon { position: absolute; width: 30px; height: 17.32px; background: transparent; border: 1.5px solid rgba(0,221,255,0.3); transform: rotate(30deg); opacity: 0; animation: hexagon-pulse 3s infinite; }
-.hexagon::before, .hexagon::after { content: ""; position: absolute; width: 100%; height: 100%; top: 0; left: 0; border: 1.5px solid rgba(0,221,255,0.3); }
-.hexagon::before { transform: rotate(60deg); }
-.hexagon::after { transform: rotate(-60deg); }
-.hexagon:nth-child(1) { top:20px; left:20px; animation-delay:0.1s; }
-.hexagon:nth-child(2) { top:20px; right:20px; animation-delay:0.3s; }
-.hexagon:nth-child(3) { bottom:20px; left:20px; animation-delay:0.5s; }
-.hexagon:nth-child(4) { bottom:20px; right:20px; animation-delay:0.7s; }
-.hexagon:nth-child(5) { top:50%; left:0; transform:translate(0,-50%) rotate(30deg); animation-delay:0.9s; }
-.hexagon:nth-child(6) { top:50%; right:0; transform:translate(0,-50%) rotate(30deg); animation-delay:1.1s; }
-@keyframes hexagon-pulse { 0% { opacity:0; transform:rotate(30deg) scale(0.8); } 20%, 80% { opacity:0.5; transform:rotate(30deg) scale(1); } 100% { opacity:0; transform:rotate(30deg) scale(1.2); } }
-.digital-glyphs { position: absolute; width: 400px; height: 200px; top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none; z-index: 1; }
-.digital-glyph { position: absolute; color: rgba(0,221,255,0.5); font-size: 10px; font-family: "Orbitron", monospace; white-space: nowrap; opacity: 0; animation: glyph-fade 4s infinite; }
-.digital-glyph:nth-child(1) { top:-30px; left:60px; animation-delay:0.2s; }
-.digital-glyph:nth-child(2) { top:-20px; right:40px; animation-delay:0.6s; }
-.digital-glyph:nth-child(3) { bottom:-30px; left:80px; animation-delay:1s; }
-.digital-glyph:nth-child(4) { bottom:-20px; right:60px; animation-delay:1.4s; }
-@keyframes glyph-fade { 0%, 100% { opacity:0; transform:translateY(0); } 10%, 90% { opacity:0.7; } 100% { opacity:0; transform:translateY(-10px); } }
-.corner-accents { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-.corner-accent { position: absolute; width: 15px; height: 15px; border: 2px solid rgba(0,221,255,0.7); }
-.corner-accent:nth-child(1) { top:0; left:0; border-right:none; border-bottom:none; }
-.corner-accent:nth-child(2) { top:0; right:0; border-left:none; border-bottom:none; }
-.corner-accent:nth-child(3) { bottom:0; left:0; border-right:none; border-top:none; }
-.corner-accent:nth-child(4) { bottom:0; right:0; border-left:none; border-top:none; }
-.button-glitch { position: absolute; top:0; left:0; width:100%; height:100%; z-index:3; opacity:0; animation: button-glitch 8s infinite; }
-@keyframes button-glitch { 0%, 94%, 96%, 100% { opacity:0; } 94.5% { opacity:0.8; transform:translate(5px,-2px) skew(-5deg,2deg); background:rgba(255,0,222,0.2); } 95% { opacity:0.8; transform:translate(-5px,2px) skew(5deg,-2deg); background:rgba(0,221,255,0.2); } 95.5% { opacity:0.8; transform:translate(2px,0) skew(-2deg,0); background:rgba(255,255,255,0.2); } }
-.sound-wave { position: absolute; bottom:-30px; left:0; width:100%; height:20px; display:flex; justify-content:center; align-items:center; pointer-events:none; }
-.wave-bar { width:2px; height:5px; background:rgba(0,221,255,0.5); margin:0 2px; border-radius:1px; animation:wave-animation 1.5s infinite; }
-@keyframes wave-animation { 0%, 100% { height:5px; } 50% { height:15px; } }
-.wave-bar:nth-child(1) { animation-delay:0.1s; } .wave-bar:nth-child(2) { animation-delay:0.2s; } .wave-bar:nth-child(3) { animation-delay:0.3s; } .wave-bar:nth-child(4) { animation-delay:0.4s; } .wave-bar:nth-child(5) { animation-delay:0.5s; } .wave-bar:nth-child(6) { animation-delay:0.6s; } .wave-bar:nth-child(7) { animation-delay:0.7s; } .wave-bar:nth-child(8) { animation-delay:0.8s; } .wave-bar:nth-child(9) { animation-delay:0.9s; } .wave-bar:nth-child(10) { animation-delay:1s; } .wave-bar:nth-child(11) { animation-delay:0.9s; } .wave-bar:nth-child(12) { animation-delay:0.8s; } .wave-bar:nth-child(13) { animation-delay:0.7s; } .wave-bar:nth-child(14) { animation-delay:0.6s; } .wave-bar:nth-child(15) { animation-delay:0.5s; }
-.button-text { position: relative; z-index: 5; transform-style: preserve-3d; }
-
-/* ======================================================= */
-/* STAGE 2-4: SCANNING ANIMATION                           */
-/* ======================================================= */
-.modelViewPort { perspective: 1000px; width: 20rem; aspect-ratio: 1; border-radius: 50%; display: flex; justify-content: center; align-items: center; background: transparent; overflow: hidden; }
-.eva { --EVA-ROTATION-DURATION: 4s; transform-style: preserve-3d; animation: rotateRight var(--EVA-ROTATION-DURATION) linear infinite alternate; }
-.head { position: relative; width: 6rem; height: 4rem; border-radius: 48% 53% 45% 55% / 79% 79% 20% 22%; background: linear-gradient(to right, white 45%, gray); }
-.eyeChamber { width: 4.5rem; height: 2.75rem; position: relative; left: 50%; top: 55%; border-radius: 45% 53% 45% 48% / 62% 59% 35% 34%; background-color: #0c203c; box-shadow: 0px 0px 2px 2px white, inset 0px 0px 0px 2px black; transform: translate(-50%, -50%); animation: moveRight var(--EVA-ROTATION-DURATION) linear infinite alternate; }
-.eye { width: 1.2rem; height: 1.5rem; position: absolute; border-radius: 50%; }
-.eye:first-child { left: 12px; top: 50%; background: repeating-linear-gradient(65deg, #9bdaeb 0px, #9bdaeb 1px, white 2px); box-shadow: inset 0px 0px 5px #04b8d5, 0px 0px 15px 1px #0bdaeb; transform: translate(0,-50%) rotate(-65deg); }
-.eye:nth-child(2) { right: 12px; top: 50%; background: repeating-linear-gradient(-65deg, #9bdaeb 0px, #9bdaeb 1px, white 2px); box-shadow: inset 0px 0px 5px #04b8d5, 0px 0px 15px 1px #0bdaeb; transform: translate(0,-50%) rotate(65deg); }
-.body { width: 6rem; height: 8rem; position: relative; margin-block-start: 0.25rem; border-radius: 47% 53% 45% 55% / 12% 9% 90% 88%; background: linear-gradient(to right, white 35%, gray); }
-.hand { position: absolute; left: -1.5rem; top: 0.75rem; width: 2rem; height: 5.5rem; border-radius: 40%; background: linear-gradient(to left, white 15%, gray); box-shadow: 5px 0px 5px rgba(0,0,0,0.25); transform: rotateY(55deg) rotateZ(10deg); }
-.hand:first-child { animation: compensateRotation var(--EVA-ROTATION-DURATION) linear infinite alternate; }
-.hand:nth-child(2) { left: 92%; background: linear-gradient(to right, white 15%, gray); transform: rotateY(55deg) rotateZ(-10deg); animation: compensateRotationRight var(--EVA-ROTATION-DURATION) linear infinite alternate; }
-.scannerThing { width: 0; height: 0; position: absolute; left: 60%; top: 10%; border-top: 180px solid #9bdaeb; border-left: 250px solid transparent; border-right: 250px solid transparent; transform-origin: top left; mask: linear-gradient(to right, white, transparent 35%); animation: glow 2s cubic-bezier(0.86,0,0.07,1) infinite; }
-.scannerOrigin { position: absolute; width: 8px; aspect-ratio: 1; border-radius: 50%; left: 60%; top: 10%; background: #9bdaeb; box-shadow: inset 0px 0px 5px rgba(0,0,0,0.5); animation: moveRight var(--EVA-ROTATION-DURATION) linear infinite; }
-@keyframes rotateRight { from { transform: rotateY(0deg); } to { transform: rotateY(25deg); } }
-@keyframes moveRight { from { transform: translate(-50%,-50%); } to { transform: translate(-40%,-50%); } }
-@keyframes compensateRotation { from { transform: rotateY(55deg) rotateZ(10deg); } to { transform: rotatey(30deg) rotateZ(10deg); } }
-@keyframes compensateRotationRight { from { transform: rotateY(55deg) rotateZ(-10deg); } to { transform: rotateY(70deg) rotateZ(-10deg); } }
-@keyframes glow { from { opacity:0; } 20% { opacity:1; } 45% { transform:rotate(-25deg); } 75% { transform:rotate(5deg); } 100% { opacity:0; } }
-
-/* ======================================================= */
-/* STAGE 5: THREAT INTELLIGENCE (circuit chip)             */
-/* ======================================================= */
-.trace-bg { stroke: var(--rs-border); stroke-width: 1.8; fill: none; }
-.trace-flow { stroke-width: 1.8; fill: none; stroke-dasharray: 40 400; stroke-dashoffset: 438; filter: drop-shadow(0 0 6px currentColor); animation: flow 3s cubic-bezier(0.5,0,0.9,1) infinite; }
-.yellow { stroke: #ffea00; color: #ffea00; }
-.blue { stroke: #00ccff; color: #00ccff; }
-.green { stroke: #00ff15; color: #00ff15; }
-.purple { stroke: #9900ff; color: #9900ff; }
-.red { stroke: #ff3300; color: #ff3300; }
-@keyframes flow { to { stroke-dashoffset: 0; } }
-
-/* ======================================================= */
-/* STAGE 6: FINALISASI AI                                  */
-/* ======================================================= */
-.final-loader-wrapper { position: relative; display: flex; align-items: center; justify-content: center; height: 120px; width: auto; font-family: "Poppins", "Inter", sans-serif; font-size: 1em; font-weight: 600; user-select: none; color: var(--rs-text); }
-.final-loader { position: absolute; top: 0; left: 0; height: 100%; width: 100%; z-index: 1; background-color: transparent; mask: repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px); }
-.final-loader::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(circle at 50% 50%, var(--rs-red-400) 0%, transparent 50%), radial-gradient(circle at 45% 45%, var(--rs-red-500) 0%, transparent 45%), radial-gradient(circle at 55% 55%, var(--rs-red-400) 0%, transparent 45%), radial-gradient(circle at 45% 55%, var(--rs-red-500) 0%, transparent 45%), radial-gradient(circle at 55% 45%, var(--rs-red-400) 0%, transparent 45%); mask: radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%); animation: transform-animation 2s infinite alternate, opacity-animation 4s infinite; animation-timing-function: cubic-bezier(0.6,0.8,0.5,1); }
-@keyframes transform-animation { 0% { transform: translate(-55%); } 100% { transform: translate(55%); } }
-@keyframes opacity-animation { 0%, 100% { opacity:0; } 15% { opacity:1; } 65% { opacity:0; } }
-.final-loader-letter { display: inline-block; opacity: 0; animation: loader-letter-anim 4s infinite linear; z-index: 2; }
-.final-loader-letter:nth-child(1)  { animation-delay:0.1s; }
-.final-loader-letter:nth-child(2)  { animation-delay:0.205s; }
-.final-loader-letter:nth-child(3)  { animation-delay:0.31s; }
-.final-loader-letter:nth-child(4)  { animation-delay:0.415s; }
-.final-loader-letter:nth-child(5)  { animation-delay:0.521s; }
-.final-loader-letter:nth-child(6)  { animation-delay:0.626s; }
-.final-loader-letter:nth-child(7)  { animation-delay:0.731s; }
-.final-loader-letter:nth-child(8)  { animation-delay:0.837s; }
-.final-loader-letter:nth-child(9)  { animation-delay:0.942s; }
-.final-loader-letter:nth-child(10) { animation-delay:1.047s; }
-.final-loader-letter:nth-child(11) { animation-delay:1.15s; }
-@keyframes loader-letter-anim { 0% { opacity:0; } 5% { opacity:1; text-shadow:0 0 4px var(--rs-red-400); transform:scale(1.1) translateY(-2px); } 20% { opacity:0.2; } 100% { opacity:0; } }
+.scan-status .st-log-time { flex-shrink: 0; color: var(--rs-text-4); font-size: 11px; }
+.scan-status .st-log-msg { flex: 1; min-width: 0; color: var(--rs-text-2); overflow-wrap: anywhere; }
+.scan-status .st-log-pct { flex-shrink: 0; color: var(--rs-text-3); font-size: 11px; }
 </style>
+
+<script>
+function scanProgressView(cfg) {
+    function nowTimeStr() {
+        const d = new Date();
+        return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+    }
+
+    return {
+        status: cfg.status || 'memproses',
+        step: cfg.step || 'Memulai…',
+        persen: Number(cfg.persen) || 5,
+        pipelineStage: Number(cfg.pipelineStage) || 0,
+        isKode: Boolean(cfg.isKode),
+        stages: Array.isArray(cfg.stages) ? cfg.stages : [],
+        error: cfg.error || '',
+        elapsed: Number(cfg.elapsedSeconds) || 0,
+
+        logOpen: true,
+        logs: [],
+        pollTimer: null,
+        clockTimer: null,
+
+        get elapsedFormatted() {
+            const m = Math.floor(this.elapsed / 60);
+            const s = this.elapsed % 60;
+            return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        },
+
+        activeStageIndex() {
+            if (this.status === 'selesai') return this.stages.length;
+            if (!this.isKode && this.pipelineStage > 0) {
+                const foundIdx = this.stages.findIndex(s => Number(s.id) === Number(this.pipelineStage));
+                if (foundIdx !== -1) return foundIdx;
+                // Bila pipelineStage berada di tahap yang dilewati mode biasa (mis. tahap 4), pilih tahap berikutnya
+                const nextIdx = this.stages.findIndex(s => Number(s.id) > Number(this.pipelineStage));
+                return nextIdx !== -1 ? nextIdx : (this.stages.length - 1);
+            }
+            let activeIdx = 0;
+            for (let i = 0; i < this.stages.length; i++) {
+                if (this.persen >= Number(this.stages[i].min || 0)) activeIdx = i;
+            }
+            return activeIdx;
+        },
+
+        stateOf(idx) {
+            if (this.status === 'selesai') return 'done';
+            const act = this.activeStageIndex();
+            if (idx < act) return 'done';
+            if (idx === act) return 'active';
+            return 'pending';
+        },
+
+        get doneCount() {
+            if (this.status === 'selesai') return this.stages.length;
+            return Math.min(this.stages.length, this.activeStageIndex());
+        },
+
+        get currentOrder() {
+            return Math.min(this.stages.length, this.activeStageIndex() + 1);
+        },
+
+        pushLog(msg, pct) {
+            const clean = (msg || '').trim();
+            if (!clean) return;
+            const last = this.logs[this.logs.length - 1];
+            if (last && last.msg === clean && last.pct === pct) return;
+            this.logs.push({ time: nowTimeStr(), msg: clean, pct: pct });
+        },
+
+        init() {
+            this.pushLog(this.step, this.persen);
+
+            if (this.status === 'selesai') {
+                window.location = cfg.resultUrl;
+                return;
+            }
+            if (this.status === 'gagal') return;
+
+            this.clockTimer = setInterval(() => {
+                if (this.status === 'memproses') this.elapsed++;
+            }, 1000);
+
+            this.pollTimer = setInterval(async () => {
+                if (document.hidden) return;
+                try {
+                    const r = await fetch(cfg.statusUrl, {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+                    const d = await r.json();
+                    this.status = d.status || this.status;
+                    if (d.progress_step) this.step = d.progress_step;
+                    if (typeof d.progress_persen === 'number') this.persen = d.progress_persen;
+                    if (typeof d.pipeline_stage === 'number') this.pipelineStage = d.pipeline_stage;
+                    this.error = d.error_message || '';
+                    this.pushLog(this.step, this.persen);
+
+                    if (d.status === 'selesai') {
+                        this.persen = 100;
+                        this.step = 'Analisis selesai — mengalihkan ke laporan…';
+                        this.pushLog(this.step, 100);
+                        clearInterval(this.pollTimer);
+                        clearInterval(this.clockTimer);
+                        setTimeout(() => { window.location = cfg.resultUrl; }, 900);
+                    } else if (d.status === 'gagal') {
+                        clearInterval(this.pollTimer);
+                        clearInterval(this.clockTimer);
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            }, 2000);
+        }
+    };
+}
+</script>
 @endsection

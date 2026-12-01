@@ -42,18 +42,18 @@
             <div class="w-8 h-8 rounded-full bg-[--rs-red-500]/20 flex items-center justify-center text-sm font-bold" style="color:var(--rs-text)">1</div>
             <h3 class="font-semibold">Buka Panel DNS Domain Anda</h3>
         </div>
-        <p class="text-smmb-4" style="color:var(--rs-text-2)">Masuk ke panel kontrol domain (Cloudflare, cPanel, Namecheap, dll) dan tambahkan TXT record berikut:</p>
+        <p class="text-sm mb-4" style="color:var(--rs-text-2)">Masuk ke panel kontrol domain (Cloudflare, cPanel, Namecheap, dll) dan tambahkan TXT record berikut:</p>
         <div class="rs-panel p-4 space-y-3">
             <div>
-                <p class="text-xsmb-1" style="color:var(--rs-text-3)">Type</p>
+                <p class="text-xs mb-1" style="color:var(--rs-text-3)">Type</p>
                 <code class="text-sm font-mono text-[var(--rs-success)]">TXT</code>
             </div>
             <div>
-                <p class="text-xsmb-1" style="color:var(--rs-text-3)">Name / Host</p>
+                <p class="text-xs mb-1" style="color:var(--rs-text-3)">Name / Host</p>
                 <code class="text-sm font-mono" style="color:var(--rs-text)">@ (atau {{ $dv->domain }})</code>
             </div>
             <div>
-                <p class="text-xsmb-1" style="color:var(--rs-text-3)">Value / Content</p>
+                <p class="text-xs mb-1" style="color:var(--rs-text-3)">Value / Content</p>
                 <div class="flex items-center gap-2">
                     <code class="text-xs font-mono text-[--rs-text] rs-panel rounded-lg px-3 py-2 flex-1 break-all" id="dns-value">{{ $dv->token }}</code>
                     <button onclick="copyText('dns-value')" class="flex-shrink-0 p-2 rounded-lghover:bg-[--rs-red-500]/30 transition-colors" style="background:var(--rs-surface-2)" title="Salin">
@@ -62,7 +62,7 @@
                 </div>
             </div>
             <div>
-                <p class="text-xsmb-1" style="color:var(--rs-text-3)">TTL</p>
+                <p class="text-xs mb-1" style="color:var(--rs-text-3)">TTL</p>
                 <code class="text-sm font-mono" style="color:var(--rs-text-2)">3600 (atau Auto)</code>
             </div>
         </div>
@@ -80,7 +80,7 @@
             <div class="w-8 h-8 rounded-full bg-[--rs-red-500]/20 flex items-center justify-center text-sm font-bold" style="color:var(--rs-text)">2</div>
             <h3 class="font-semibold">Verifikasi Sekarang</h3>
         </div>
-        <p class="text-smmb-4" style="color:var(--rs-text-2)">Setelah TXT record ditambahkan dan propagasi selesai, klik tombol di bawah.</p>
+        <p class="text-sm mb-4" style="color:var(--rs-text-2)">Setelah TXT record ditambahkan dan propagasi selesai, klik tombol di bawah.</p>
         <form method="POST" action="{{ route('analisis.url.proses-verifikasi', $dv->id) }}">
             @csrf
             <input type="hidden" name="url" value="https://{{ $dv->domain }}">
@@ -103,7 +103,7 @@
             <div class="w-8 h-8 rounded-full bg-[--rs-red-500]/20 flex items-center justify-center text-sm font-bold" style="color:var(--rs-text)">1</div>
             <h3 class="font-semibold">Salin Meta Tag Berikut</h3>
         </div>
-        <p class="text-smmb-4" style="color:var(--rs-text-2)">Salin tag HTML di bawah ini dan tempelkan di dalam bagian <code class="" style="color:var(--rs-text)">&lt;head&gt;</code> halaman utama (homepage) website Anda.</p>
+        <p class="text-sm mb-4" style="color:var(--rs-text-2)">Salin tag HTML di bawah ini dan tempelkan di dalam bagian <code style="color:var(--rs-text)">&lt;head&gt;</code> halaman utama (homepage) website Anda.</p>
         <div class="rs-panel p-4">
             <div class="flex items-start gap-2">
                 <code class="text-xs font-mono text-[--rs-text] flex-1 break-all leading-relaxed" id="meta-tag-value">&lt;meta name="redsim-verification" content="{{ $dv->token }}"&gt;</code>
@@ -122,14 +122,14 @@
         </div>
         <p class="text-sm mb-3" style="color:var(--rs-text-2)">Contoh penempatan yang benar:</p>
         <div class="rs-panel p-4">
-            <pre class="text-xs font-monooverflow-x-auto" style="color:var(--rs-text-2)"><span class="" style="color:var(--rs-text-3)">&lt;!DOCTYPE html&gt;</span>
-<span class="" style="color:var(--rs-text-3)">&lt;html&gt;</span>
-<span class="" style="color:var(--rs-text)">&lt;head&gt;</span>
-  <span class="" style="color:var(--rs-text-3)">&lt;title&gt;Website Anda&lt;/title&gt;</span>
+            <pre class="text-xs font-mono overflow-x-auto" style="color:var(--rs-text-2)"><span style="color:var(--rs-text-3)">&lt;!DOCTYPE html&gt;</span>
+<span style="color:var(--rs-text-3)">&lt;html&gt;</span>
+<span style="color:var(--rs-text)">&lt;head&gt;</span>
+  <span style="color:var(--rs-text-3)">&lt;title&gt;Website Anda&lt;/title&gt;</span>
   <span class="text-green-400">&lt;meta name="redsim-verification" content="{{ Str::limit($dv->token, 30, '...') }}"&gt;</span>  <span class="text-yellow-500">← tambahkan di sini</span>
-<span class="" style="color:var(--rs-text)">&lt;/head&gt;</span>
-<span class="" style="color:var(--rs-text-3)">&lt;body&gt;...&lt;/body&gt;</span>
-<span class="" style="color:var(--rs-text-3)">&lt;/html&gt;</span></pre>
+<span style="color:var(--rs-text)">&lt;/head&gt;</span>
+<span style="color:var(--rs-text-3)">&lt;body&gt;...&lt;/body&gt;</span>
+<span style="color:var(--rs-text-3)">&lt;/html&gt;</span></pre>
         </div>
         <div class="mt-4 p-3 rounded-lg bg-yellow-500/5 border border-yellow-500/20">
             <p class="text-xs text-yellow-400/80">⏰ Token berlaku hingga <strong>{{ $dv->expires_at->format('d M Y H:i') }} WIB</strong>.</p>
@@ -142,7 +142,7 @@
             <div class="w-8 h-8 rounded-full bg-[--rs-red-500]/20 flex items-center justify-center text-sm font-bold" style="color:var(--rs-text)">3</div>
             <h3 class="font-semibold">Verifikasi Sekarang</h3>
         </div>
-        <p class="text-smmb-4" style="color:var(--rs-text-2)">Setelah meta tag ditambahkan dan halaman ter-publish, klik tombol di bawah.</p>
+        <p class="text-sm mb-4" style="color:var(--rs-text-2)">Setelah meta tag ditambahkan dan halaman ter-publish, klik tombol di bawah.</p>
         <form method="POST" action="{{ route('analisis.url.proses-verifikasi', $dv->id) }}">
             @csrf
             <input type="hidden" name="url" value="https://{{ $dv->domain }}">
@@ -165,8 +165,8 @@
             <div class="w-8 h-8 rounded-full bg-[--rs-red-500]/20 flex items-center justify-center text-sm font-bold" style="color:var(--rs-text)">1</div>
             <h3 class="font-semibold">Kirim Kode ke Email Domain Anda</h3>
         </div>
-        <p class="text-smmb-4" style="color:var(--rs-text-2)">
-            Masukkan alamat email yang menggunakan domain <strong class="" style="color:var(--rs-text)">{{ $dv->domain }}</strong>.
+        <p class="text-sm mb-4" style="color:var(--rs-text-2)">
+            Masukkan alamat email yang menggunakan domain <strong style="color:var(--rs-text)">{{ $dv->domain }}</strong>.
             Kode verifikasi akan dikirim ke alamat tersebut.
         </p>
         <form method="POST" action="{{ route('analisis.url.kirim-email-verifikasi', $dv->id) }}" class="space-y-3">
@@ -201,7 +201,7 @@
             <div class="w-8 h-8 rounded-full bg-[--rs-red-500]/20 flex items-center justify-center text-sm font-bold" style="color:var(--rs-text)">2</div>
             <h3 class="font-semibold">Masukkan Kode Verifikasi</h3>
         </div>
-        <p class="text-smmb-4" style="color:var(--rs-text-2)">Masukkan kode 6 karakter yang Anda terima di email.</p>
+        <p class="text-sm mb-4" style="color:var(--rs-text-2)">Masukkan kode 6 karakter yang Anda terima di email.</p>
         <form method="POST" action="{{ route('analisis.url.proses-verifikasi', $dv->id) }}" class="space-y-4">
             @csrf
             <input type="hidden" name="url" value="https://{{ $dv->domain }}">
@@ -238,9 +238,9 @@
             <div class="w-8 h-8 rounded-full bg-[--rs-red-500]/20 flex items-center justify-center text-sm font-bold" style="color:var(--rs-text)">1</div>
             <h3 class="font-semibold">Download File Verifikasi</h3>
         </div>
-        <p class="text-smmb-4" style="color:var(--rs-text-2)">Download file HTML berikut dan upload ke root directory website Anda.</p>
+        <p class="text-sm mb-4" style="color:var(--rs-text-2)">Download file HTML berikut dan upload ke root directory website Anda.</p>
         <div class="rs-panel p-4 mb-4">
-            <p class="text-xsmb-1" style="color:var(--rs-text-3)">Nama file:</p>
+            <p class="text-xs mb-1" style="color:var(--rs-text-3)">Nama file:</p>
             <code class="text-sm" style="color:var(--rs-text)">{{ $dv->nama_file }}</code>
         </div>
         <a href="{{ route('analisis.url.download-verifikasi', $dv->id) }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[--rs-red-500]  text-sm font-medium hover:bg-[var(--rs-red-400)] transition-colors">
@@ -270,7 +270,7 @@
             <div class="w-8 h-8 rounded-full bg-[--rs-red-500]/20 flex items-center justify-center text-sm font-bold" style="color:var(--rs-text)">3</div>
             <h3 class="font-semibold">Verifikasi Sekarang</h3>
         </div>
-        <p class="text-smmb-4" style="color:var(--rs-text-2)">Setelah file diupload, klik tombol di bawah untuk memverifikasi.</p>
+        <p class="text-sm mb-4" style="color:var(--rs-text-2)">Setelah file diupload, klik tombol di bawah untuk memverifikasi.</p>
         <form method="POST" action="{{ route('analisis.url.proses-verifikasi', $dv->id) }}">
             @csrf
             <input type="hidden" name="url" value="https://{{ $dv->domain }}">
@@ -287,7 +287,7 @@
     {{-- Link ganti metode --}}
     <div class="text-center">
         <a href="{{ route('analisis.url.pilih-metode-verifikasi', ['url' => 'https://' . $dv->domain]) }}"
-            class="text-smcolor:var(--rs-text-3)"color:var(--rs-text-2);" transition-colors underline underline-offset-4">
+            class="text-sm text-[--rs-text-3] hover:text-[--rs-text] transition-colors underline underline-offset-4">
             ← Ganti metode verifikasi
         </a>
     </div>

@@ -8,211 +8,148 @@
 <div class="space-y-6 pb-12 relative">
 
     {{-- SUB-NAVIGATION TABS (RIWAYAT | INSIDEN | RED TEAM) --}}
-    <div class="flex items-center justify-between gap-4 flex-wrap pb-2 border-b border-[--rs-border-subtle]">
-        <div class="flex items-center gap-2">
-            <a href="{{ route('laporan.index') }}"
-               class="px-4 py-1.5 rounded-full text-xs font-medium hover:text-white hover:bg-white/5 transition-all" style="color:var(--rs-text-3)">
-                Riwayat
-            </a>
-            <a href="{{ route('insiden.index') }}"
-               class="px-4 py-1.5 rounded-full text-xs font-semibold text-white shadow-lg transition-all"
-               style="background:var(--rs-red-500);box-shadow:0 0 12px rgba(239,68,68,0.4);">
-                Insiden
-            </a>
-            <a href="{{ route('red-team-lab') }}"
-               class="px-4 py-1.5 rounded-full text-xs font-medium hover:text-white hover:bg-white/5 transition-all" style="color:var(--rs-text-3)">
-                Red Team Lab
-            </a>
-        </div>
+    <div class="flex items-center justify-between gap-4 flex-wrap pb-3" style="border-bottom:1px solid var(--rs-border-subtle);">
+        <nav class="flex items-center gap-1" aria-label="Sub-navigasi">
+            <a href="{{ route('laporan.index') }}" class="rs-tab px-4 py-1.5">Riwayat</a>
+            <a href="{{ route('insiden.index') }}" class="rs-tab rs-tab-active px-4 py-1.5">Insiden</a>
+            <a href="{{ route('red-team-lab') }}" class="rs-tab px-4 py-1.5">Red Team Lab</a>
+        </nav>
         <div class="flex items-center gap-2">
             <button onclick="window.dispatchEvent(new CustomEvent('open-help', { detail: { feature: 'insiden' } }))"
-                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
-                    style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--rs-red-500);">
+                    class="btn-ghost flex items-center gap-1.5 text-xs">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                <span>Panduan Fitur</span>
+                <span>Panduan fitur</span>
             </button>
         </div>
     </div>
 
     {{-- Alert Flash Message --}}
     @if(session('pesan'))
-    <div class="p-4 rounded-xl border flex items-center justify-between gap-3 text-sm transition-all
-        {{ session('pesan')['tipe'] === 'sukses' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-[var(--rs-red-500)]/10 border-[var(--rs-red-500)]/30 text-[var(--rs-red-500)]' }}">
-        <div class="flex items-center gap-2.5">
-            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span>{{ session('pesan')['isi'] }}</span>
-        </div>
+    <div class="rs-flash {{ session('pesan')['tipe'] === 'sukses' ? 'rs-flash-success' : 'rs-flash-error' }}">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>{{ session('pesan')['isi'] }}</span>
     </div>
     @endif
 
-    {{-- HERO / COMMAND CENTER BANNER --}}
-    <div class="relative overflow-hidden rounded-2xl mb-6" style="background: radial-gradient(circle at 85% 30%, rgba(239,68,68,0.2) 0%, transparent 50%), linear-gradient(135deg, var(--rs-red-tint) 0%, var(--rs-red-tint) 50%, var(--rs-canvas) 100%); border: 1px solid var(--rs-red-tint); border-top: 3px solid var(--rs-red-500);">
-        {{-- Decorative Radar Circles & Background Grid --}}
-        <div class="absolute inset-0 opacity-10 pointer-events-none"
-             style="background-image: linear-gradient(to right, var(--rs-border-subtle) 1px, transparent 1px), linear-gradient(to bottom, var(--rs-border-subtle) 1px, transparent 1px); background-size: 32px 32px;"></div>
-        <div style="position:absolute;top:-40px;right:-40px;width:240px;height:240px;border:1px solid rgba(239,68,68,0.2);border-radius:50%;pointer-events:none;"></div>
-        <div style="position:absolute;top:0px;right:0px;width:160px;height:160px;border:1px solid rgba(239,68,68,0.15);border-radius:50%;pointer-events:none;"></div>
-
-        <div class="relative z-10 p-8 flex items-center justify-between gap-6 flex-wrap">
-            <div class="flex-1 min-w-[280px]">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-4" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);">
-                    <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
-                    <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--rs-red-500);letter-spacing:0.15em;">PUSAT KOMANDO INSIDEN</span>
+    {{-- HERO / COMMAND CENTER BANNER (Permukaan netral tenang + warna data semantik via RsUi) --}}
+    @php
+        $activeIncidents = (int) (($stats['open'] ?? 0) + ($stats['investigating'] ?? 0));
+        $kritisIncidents = (int) ($stats['kritis'] ?? 0);
+        $activeTone      = \App\Support\RsUi::getCountTone($activeIncidents, $kritisIncidents > 0 ? 'danger' : 'warning');
+        // Skor postur insiden: jika 0 kritis & 0 aktif = 100 (Sangat baik), makin banyak kritis makin rendah
+        $postureScore    = $stats['total'] > 0
+            ? max(10, 100 - intval(($kritisIncidents / max(1, $stats['total'])) * 65) - min(25, $activeIncidents * 5))
+            : 100;
+        $postureTone     = \App\Support\RsUi::getScoreTone($postureScore);
+    @endphp
+    <div class="rs-panel p-6 sm:p-8 mb-6">
+        <div class="flex items-center justify-between gap-6 flex-wrap">
+            <div class="flex-1 min-w-[260px]">
+                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded text-xs font-medium mb-3"
+                     style="background:{{ $activeTone['bg'] }};border:1px solid {{ $activeTone['border'] }};color:{{ $activeTone['subColor'] }};">
+                    {!! \App\Support\RsUi::renderIcon($activeTone['icon'], 12) !!}
+                    <span>Pusat Komando Insiden (SOC)</span>
                 </div>
-                <h1 class="text-3xl font-bold text-white mb-2 leading-tight">
-                    Ada <span style="color:var(--rs-red-500);">{{ $stats['open'] + $stats['investigating'] }} insiden aktif</span> yang membutuhkan perhatian Anda
+                <h1 class="text-xl sm:text-2xl font-bold mb-2 leading-tight" style="color:var(--rs-text);">
+                    @if($activeIncidents > 0)
+                        Ada <span style="color:{{ $activeTone['color'] }};">{{ $activeIncidents }} insiden aktif</span> yang membutuhkan penanganan
+                    @else
+                        Tidak ada insiden aktif — seluruh tiket insiden telah tertangani
+                    @endif
                 </h1>
-                <p class="text-sm mb-6" style="color:var(--rs-text-3);">{{ $stats['kritis'] }} di antaranya berstatus kritis. Tangani dari yang paling berisiko agar permukaan serangan cepat menyempit.</p>
+                <p class="text-sm mb-5" style="color:var(--rs-text-2);">
+                    @if($kritisIncidents > 0)
+                        {{ $kritisIncidents }} di antaranya berstatus kritis. Tangani dari yang paling berisiko agar permukaan serangan cepat menyempit.
+                    @else
+                        Saat ini terdapat 0 insiden kritis yang terbuka. Anda tetap dapat mencatat tiket insiden baru untuk pelacakan remediasi.
+                    @endif
+                </p>
                 <div class="flex items-center gap-3 flex-wrap">
-                    <a href="{{ route('insiden.create') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white transition-all hover:scale-105" style="background:linear-gradient(135deg,var(--rs-red-500),var(--rs-red-500));box-shadow:0 4px 15px rgba(239,68,68,0.35);">
+                    <a href="{{ route('insiden.create') }}" class="btn-primary">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                         Buat Insiden Baru
                     </a>
-                    @if($stats['kritis'] > 0)
-                    <a href="{{ route('insiden.index', ['keparahan'=>'kritis','status'=>'open']) }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all hover:bg-red-500/20" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--rs-red-500);">
-                        Lihat yang kritis &rarr;
+                    @if($kritisIncidents > 0)
+                    <a href="{{ route('insiden.index', ['keparahan'=>'kritis','status'=>'open']) }}" class="btn-secondary">
+                        Lihat yang kritis ({{ $kritisIncidents }})
                     </a>
                     @endif
                 </div>
             </div>
 
-            {{-- Tachometer / Speedometer Gauge --}}
+            {{-- Indikator Postur Insiden menggunakan komponen tunggal <x-security-gauge> --}}
             <div class="shrink-0 text-center hidden md:block">
-                @php
-                    $riskScoreVal = min(99, intval(($stats['kritis'] / max(1,$stats['total'])) * 100 * 1.3 + 50));
-                    // Semi-circle arc: length is pi * r = 3.14159 * 50 = 157.08
-                    $arcLen = 157.08;
-                    $dashoffset = $arcLen - ($riskScoreVal / 100) * $arcLen;
-                @endphp
-                <div class="relative w-36 h-28 mx-auto flex flex-col items-center justify-end">
-                    <svg class="w-36 h-24 overflow-visible" viewBox="0 0 120 70">
-                        {{-- Background Track Arc --}}
-                        <path d="M 10 65 A 50 50 0 0 1 110 65"
-                              fill="none" stroke="var(--rs-red-tint)" stroke-width="8" stroke-linecap="round"/>
-                        {{-- Foreground Glowing Risk Arc --}}
-                        <path d="M 10 65 A 50 50 0 0 1 110 65"
-                              fill="none" stroke="var(--rs-red-500)" stroke-width="8" stroke-linecap="round"
-                              stroke-dasharray="{{ $arcLen }}"
-                              stroke-dashoffset="{{ $dashoffset }}"
-                              style="filter: drop-shadow(0 0 8px rgba(239,68,68,0.85)); transition: stroke-dashoffset 0.8s ease;"/>
-                        {{-- Decorative indicator tick --}}
-                        <circle cx="60" cy="15" r="2" fill="var(--rs-red-500)" opacity="0.6"/>
-                    </svg>
-                    <div class="mt-[-28px] text-center z-10">
-                        <div class="text-3xl font-black text-white tracking-tight" style="line-height:1;">{{ $riskScoreVal }}</div>
-                        <div class="text-[9px] font-bold uppercase tracking-wider mt-1" style="font-family:'IBM Plex Mono',monospace;letter-spacing:0.12em;">
-                            <span style="color:var(--rs-text-2);">SKOR</span> <span style="color:var(--rs-red-500);">RISIKO</span>
-                        </div>
-                    </div>
-                </div>
+                <x-security-gauge :skor="$postureScore" />
+                <p class="text-xs mt-1" style="color:var(--rs-text-3);">Skor Postur Respons</p>
             </div>
         </div>
     </div>
 
-    {{-- STATS CARDS ROW WITH REALISTIC SPARKLINE WAVES --}}
+    {{-- STATS CARDS ROW (Menggunakan RsUi::getCountTone agar nilai 0 tampil aman/netral) --}}
+    @php
+        $openTone   = \App\Support\RsUi::getCountTone($stats['open'] ?? 0, 'warning');
+        $kritisTone = \App\Support\RsUi::getCountTone($stats['kritis'] ?? 0, 'danger');
+    @endphp
     <div class="grid grid-cols-2 md:grid-cols-5 gap-3.5">
         {{-- Total --}}
-        <div class="bg-[var(--rs-surface-1)] border border-[--rs-border-subtle] rounded-xl p-4 flex flex-col justify-between relative overflow-hidden">
+        <div class="rs-panel p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-xsfont-medium uppercase tracking-wider" style="color:var(--rs-text-3)">Total Insiden</span>
-                <div class="w-6 h-6 rounded-md bg-[--rs-surface-2] flex items-center justify-center text-[var(--rs-text-3)]">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                </div>
+                <span class="text-xs font-medium" style="color:var(--rs-text-3)">Total Insiden</span>
+                <svg class="w-4 h-4" style="color:var(--rs-text-3)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             </div>
             <div class="mt-2 flex items-baseline justify-between">
-                <span class="text-2xl font-bold font-mono text-white">{{ $stats['total'] }}</span>
-                <span class="text-xs text-[var(--rs-text-4)]">All-time</span>
-            </div>
-            {{-- Wavy Sparkline --}}
-            <div class="mt-2 h-7 relative overflow-hidden">
-                <svg viewBox="0 0 100 24" preserveAspectRatio="none" class="w-full h-full">
-                    <path d="M0,20 Q20,16 40,18 T70,12 T100,10 L100,24 L0,24 Z" fill="rgba(255,255,255,0.06)"/>
-                    <path d="M0,20 Q20,16 40,18 T70,12 T100,10" fill="none" stroke="var(--rs-text-3)" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
+                <span class="text-2xl font-bold font-mono rs-tabular" style="color:var(--rs-text)">{{ $stats['total'] }}</span>
+                <span class="text-xs" style="color:var(--rs-text-3)">Seluruh waktu</span>
             </div>
         </div>
 
         {{-- Open --}}
-        <div class="bg-[--rs-red-tint] border border-[--rs-warning] rounded-xl p-4 flex flex-col justify-between relative overflow-hidden">
+        <div class="rs-panel p-4 flex flex-col justify-between"
+             style="background:{{ $openTone['bg'] }};border-color:{{ $openTone['border'] }};">
             <div class="flex items-center justify-between">
-                <span class="text-xs text-amber-400/90 font-medium uppercase tracking-wider">Open (Baru)</span>
-                <div class="w-6 h-6 rounded-md bg-amber-500/15 flex items-center justify-center text-amber-400">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                </div>
+                <span class="text-xs font-medium" style="color:{{ $openTone['has_issue'] ? $openTone['color'] : 'var(--rs-text-3)' }}">Terbuka (Baru)</span>
+                <span style="color:{{ $openTone['subColor'] }}">{!! \App\Support\RsUi::renderIcon($openTone['icon'], 13) !!}</span>
             </div>
             <div class="mt-2 flex items-baseline justify-between">
-                <span class="text-2xl font-bold font-mono text-amber-400">{{ $stats['open'] }}</span>
-                <span class="text-[11px] text-amber-400/70">Perlu Tindakan</span>
-            </div>
-            {{-- Wavy Sparkline --}}
-            <div class="mt-2 h-7 relative overflow-hidden">
-                <svg viewBox="0 0 100 24" preserveAspectRatio="none" class="w-full h-full">
-                    <path d="M0,20 Q25,12 50,18 T100,14 L100,24 L0,24 Z" fill="rgba(251,191,36,0.12)"/>
-                    <path d="M0,20 Q25,12 50,18 T100,14" fill="none" stroke="var(--rs-warning)" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
+                <span class="text-2xl font-bold font-mono rs-tabular" style="color:{{ $openTone['color'] }}">{{ $stats['open'] }}</span>
+                <span class="text-[11px]" style="color:{{ $openTone['subColor'] }}">{{ $stats['open'] > 0 ? 'Perlu tindakan' : 'Aman (0)' }}</span>
             </div>
         </div>
 
         {{-- In Progress --}}
-        <div class="rounded-xl p-4 flex flex-col justify-between relative overflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle);">
+        <div class="rs-panel p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-medium uppercase tracking-wider" style="color:rgba(167,139,250,0.9);">Dalam Penanganan</span>
-                <div class="w-6 h-6 rounded-md flex items-center justify-center" style="background:rgba(167,139,250,0.15);color:var(--rs-red-400);">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </div>
+                <span class="text-xs font-medium" style="color:var(--rs-text-3)">Dalam Penanganan</span>
+                <span class="w-2 h-2 rounded-full" style="background:{{ ($stats['investigating'] ?? 0) > 0 ? 'var(--rs-info)' : 'var(--rs-border-strong)' }}"></span>
             </div>
             <div class="mt-2 flex items-baseline justify-between">
-                <span class="text-2xl font-bold font-mono" style="color:var(--rs-red-400);">{{ $stats['investigating'] }}</span>
-                <span class="text-[11px]" style="color:rgba(167,139,250,0.7);">Sedang Dikerjakan</span>
-            </div>
-            {{-- Wavy Sparkline --}}
-            <div class="mt-2 h-7 relative overflow-hidden">
-                <svg viewBox="0 0 100 24" preserveAspectRatio="none" class="w-full h-full">
-                    <path d="M0,22 Q30,14 60,19 T100,12 L100,24 L0,24 Z" fill="rgba(167,139,250,0.12)"/>
-                    <path d="M0,22 Q30,14 60,19 T100,12" fill="none" stroke="var(--rs-red-400)" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
+                <span class="text-2xl font-bold font-mono rs-tabular" style="color:var(--rs-text)">{{ $stats['investigating'] }}</span>
+                <span class="text-[11px]" style="color:var(--rs-text-3)">Investigasi</span>
             </div>
         </div>
 
         {{-- Resolved --}}
-        <div class="bg-[--rs-surface-1] border border-[--rs-success] rounded-xl p-4 flex flex-col justify-between relative overflow-hidden">
+        <div class="rs-panel p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-xs text-emerald-400/90 font-medium uppercase tracking-wider">Terselesaikan</span>
-                <div class="w-6 h-6 rounded-md bg-emerald-500/15 flex items-center justify-center text-emerald-400">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                </div>
+                <span class="text-xs font-medium" style="color:var(--rs-text-3)">Terselesaikan</span>
+                <span style="color:var(--rs-success)">{!! \App\Support\RsUi::renderIcon('check-circle', 13) !!}</span>
             </div>
             <div class="mt-2 flex items-baseline justify-between">
-                <span class="text-2xl font-bold font-mono text-emerald-400">{{ $stats['resolved'] }}</span>
-                <span class="text-[11px] text-emerald-400/70">Telah Diverifikasi</span>
-            </div>
-            {{-- Wavy Sparkline --}}
-            <div class="mt-2 h-7 relative overflow-hidden">
-                <svg viewBox="0 0 100 24" preserveAspectRatio="none" class="w-full h-full">
-                    <path d="M0,22 Q25,18 55,14 T100,8 L100,24 L0,24 Z" fill="rgba(52,211,153,0.12)"/>
-                    <path d="M0,22 Q25,18 55,14 T100,8" fill="none" stroke="var(--rs-success)" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
+                <span class="text-2xl font-bold font-mono rs-tabular" style="color:var(--rs-success)">{{ $stats['resolved'] }}</span>
+                <span class="text-[11px]" style="color:var(--rs-success)">Terverifikasi</span>
             </div>
         </div>
 
         {{-- Kritis Aktif --}}
-        <div class="col-span-2 md:col-span-1 rounded-xl bg-red-500/10 border border-red-500/30 p-4 flex flex-col justify-between relative overflow-hidden">
+        <div class="col-span-2 md:col-span-1 rs-panel p-4 flex flex-col justify-between"
+             style="background:{{ $kritisTone['bg'] }};border-color:{{ $kritisTone['border'] }};">
             <div class="flex items-center justify-between">
-                <span class="text-xs text-red-400 font-bold uppercase tracking-wider">Kritis Aktif</span>
-                <div class="w-6 h-6 rounded-md bg-red-500/20 flex items-center justify-center text-red-400">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                </div>
+                <span class="text-xs font-medium" style="color:{{ $kritisTone['has_issue'] ? $kritisTone['color'] : 'var(--rs-text-3)' }}">Kritis Aktif</span>
+                <span style="color:{{ $kritisTone['subColor'] }}">{!! \App\Support\RsUi::renderIcon($kritisTone['icon'], 13) !!}</span>
             </div>
             <div class="mt-2 flex items-baseline justify-between">
-                <span class="text-2xl font-bold font-mono text-red-400">{{ $stats['kritis'] }}</span>
-                <span class="text-[11px] text-red-400/80">Prioritas Tinggi</span>
-            </div>
-            {{-- Wavy Sparkline --}}
-            <div class="mt-2 h-7 relative overflow-hidden">
-                <svg viewBox="0 0 100 24" preserveAspectRatio="none" class="w-full h-full">
-                    <path d="M0,18 Q20,12 40,20 T80,10 T100,16 L100,24 L0,24 Z" fill="rgba(239,68,68,0.18)"/>
-                    <path d="M0,18 Q20,12 40,20 T80,10 T100,16" fill="none" stroke="var(--rs-red-500)" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
+                <span class="text-2xl font-bold font-mono rs-tabular" style="color:{{ $kritisTone['color'] }}">{{ $stats['kritis'] }}</span>
+                <span class="text-[11px]" style="color:{{ $kritisTone['subColor'] }}">{{ $stats['kritis'] > 0 ? 'Prioritas tinggi' : 'Aman (0 kritis)' }}</span>
             </div>
         </div>
     </div>
@@ -393,7 +330,7 @@
                 Filter
             </button>
             @if(request()->anyFilled(['q', 'status', 'keparahan']))
-            <a href="{{ route('insiden.index') }}" class="text-xscolor:var(--rs-text-3)"color:var(--rs-text-2);" transition-colors">
+            <a href="{{ route('insiden.index') }}" class="text-xs text-[--rs-text-3] hover:text-[--rs-text-2] transition-colors">
                 Reset
             </a>
             @endif

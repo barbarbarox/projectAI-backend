@@ -75,6 +75,26 @@ class WhatsappService
                 return true;
             }
 
+            // Self-healing: jika sesi OpenWA mati/belum start, coba hidupkan sesi otomatis lalu retry 1x
+            if (in_array($response->status(), [400, 404, 422, 500, 503], true)) {
+                Log::warning("OpenWA send gagal (HTTP {$response->status()}), mencoba auto-start session '{$this->sessionId}'...");
+                $this->ensureSessionActive(true);
+                usleep(1500000); // tunggu 1.5 detik
+
+                $retryResp = Http::timeout(10)->withHeaders([
+                    'X-Api-Key' => $this->apiKey,
+                    'Content-Type' => 'application/json',
+                ])->post($this->getApiUrl("/sessions/{$this->sessionId}/messages/send-text"), [
+                    'chatId' => $chatId,
+                    'text' => $message,
+                ]);
+
+                if ($retryResp->successful()) {
+                    Log::info("OpenWA pesan berhasil terkirim setelah auto-recovery ke: {$phone}");
+                    return true;
+                }
+            }
+
             Log::error("OpenWA HTTP error: {$response->status()} - {$response->body()}");
             return false;
         } catch (\Exception $e) {
@@ -300,14 +320,18 @@ class WhatsappService
             default    => 'INFO',
         };
 
-        $waktu    = now()->setTimezone('Asia/Jakarta')->format('d M Y, H:i:s') . ' WIB';
+        $waktu     = now()->setTimezone('Asia/Jakarta')->format('d M Y, H:i:s') . ' WIB';
         $diffScore = $alertData['diff_score'] ?? 0;
         $name      = $alertData['monitor_name'] ?? $alertData['target_url'] ?? '-';
         $alertType = $alertData['alert_type'] ?? 'Perubahan Terdeteksi';
+        $paths     = !empty($alertData['affected_paths']) && is_array($alertData['affected_paths'])
+            ? implode(', ', $alertData['affected_paths'])
+            : '/';
 
         $message = "{$icon} *ALERT INTEGRITAS WEBSITE — RedSim*\n\n"
             . "Monitor : *{$name}*\n"
             . "Target  : {$alertData['target_url']}\n"
+            . "Halaman : `{$paths}`\n"
             . "Waktu   : {$waktu}\n"
             . "Tipe    : {$alertType}\n"
             . "Risiko  : *{$severityLabel}* (Skor Perubahan: {$diffScore}/100)\n";
@@ -316,9 +340,34 @@ class WhatsappService
             $message .= "\n📋 *Ringkasan AI:*\n{$alertData['ai_summary']}\n";
         }
 
-        $message .= "\n🔗 Lihat detail di dashboard RedSim untuk mengambil tindakan.\n\n— Tim RedSim";
+        $message .= "\nℹ️ _Notifikasi berikutnya untuk perubahan yang sama ditahan otomatis agar tidak spam, namun pemeriksaan berkala tetap berjalan._\n"
+            . "🔗 Lihat detail di dashboard RedSim untuk mengambil tindakan.\n\n— Tim RedSim";
 
         return $this->sendMessage($phone, $message);
+    }
+
+    /**
+     * Pastikan sesi OpenWA tetap hidup (Self-Healing Keep-Alive).
+     */
+    public function ensureSessionActive(bool $forceStart = false): void
+    {
+        if (empty($this->apiKey)) {
+            return;
+        }
+
+        try {
+            if (!$forceStart) {
+                $status = $this->checkSessionStatus();
+                $state  = strtoupper((string) ($status['status'] ?? $status['state'] ?? ''));
+                // Jika sudah connected/working/starting/qr, tidak perlu di-start ulang
+                if (in_array($state, ['CONNECTED', 'WORKING', 'READY', 'STARTING', 'SCAN_QR_CODE', 'QR_READY'], true)) {
+                    return;
+                }
+            }
+            $this->startSession();
+        } catch (\Throwable $e) {
+            Log::debug('WhatsappService::ensureSessionActive warning: ' . $e->getMessage());
+        }
     }
 }
 

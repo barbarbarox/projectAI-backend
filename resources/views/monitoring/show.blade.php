@@ -58,9 +58,160 @@
 
             {{-- Timestamps --}}
             <div class="text-xs text-[--rs-text-4] space-y-1">
-                <p>Terakhir diperiksa: <span class="" style="color:var(--rs-text-2)">{{ $monitor->last_checked_at ? $monitor->last_checked_at->format('d M Y, H:i') . ' WIB' : 'Belum diperiksa' }}</span></p>
-                <p>Pemeriksaan berikutnya: <span class="" style="color:var(--rs-text-2)">{{ $monitor->next_check_at ? $monitor->next_check_at->format('d M Y, H:i') . ' WIB (' . $monitor->next_check_at->diffForHumans() . ')' : '-' }}</span></p>
-                <p>Monitor dibuat: <span class="" style="color:var(--rs-text-2)">{{ $monitor->created_at->format('d M Y, H:i') }} WIB</span></p>
+                <p>Terakhir diperiksa: <span style="color:var(--rs-text-2)">{{ $monitor->last_checked_at ? $monitor->last_checked_at->format('d M Y, H:i') . ' WIB' : 'Belum diperiksa' }}</span></p>
+                <p>Pemeriksaan berikutnya: <span style="color:var(--rs-text-2)">{{ $monitor->next_check_at ? $monitor->next_check_at->format('d M Y, H:i') . ' WIB (' . $monitor->next_check_at->diffForHumans() . ')' : '-' }}</span></p>
+                <p>Monitor dibuat: <span style="color:var(--rs-text-2)">{{ $monitor->created_at->format('d M Y, H:i') }} WIB</span></p>
+            </div>
+
+            {{-- ── Daftar Halaman yang Dipantau (Hybrid Opsi 1 & Opsi 2, Maks 5 Halaman) ── --}}
+            @php
+                $monitoredUrls = $monitor->monitored_urls_list;
+                $subBaselines  = $monitor->currentBaseline?->sub_baselines ?? [];
+            @endphp
+            <div class="mt-5 pt-4 border-t space-y-3" style="border-color:var(--rs-border)"
+                 x-data="{
+                    editingPages: false,
+                    discovering: false,
+                    discoverError: '',
+                    discoveredPages: [],
+                    urls: @js($monitoredUrls),
+                    primaryUrl: @js(rtrim($monitor->target_url, '/')),
+                    manualInput: '',
+                    addManual() {
+                        let val = this.manualInput.trim();
+                        if (!val) return;
+                        if (this.urls.length >= 5) {
+                            this.discoverError = 'Maksimal 5 halaman yang dapat dipantau per monitor.';
+                            return;
+                        }
+                        if (!val.startsWith('http://') && !val.startsWith('https://')) {
+                            val = this.primaryUrl + '/' + val.replace(/^\/+/, '');
+                        }
+                        val = val.replace(/\/+$/, '');
+                        if (!this.urls.includes(val)) {
+                            this.urls.push(val);
+                        }
+                        this.manualInput = '';
+                        this.discoverError = '';
+                    },
+                    removeUrl(u) {
+                        if (u === this.primaryUrl) return;
+                        this.urls = this.urls.filter(x => x !== u);
+                    },
+                    async discoverNow() {
+                        this.discovering = true;
+                        this.discoverError = '';
+                        try {
+                            const res = await fetch('{{ route('monitoring.discover-pages') }}', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                    'Accept': 'application/json'
+                                },
+                                body: JSON.stringify({ target_url: this.primaryUrl })
+                            });
+                            const data = await res.json();
+                            if (data.status === 'success') {
+                                this.discoveredPages = data.pages || [];
+                                this.discoveredPages.forEach(p => {
+                                    const clean = p.url.replace(/\/+$/, '');
+                                    if (this.urls.length < 5 && !this.urls.includes(clean)) {
+                                        this.urls.push(clean);
+                                    }
+                                });
+                            } else {
+                                this.discoverError = data.message || 'Gagal mendeteksi halaman.';
+                            }
+                        } catch (e) {
+                            this.discoverError = 'Gagal menghubungi server.';
+                        } finally {
+                            this.discovering = false;
+                        }
+                    }
+                 }">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                        <h3 class="text-xs font-semibold text-white">Halaman yang Dipantau ({{ count($monitoredUrls) }}/5 Halaman)</h3>
+                        <p class="text-[11px]" style="color:var(--rs-text-4)">Setiap halaman memiliki baseline masing-masing dan diperiksa setiap {{ $monitor->interval_menit }} menit.</p>
+                    </div>
+                    <button type="button" @click="editingPages = !editingPages"
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-all"
+                            style="background:var(--rs-surface-2);border-color:var(--rs-border-strong);color:var(--rs-text);">
+                        <span x-text="editingPages ? 'Tutup Editor' : 'Kelola Halaman (Opsi 1 & 2)'"></span>
+                    </button>
+                </div>
+
+                {{-- Daftar Halaman Saat Ini --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    @foreach($monitoredUrls as $idx => $pUrl)
+                        @php
+                            $normP   = rtrim($pUrl, '/');
+                            $pPath   = parse_url($normP, PHP_URL_PATH) ?: '/';
+                            $hasBase = isset($subBaselines[$normP]) || ($idx === 0 && $monitor->currentBaseline);
+                        @endphp
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs"
+                             style="background:rgba(255,255,255,0.02);border-color:var(--rs-surface-2);">
+                            <div class="min-w-0 flex-1">
+                                <a href="{{ $pUrl }}" target="_blank" class="font-mono text-white hover:underline block truncate" title="{{ $pUrl }}">
+                                    {{ $pPath }}
+                                </a>
+                                <span class="text-[10px] block truncate" style="color:var(--rs-text-4)">{{ $pUrl }}</span>
+                            </div>
+                            <span class="text-[10px] px-2 py-0.5 rounded border shrink-0 {{ $hasBase ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25' : 'bg-amber-500/10 text-amber-400 border-amber-500/25' }}">
+                                {{ $hasBase ? 'Baseline Aktif' : 'Menunggu' }}
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+
+                {{-- Panel Editor Halaman (Hybrid Opsi 1 Manual + Opsi 2 Sitemap/Crawler) --}}
+                <form x-show="editingPages" style="display:none;" action="{{ route('monitoring.update-pages', $monitor->id) }}" method="POST"
+                      class="p-4 rounded-xl border space-y-3" style="background:rgba(15,23,42,0.85);border-color:var(--rs-border-strong);">
+                    @csrf @method('PATCH')
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span class="text-xs font-semibold text-white">Atur Cakupan Halaman (<span x-text="urls.length"></span>/5)</span>
+                        <button type="button" @click="discoverNow()" :disabled="discovering"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-1.5"
+                                style="background:var(--rs-surface-2);border-color:var(--rs-border-strong);color:var(--rs-text);">
+                            <svg x-show="!discovering" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <svg x-show="discovering" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                            <span x-text="discovering ? 'Memindai Sitemap & Link...' : 'Deteksi Otomatis Sub-Halaman (Opsi 2)'"></span>
+                        </button>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <input type="text" x-model="manualInput" @keydown.enter.prevent="addManual()"
+                               placeholder="Ketik path/URL manual (Opsi 1), misal: /tentang atau /login"
+                               class="flex-1 px-3 py-2 rounded-lg text-xs text-white border placeholder-slate-500 focus:outline-none"
+                               style="background:var(--rs-surface-1);border-color:var(--rs-border);">
+                        <button type="button" @click="addManual()"
+                                class="px-3 py-2 rounded-lg text-xs font-semibold border"
+                                style="background:var(--rs-surface-2);border-color:var(--rs-border-strong);color:var(--rs-text);">
+                            + Tambah
+                        </button>
+                    </div>
+
+                    <p x-show="discoverError" x-text="discoverError" class="text-xs text-amber-400"></p>
+
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="u in urls" :key="u">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-mono border flex items-center gap-1.5"
+                                  style="background:var(--rs-surface-1);border-color:var(--rs-border-strong);color:var(--rs-text);">
+                                <input type="hidden" name="monitored_urls[]" :value="u">
+                                <span x-text="u.replace(primaryUrl, '') || '/'"></span>
+                                <button type="button" x-show="u !== primaryUrl" @click="removeUrl(u)" class="text-red-400 hover:text-red-300 font-bold">×</button>
+                            </span>
+                        </template>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-1">
+                        <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold text-white"
+                                style="background:var(--rs-red-500);">
+                            Simpan Daftar Halaman
+                        </button>
+                    </div>
+                </form>
             </div>
 
             @if($monitor->status === 'error' && $monitor->error_message)
@@ -85,6 +236,14 @@
                     <p class="text-xs text-[--rs-text-4]">Screenshot baseline belum tersedia</p>
                 </div>
             @endif
+
+            <form action="{{ route('monitoring.check-now', $monitor->id) }}" method="POST">
+                @csrf
+                <button type="submit" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white border transition-all"
+                        style="background:var(--rs-red-500);border-color:var(--rs-red-500);">
+                    🔍 Periksa Sekarang ({{ count($monitor->monitored_urls_list) }} Halaman)
+                </button>
+            </form>
 
             <form action="{{ route('monitoring.toggle-pause', $monitor->id) }}" method="POST">
                 @csrf @method('PATCH')
@@ -111,7 +270,7 @@
                 </button>
             </form>
 
-            <a href="{{ route('monitoring.index') }}" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm hover:text-white border" style="color:var(--rs-text-2);border-color:var(--rs-border)" hover:border-[--rs-border] transition-all">
+            <a href="{{ route('monitoring.index') }}" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm hover:text-white border hover:border-[--rs-border] transition-all" style="color:var(--rs-text-2);border-color:var(--rs-border)">
                 ← Kembali ke Dashboard
             </a>
         </div>

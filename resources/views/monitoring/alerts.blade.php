@@ -60,7 +60,7 @@
                                 <span class="text-xs px-1.5 py-0.5 rounded border {{ $alert->severity_badge['class'] }}">
                                     {{ $alert->severity_badge['label'] }}
                                 </span>
-                                <span class="text-xs px-1.5 py-0.5 rounded border" style="color:var(--rs-text-3)"border-color:var(--rs-border);"">
+                                <span class="text-xs px-1.5 py-0.5 rounded border" style="color:var(--rs-text-3);border-color:var(--rs-border);">
                                     {{ $alert->check_type === 'quick_check' ? 'Quick Check' : 'Scheduled' }}
                                 </span>
                                 @if($alert->is_acknowledged)
@@ -70,7 +70,7 @@
                             <p class="text-xstruncate" style="color:var(--rs-text-3)">
                                 {{ $alert->clean_url }}
                                 @if($alert->monitor)
-                                    · Monitor: <span class="" style="color:var(--rs-text-2)">{{ $alert->monitor->nama ?? $alert->monitor->clean_url }}</span>
+                                    · Monitor: <span style="color:var(--rs-text-2)">{{ $alert->monitor->nama ?? $alert->monitor->clean_url }}</span>
                                 @endif
                             </p>
                             <p class="text-xs text-[--rs-text-4] mt-0.5">{{ $alert->detected_at->format('d M Y, H:i') }} WIB · {{ $alert->detected_at->diffForHumans() }}</p>

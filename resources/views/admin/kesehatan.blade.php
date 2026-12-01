@@ -13,7 +13,7 @@
             <span x-text="'Terakhir dicek: ' + checkedAt"></span>
         </div>
         <button @click="refresh()" :disabled="loading"
-            class="flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--rs-red-400)]/10border border-[var(--rs-red-400)]/20 hover:bg-[var(--rs-red-400)]/20 transition disabled:opacity-50" style="color:var(--rs-text)">
+            class="flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--rs-surface-3)] border border-[var(--rs-border)] hover:bg-[var(--rs-surface-2)] transition disabled:opacity-50" style="color:var(--rs-text)">
             <svg class="w-4 h-4" :class="loading ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             <span x-text="loading ? 'Memeriksa...' : 'Refresh Status'"></span>
         </button>
@@ -23,7 +23,7 @@
     <div class="grid md:grid-cols-2 gap-4">
         <div class="rs-panel p-6 flex items-center justify-between">
             <div>
-                <p class="text-smmb-1" style="color:var(--rs-text-2)">Pengguna Online <span class="text-xs">(15m terakhir)</span></p>
+                <p class="text-sm mb-1" style="color:var(--rs-text-2)">Pengguna Online <span class="text-xs">(15m terakhir)</span></p>
                 <div class="text-3xl font-black text-green-400">{{ $usersOnline }}</div>
             </div>
             <div class="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center text-green-400">
@@ -32,10 +32,10 @@
         </div>
         <div class="rs-panel p-6 flex items-center justify-between">
             <div>
-                <p class="text-smmb-1" style="color:var(--rs-text-2)">Pengguna Offline</p>
+                <p class="text-sm mb-1" style="color:var(--rs-text-2)">Pengguna Offline</p>
                 <div class="text-3xl font-black" style="color:var(--rs-text-3)">{{ $usersOffline }}</div>
             </div>
-            <div class="w-12 h-12 rounded-fullflex items-center justify-center" style="background:var(--rs-surface-2);color:var(--rs-text-2)"">
+            <div class="w-12 h-12 rounded-full flex items-center justify-center" style="background:var(--rs-surface-2);color:var(--rs-text-2)">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
             </div>
         </div>
@@ -61,7 +61,7 @@
 
     {{-- ─── RAG & Vector Database Section ──────────────────────────────────── --}}
     <div class="rs-panel p-6">
-        <h3 class="text-sm font-semiboldmb-5 flex items-center gap-2" style="color:var(--rs-text)">
+        <h3 class="text-sm font-semibold mb-5 flex items-center gap-2" style="color:var(--rs-text)">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582 4 8 4m0 0s8-1.79 8-4"/></svg>
             Vector Database & RAG
         </h3>
@@ -146,7 +146,7 @@
 
     {{-- ─── ML Service & Embedding ──────────────────────────────────────────── --}}
     <div class="rs-panel p-6">
-        <h3 class="text-sm font-semiboldmb-5 flex items-center gap-2" style="color:var(--rs-text)">
+        <h3 class="text-sm font-semibold mb-5 flex items-center gap-2" style="color:var(--rs-text)">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
             ML Service & Embedding
         </h3>
@@ -194,7 +194,7 @@
 
     {{-- ─── API Eksternal ────────────────────────────────────────────────────── --}}
     <div class="rs-panel p-6">
-        <h3 class="text-sm font-semiboldmb-5 flex items-center gap-2" style="color:var(--rs-text)">
+        <h3 class="text-sm font-semibold mb-5 flex items-center gap-2" style="color:var(--rs-text)">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
             API & Layanan Eksternal
         </h3>

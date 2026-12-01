@@ -1,0 +1,11 @@
+.git
+node_modules
+venv
+ml_service
+storage/logs/*.log
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+*_rows*.sql
+*.log
+.DS_Store

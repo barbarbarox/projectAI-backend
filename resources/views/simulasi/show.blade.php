@@ -19,7 +19,7 @@
 
         <div class="flex items-center gap-3 flex-wrap">
             <span x-show="!isRunning && !isComplete && !isError"
-                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[--rs-surface-2]border" style="color:var(--rs-text-3);border-color:var(--rs-border)"">
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[--rs-surface-2]border" style="color:var(--rs-text-3);border-color:var(--rs-border)">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 Siap Dijalankan
             </span>
@@ -76,7 +76,7 @@
             </div>
             <div class="flex-1 min-w-0">
                 <h2 class="text-base font-bold text-white mb-1">{{ $simulasi->nama_skenario }}</h2>
-                <p class="text-smleading-relaxed" style="color:var(--rs-text-3)">{{ $simulasi->narasi_eksekutif }}</p>
+                <p class="text-sm leading-relaxed" style="color:var(--rs-text-3)">{{ $simulasi->narasi_eksekutif }}</p>
                 <div class="mt-3 flex items-center gap-4 flex-wrap text-xs">
                     <span class="text-[--rs-text-4]">Profil: <span class="text-[--rs-text-2] font-medium">{{ $simulasi->profil_penyerang }}</span></span>
                     <span class="text-[--rs-text-4]">Target: <span class="text-yellow-400 font-mono">{{ $scan->target }}</span></span>
@@ -141,7 +141,7 @@
 
         <div class="flex items-center gap-3 mb-8">
             <div class="w-1 h-6 bg-gradient-to-b from-red-500 to-red-700 rounded-full"></div>
-            <span class="text-smfont-bold uppercase tracking-widest" style="color:var(--rs-text-2)">Eksekusi Langkah Serangan</span>
+            <span class="text-sm font-bold uppercase tracking-widest" style="color:var(--rs-text-2)">Eksekusi Langkah Serangan</span>
             <span class="text-xs text-[--rs-text-4] font-mono" x-text="langkahSelesai.length + ' langkah'"></span>
         </div>
 
@@ -173,7 +173,7 @@
                     <div class="relative rounded-2xl border overflow-hidden shadow-xl transition-all duration-500"
                          :class="isRunning && idxL === langkahSelesai.length - 1
                              ? 'border-yellow-500/30 shadow-[0_0_30px_rgba(234,179,8,0.08)]'
-                             : 'style="border-color:var(--rs-border);"/70'">
+                             : 'border-[--rs-border]'">
 
                         {{-- ── Ceklis Selesai (Kanan Bawah) ── --}}
                         <div x-show="idxL < langkahSelesai.length - 1 || (isComplete && idxL === langkahSelesai.length - 1)"
@@ -299,7 +299,7 @@
                                             <span class="text-[10px] text-[--rs-text-4]">MITRE ATT&amp;CK:</span>
                                             <span class="text-[10px] font-mono text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/20" x-text="langkah.fase_attck"></span>
                                         </div>
-                                        <div class="p-3 rounded-xl bg-[--rs-surface-1]/40 border/50 text-xs" style="border-color:var(--rs-border);color:var(--rs-text-3)" leading-relaxed">
+                                        <div class="p-3 rounded-xl bg-[--rs-surface-1]/40 border/50 text-xs leading-relaxed" style="border-color:var(--rs-border);color:var(--rs-text-3)">
                                             <span class="text-[--rs-text-4]">Tipe: </span>
                                             <span class="font-semibold"
                                                   :class="{
@@ -308,7 +308,7 @@
                                                       'text-red-400': langkah.tipe === 'exploit',
                                                       'text-orange-400': langkah.tipe === 'post_exploit',
                                                       'text-purple-400': langkah.tipe === 'exfil',
-                                                      'style="color:var(--rs-text-3);"': langkah.tipe === 'cleanup',
+                                                      'text-[--rs-text-3]': langkah.tipe === 'cleanup',
                                                   }"
                                                   x-text="tipeLabelMap[langkah.tipe] ?? langkah.tipe">
                                             </span>
@@ -339,8 +339,8 @@
                                                     </div>
                                                 </div>
                                                 <div class="flex">
-                                                    <button class="sim-window-btn text-xspx-2" style="color:var(--rs-text-2)">－</button>
-                                                    <button class="sim-window-btn text-xspx-2" style="color:var(--rs-text-2)">□</button>
+                                                    <button class="sim-window-btn text-xs px-2" style="color:var(--rs-text-2)">－</button>
+                                                    <button class="sim-window-btn text-xs px-2" style="color:var(--rs-text-2)">□</button>
                                                     <button class="sim-window-btn-close text-xs text-white px-2">✕</button>
                                                 </div>
                                             </div>
@@ -511,13 +511,13 @@
 
         <div class="flex items-center gap-3">
             <div class="w-1 h-6 bg-gradient-to-b from-cyan-500 to-blue-600 rounded-full"></div>
-            <span class="text-smfont-bold uppercase tracking-widest" style="color:var(--rs-text-2)">Analisis AI — Hasil Simulasi</span>
+            <span class="text-sm font-bold uppercase tracking-widest" style="color:var(--rs-text-2)">Analisis AI — Hasil Simulasi</span>
         </div>
 
-        <div class="p-6 rounded-2xl borderbg-gradient-to-br from-slate-900 to-[var(--rs-canvas)] shadow-xl" style="border-color:var(--rs-border)">
+        <div class="p-6 rounded-2xl border bg-gradient-to-br from-slate-900 to-[var(--rs-canvas)] shadow-xl" style="border-color:var(--rs-border)">
             <div class="mb-5">
                 <div class="text-xs text-[--rs-text-4] uppercase tracking-wider mb-2">Ringkasan Simulasi</div>
-                <p class="text-smleading-relaxed" style="color:var(--rs-text-2)" x-text="hasilAI?.ringkasan_simulasi"></p>
+                <p class="text-sm leading-relaxed" style="color:var(--rs-text-2)" x-text="hasilAI?.ringkasan_simulasi"></p>
             </div>
             <div class="mb-5 p-4 rounded-xl bg-red-500/5 border border-red-500/20">
                 <div class="text-xs text-red-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
@@ -526,7 +526,7 @@
                     </svg>
                     Analisis Dampak
                 </div>
-                <p class="text-smleading-relaxed" style="color:var(--rs-text-2)" x-text="hasilAI?.analisis_dampak"></p>
+                <p class="text-sm leading-relaxed" style="color:var(--rs-text-2)" x-text="hasilAI?.analisis_dampak"></p>
             </div>
             <div class="grid grid-cols-2 gap-3 mb-5">
                 <div class="p-3 rounded-xl bg-[--rs-surface-1]/50 border" style="border-color:var(--rs-border)">
@@ -572,7 +572,7 @@
                 </svg>
                 Narasi Teknis (Post-Mortem)
             </h3>
-            <div class="text-smleading-relaxed whitespace-pre-line" style="color:var(--rs-text-3)">
+            <div class="text-sm leading-relaxed whitespace-pre-line" style="color:var(--rs-text-3)">
                 {!! nl2br(e($simulasi->narasi_teknis)) !!}
             </div>
         </div>
@@ -580,11 +580,11 @@
         {{-- MITRE + Kill Chain --}}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div class="p-5 rounded-2xl border border-[--rs-border-subtle] bg-[--rs-canvas]/50">
-                <h3 class="text-xs font-semibolduppercase tracking-wider mb-4" style="color:var(--rs-text-2)">MITRE ATT&CK Mapping</h3>
+                <h3 class="text-xs font-semibold uppercase tracking-wider mb-4" style="color:var(--rs-text-2)">MITRE ATT&CK Mapping</h3>
                 <div class="space-y-2">
                     @if(is_array($simulasi->fase_attck))
                         @foreach($simulasi->fase_attck as $fase)
-                        <div class="px-3 py-2 bg-[--rs-surface-1]/50 rounded-lg border/50 text-xs" style="border-color:var(--rs-border);color:var(--rs-text-2)" flex items-center gap-2">
+                        <div class="px-3 py-2 bg-[--rs-surface-1]/50 rounded-lg border/50 text-xs flex items-center gap-2" style="border-color:var(--rs-border);color:var(--rs-text-2)">
                             <div class="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0"></div>
                             {{ $fase }}
                         </div>
@@ -595,14 +595,14 @@
                 </div>
             </div>
             <div class="p-5 rounded-2xl border border-[--rs-border-subtle] bg-[--rs-canvas]/50">
-                <h3 class="text-xs font-semibolduppercase tracking-wider mb-4" style="color:var(--rs-text-2)">Kill Chain</h3>
+                <h3 class="text-xs font-semibold uppercase tracking-wider mb-4" style="color:var(--rs-text-2)">Kill Chain</h3>
                 @php $rantai = is_array($simulasi->rantai_serangan) ? $simulasi->rantai_serangan : []; @endphp
                 @if(count($rantai) > 0)
                 <div class="space-y-2">
                     @foreach($rantai as $i => $step)
                     <div class="flex items-start gap-3">
                         <div class="w-6 h-6 rounded-full bg-[--rs-surface-2] border border-[--rs-border] flex items-center justify-center text-[10px]font-bold shrink-0 mt-0.5" style="color:var(--rs-text-3)">{{ $i + 1 }}</div>
-                        <span class="text-xsleading-relaxed" style="color:var(--rs-text-3)">{{ $step }}</span>
+                        <span class="text-xs leading-relaxed" style="color:var(--rs-text-3)">{{ $step }}</span>
                     </div>
                     @endforeach
                 </div>
@@ -838,7 +838,7 @@
 }
 .status-item { color:var(--rs-text); font-size:10px; margin-left:12px; }
 .vscode-card::before {
-    content:"";
+    content: "";
     position:absolute; top:0; left:0;
     width:100%; height:100%;
     background:linear-gradient(to bottom,rgba(0,255,0,0.03),transparent 50%);

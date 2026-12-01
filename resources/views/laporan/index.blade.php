@@ -9,14 +9,8 @@
     $selesai  = $scans->getCollection()->where('status', 'selesai')->count();
     $gagal    = $scans->getCollection()->where('status', 'gagal')->count();
     $avgSkor  = $scans->getCollection()->whereNotNull('skor_keamanan')->avg('skor_keamanan');
-
-    $skorColor = fn($s) => match(true) {
-        $s >= 90 => 'var(--rs-success)',
-        $s >= 75 => 'var(--rs-sev-low)',
-        $s >= 50 => 'var(--rs-sev-medium)',
-        $s >= 25 => 'var(--rs-sev-high)',
-        default  => 'var(--rs-sev-critical)',
-    };
+    $avgTone  = \App\Support\RsUi::getScoreTone($avgSkor !== null ? round($avgSkor) : null);
+    $gagalTone = \App\Support\RsUi::getCountTone($gagal, 'danger');
 @endphp
 
 <div class="space-y-5" x-data="scanHistory()">
@@ -42,7 +36,7 @@
         </button>
     </div>
 
-    {{-- ── Strip statistik ───────────────────────────────── --}}
+    {{-- ── Strip statistik (Warna mengikuti nilai via RsUi) ───────────────────────────────── --}}
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="rs-panel p-4">
             <p class="text-xs mb-1" style="color:var(--rs-text-3);">Total riwayat</p>
@@ -50,18 +44,37 @@
         </div>
         <div class="rs-panel p-4">
             <p class="text-xs mb-1" style="color:var(--rs-text-3);">Rata-rata skor</p>
-            <p class="rs-tabular text-2xl font-semibold"
-               style="color:{{ $avgSkor ? $skorColor(round($avgSkor)) : 'var(--rs-text-disabled)' }};">
-                {{ $avgSkor ? round($avgSkor) : '—' }}
-            </p>
+            <div class="flex items-baseline gap-2 flex-wrap">
+                <p class="rs-tabular text-2xl font-semibold" style="color:{{ $avgTone['color'] }};">
+                    {{ $avgSkor !== null ? round($avgSkor) : '—' }}
+                </p>
+                @if($avgSkor !== null)
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded"
+                      style="background:{{ $avgTone['bg'] }};color:{{ $avgTone['color'] }};border:1px solid {{ $avgTone['border'] }};">
+                    {!! \App\Support\RsUi::renderIcon($avgTone['icon'], 11) !!}
+                    <span>{{ $avgTone['label'] }}</span>
+                </span>
+                @endif
+            </div>
         </div>
         <div class="rs-panel p-4">
             <p class="text-xs mb-1" style="color:var(--rs-text-3);">Selesai</p>
-            <p class="rs-tabular text-2xl font-semibold" style="color:var(--rs-success);">{{ $selesai }}</p>
+            <div class="flex items-baseline justify-between">
+                <p class="rs-tabular text-2xl font-semibold" style="color:var(--rs-success);">{{ $selesai }}</p>
+                <span class="text-[11px] inline-flex items-center gap-1" style="color:var(--rs-success);">
+                    {!! \App\Support\RsUi::renderIcon('check-circle', 11) !!} Berhasil
+                </span>
+            </div>
         </div>
-        <div class="rs-panel p-4">
+        <div class="rs-panel p-4" style="background:{{ $gagalTone['bg'] }};border-color:{{ $gagalTone['border'] }};">
             <p class="text-xs mb-1" style="color:var(--rs-text-3);">Gagal</p>
-            <p class="rs-tabular text-2xl font-semibold" style="color:var(--rs-danger);">{{ $gagal }}</p>
+            <div class="flex items-baseline justify-between">
+                <p class="rs-tabular text-2xl font-semibold" style="color:{{ $gagalTone['color'] }};">{{ $gagal }}</p>
+                <span class="text-[11px] inline-flex items-center gap-1" style="color:{{ $gagalTone['subColor'] }};">
+                    {!! \App\Support\RsUi::renderIcon($gagalTone['icon'], 11) !!}
+                    <span>{{ $gagalTone['label'] }}</span>
+                </span>
+            </div>
         </div>
     </div>
 
@@ -149,7 +162,7 @@
                     @forelse($scans as $scan)
                     @php $isDeletable = !in_array($scan->status, ['memproses', 'antri']); @endphp
                     <tr :class="selected.includes('{{ $scan->id }}')
-                            ? 'bg-[color:var(--rs-red-tint)]' : ''">
+                            ? 'bg-[color:var(--rs-surface-2)]' : ''">
                         {{-- Checkbox --}}
                         <td>
                             @if($isDeletable)
@@ -161,10 +174,10 @@
                                    :checked="selected.includes('{{ $scan->id }}')"
                                    aria-label="Pilih baris">
                             @else
-                            <span class="flex items-center justify-center opacity-30"
+                            <span class="flex items-center justify-center opacity-40"
                                   title="Sedang diproses">
                                 <svg class="w-3.5 h-3.5 animate-spin"
-                                     style="color:var(--rs-sev-medium);"
+                                     style="color:var(--rs-info);"
                                      fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                           d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
@@ -177,7 +190,7 @@
                         <td>
                             <div class="flex items-center gap-2 min-w-0">
                                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor"
-                                     viewBox="0 0 24 24" style="color:var(--rs-text-disabled);" aria-hidden="true">
+                                     viewBox="0 0 24 24" style="color:var(--rs-text-3);" aria-hidden="true">
                                     @if(in_array($scan->tipe_scan, ['kode','zip']))
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                                           d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
@@ -202,23 +215,9 @@
                             {{ $scan->created_at->format('d M Y H:i') }}
                         </td>
 
-                        {{-- Skor --}}
+                        {{-- Skor (Menggunakan util tunggal <x-rs-score-badge>) --}}
                         <td class="text-right">
-                            @if($scan->skor_keamanan !== null)
-                            <div class="flex items-center justify-end gap-2">
-                                <span class="rs-tabular font-semibold text-sm"
-                                      style="color:{{ $skorColor($scan->skor_keamanan) }};">
-                                    {{ $scan->skor_keamanan }}
-                                </span>
-                                <div class="w-10 h-1 rounded-full overflow-hidden shrink-0"
-                                     style="background:var(--rs-border-subtle);">
-                                    <div class="h-full rounded-full"
-                                         style="width:{{ $scan->skor_keamanan }}%;background:{{ $skorColor($scan->skor_keamanan) }};"></div>
-                                </div>
-                            </div>
-                            @else
-                            <span style="color:var(--rs-text-disabled);">—</span>
-                            @endif
+                            <x-rs-score-badge :skor="$scan->skor_keamanan" size="sm" />
                         </td>
 
                         {{-- Status --}}
@@ -230,7 +229,7 @@
                                 @if($scan->status === 'selesai')
                                 <a href="{{ route('laporan.detail', $scan) }}"
                                    class="text-xs font-medium hover:underline"
-                                   style="color:var(--rs-red-400);">Detail</a>
+                                   style="color:var(--rs-text);">Detail</a>
                                 <a href="{{ route('laporan.bandingkan', $scan) }}"
                                    class="btn-ghost p-1" title="Bandingkan" aria-label="Bandingkan">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

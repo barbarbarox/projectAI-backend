@@ -9,6 +9,8 @@
     $scanToday = Auth::user()->scan_count_today ?? 0;
     $maxScan = (int) env('MAX_SCANS_PER_DAY_FREE', 10);
     $scanPercent = min(100, max(0, round(($scanToday / max(1, $maxScan)) * 100)));
+    $userAiCfg = Auth::check() ? \App\Models\UserAiConfig::getActiveForUser(Auth::id()) : null;
+    $hasPersonalAi = (bool) ($userAiCfg && !empty($userAiCfg->getActiveKey()));
 @endphp
 
 <div class="pemindaian-URL"
@@ -33,12 +35,29 @@
         </div>
 
         <div class="status-layanan-dan">
-            {{-- AI Aktif Pill --}}
+            {{-- AI Aktif Pill (Hijau saat tersedia, Biru saat memeriksa, Amber saat belum diatur, Merah saat gangguan) --}}
             <div class="status-AI rs-status"
-                 style="border: 1px solid color-mix(in srgb, var(--rs-red-500) 25%, transparent); background: var(--rs-red-tint);">
-                <span class="rs-status-dot" :class="aiStatus === 'checking' ? 'rs-pulse-dot' : ''" style="background: var(--rs-red-500);"></span>
-                <span class="status-layanan" style="color: var(--rs-red-400);"
-                      x-text="aiStatus === 'available' ? 'AI aktif' : (aiStatus === 'checking' ? 'Memeriksa...' : 'AI terbatas')">AI aktif</span>
+                 :style="aiStatus === 'available'
+                     ? 'border: 1px solid var(--rs-success-border); background: var(--rs-success-bg);'
+                     : (aiStatus === 'checking'
+                         ? 'border: 1px solid var(--rs-info-border); background: var(--rs-info-bg);'
+                         : (aiStatus === 'unconfigured'
+                             ? 'border: 1px solid var(--rs-warning-border); background: var(--rs-warning-bg);'
+                             : 'border: 1px solid var(--rs-danger-border); background: var(--rs-danger-bg);'))">
+                <span class="rs-status-dot"
+                      :class="aiStatus === 'checking' ? 'rs-pulse-dot' : ''"
+                      :style="aiStatus === 'available'
+                          ? 'background: var(--rs-success);'
+                          : (aiStatus === 'checking'
+                              ? 'background: var(--rs-info);'
+                              : (aiStatus === 'unconfigured' ? 'background: var(--rs-warning);' : 'background: var(--rs-danger);'))"></span>
+                <span class="status-layanan"
+                      :style="aiStatus === 'available'
+                          ? 'color: var(--rs-success);'
+                          : (aiStatus === 'checking'
+                              ? 'color: var(--rs-info);'
+                              : (aiStatus === 'unconfigured' ? 'color: var(--rs-warning);' : 'color: var(--rs-danger);'))"
+                      x-text="aiStatus === 'available' ? 'AI aktif' : (aiStatus === 'checking' ? 'Memeriksa...' : (aiStatus === 'unconfigured' ? 'AI belum diatur' : 'AI terbatas'))">Memeriksa...</span>
             </div>
 
             {{-- Daily Usage Counter --}}
@@ -51,11 +70,36 @@
                     </p>
                 </div>
                 <div class="kuota-penggunaan">
-                    <div class="kuota-terpakai" style="width: {{ $scanPercent }}%;"></div>
+                    <div class="kuota-terpakai"
+                         style="width: {{ $scanPercent }}%; background-color: {{ $scanPercent >= 90 ? 'var(--rs-danger)' : ($scanPercent >= 70 ? 'var(--rs-warning)' : 'var(--rs-success)') }};"></div>
                 </div>
             </div>
         </div>
     </div>
+
+    {{-- Peringatan Wajib Atur Model AI Pribadi --}}
+    @if(!$hasPersonalAi)
+    <div class="w-full p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+         role="alert"
+         style="background:var(--rs-warning-bg);border:1px solid var(--rs-warning-border);">
+        <div class="flex items-start gap-3 min-w-0">
+            <svg class="w-5 h-5 shrink-0 mt-0.5" style="color:var(--rs-warning);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+            <div class="min-w-0">
+                <p class="text-sm font-semibold" style="color:var(--rs-warning);">Model AI pribadi belum diatur</p>
+                <p class="text-xs leading-relaxed mt-0.5" style="color:var(--rs-text-2);">
+                    Setiap pengguna wajib menghubungkan API Key atau akun Google AI pribadinya terlebih dahulu sebelum memulai pemindaian berbasis AI.
+                </p>
+            </div>
+        </div>
+        <a href="{{ route('profile.ai') }}"
+           class="btn-secondary shrink-0 justify-center no-underline"
+           style="min-height:40px;font-size:13px;white-space:nowrap;">
+            Atur Model AI sekarang
+        </a>
+    </div>
+    @endif
 
     {{-- Error Banner --}}
     @if($errors->any())
@@ -197,12 +241,12 @@
                             </div>
                         </div>
 
-                        {{-- Notice when Intens is chosen --}}
-                        <div x-show="modeScan === 'intens'" x-transition class="w-full mt-2 p-3.5 rounded-lgflex items-start gap-2.5" style="border: 1px solid color-mix(in srgb, var(--rs-red-500) 25%, transparent); background: var(--rs-red-tint)">
-                            <svg class="w-4 h-4 text-rs-red shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        {{-- Notice when Intens is chosen (Netral/Info, bukan merah) --}}
+                        <div x-show="modeScan === 'intens'" x-transition class="w-full mt-2 p-3.5 rounded-lg flex items-start gap-2.5" style="border: 1px solid var(--rs-border); background: var(--rs-surface-3)">
+                            <svg class="w-4 h-4 shrink-0 mt-0.5" style="color:var(--rs-text-2)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
-                            <p class="text-xs leading-relaxed" style="color:var(--rs-red-400)">
+                            <p class="text-xs leading-relaxed" style="color:var(--rs-text-2)">
                                 <strong>Catatan Scan Intens:</strong> Memerlukan verifikasi kepemilikan domain. Anda akan diarahkan ke langkah verifikasi DNS atau meta-tag/file HTML sebelum pemindaian aktif berjalan.
                             </p>
                         </div>
@@ -221,16 +265,40 @@
                         </div>
                     </div>
 
-                    {{-- AI Connection Status Bar --}}
-                    <div class="koneksi-penyedia-AI"
-                         style="background: var(--rs-red-tint); border: 1px solid color-mix(in srgb, var(--rs-red-500) 20%, transparent);">
-                        <div class="div rs-status-dot" :class="aiStatus === 'checking' ? 'rs-pulse-dot' : ''" style="background: var(--rs-red-500);"></div>
+                    {{-- AI Connection Status Bar (Hijau saat terhubung, Amber saat belum diatur, Merah saat offline) --}}
+                    <div class="koneksi-penyedia-AI flex-wrap"
+                         :style="aiStatus === 'available'
+                             ? 'background: var(--rs-success-bg); border: 1px solid var(--rs-success-border);'
+                             : (aiStatus === 'checking'
+                                 ? 'background: var(--rs-surface-3); border: 1px solid var(--rs-border);'
+                                 : (aiStatus === 'unconfigured'
+                                     ? 'background: var(--rs-warning-bg); border: 1px solid var(--rs-warning-border);'
+                                     : 'background: var(--rs-danger-bg); border: 1px solid var(--rs-danger-border);'))">
+                        <div class="div rs-status-dot"
+                             :class="aiStatus === 'checking' ? 'rs-pulse-dot' : ''"
+                             :style="aiStatus === 'available'
+                                 ? 'background: var(--rs-success);'
+                                 : (aiStatus === 'checking'
+                                     ? 'background: var(--rs-info);'
+                                     : (aiStatus === 'unconfigured' ? 'background: var(--rs-warning);' : 'background: var(--rs-danger);'))"></div>
                         <span class="penyedia-aktif"
-                              style="color: var(--rs-red-400);"
-                              x-text="aiMessage">AI terhubung: google (gemini-3.5-flash-lite)</span>
-                        <span class="status-koneksi"
-                              style="color: var(--rs-red-400);"
-                              x-text="aiStatus === 'available' ? 'Terhubung' : (aiStatus === 'checking' ? 'Memeriksa' : 'Offline')">Terhubung</span>
+                              :style="aiStatus === 'available'
+                                  ? 'color: var(--rs-text);'
+                                  : (aiStatus === 'checking'
+                                      ? 'color: var(--rs-text-2);'
+                                      : (aiStatus === 'unconfigured' ? 'color: var(--rs-warning);' : 'color: var(--rs-danger);'))"
+                              x-text="aiMessage">Memeriksa koneksi AI...</span>
+                        <a x-show="aiStatus === 'unconfigured'"
+                           x-cloak
+                           href="{{ route('profile.ai') }}"
+                           class="text-xs font-semibold underline shrink-0"
+                           style="color: var(--rs-warning);">Atur Model AI</a>
+                        <span x-show="aiStatus !== 'unconfigured'"
+                              class="status-koneksi"
+                              :style="aiStatus === 'available'
+                                  ? 'color: var(--rs-success);'
+                                  : (aiStatus === 'checking' ? 'color: var(--rs-info);' : 'color: var(--rs-danger);')"
+                              x-text="aiStatus === 'available' ? 'Terhubung' : (aiStatus === 'checking' ? 'Memeriksa' : 'Offline')">Memeriksa</span>
                     </div>
 
                     {{-- AI Mode (Scan + AI vs Scan Tanpa AI) --}}
@@ -274,25 +342,82 @@
                         </div>
                     </div>
 
-                    {{-- Model Selector (Available when AI enabled) --}}
-                    <div class="div-3 transition-opacity duration-200" :class="modeAi === 'tanpa_ai' ? 'opacity-40 pointer-events-none' : ''">
+                    {{-- Model Selector Combobox (Opaque, Pencarian, Keyboard Nav, Centang, Bottom Sheet di Mobile) --}}
+                    <div class="div-3 transition-opacity duration-200"
+                         :class="modeAi === 'tanpa_ai' ? 'opacity-40 pointer-events-none' : ''"
+                         @keydown.escape.window="if (comboOpen) { comboOpen = false; $refs.urlModelTrigger && $refs.urlModelTrigger.focus(); }">
                         <label class="text-wrapper-7">Model AI yang Digunakan</label>
+                        <input type="hidden" name="model_ai" :value="selectedModel">
+
                         <div class="relative w-full">
-                            <select name="model_ai"
-                                    x-model="selectedModel"
-                                    @change="updateModelName()"
-                                    class="pemilih-model rs-input w-full text-xs font-sans appearance-none cursor-pointer">
-                                <template x-if="availableModels.length === 0">
-                                    <option :value="selectedModel" x-text="selectedModelName || 'Google AI (Gemini) — Default'"></option>
-                                </template>
-                                <template x-for="m in availableModels" :key="m.id">
-                                    <option :value="m.id" x-text="m.name + ' (' + m.provider + ')'" :selected="m.id === selectedModel"></option>
-                                </template>
-                            </select>
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5">
-                                <svg class="w-4 h-4 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <button x-ref="urlModelTrigger"
+                                    type="button"
+                                    @click="toggleCombo()"
+                                    @keydown.arrow-down.prevent="openAndMove(1)"
+                                    @keydown.arrow-up.prevent="openAndMove(-1)"
+                                    class="pemilih-model rs-input w-full text-xs font-sans flex items-center justify-between text-left cursor-pointer"
+                                    aria-haspopup="listbox"
+                                    :aria-expanded="comboOpen">
+                                <span class="truncate" style="color: var(--rs-text);" x-text="selectedModelLabel()"></span>
+                                <svg class="w-4 h-4 flex-shrink-0 transition-transform duration-150"
+                                     :class="comboOpen ? 'rotate-180' : ''"
+                                     style="color: var(--rs-text-3);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                 </svg>
+                            </button>
+
+                            {{-- Mobile Bottom Sheet Backdrop --}}
+                            <div x-show="comboOpen"
+                                 @click="comboOpen = false"
+                                 class="md:hidden fixed inset-0"
+                                 style="background: rgba(0,0,0,0.55); z-index: calc(var(--rs-z-modal) - 1);"
+                                 x-cloak></div>
+
+                            {{-- Panel Opaque Combobox --}}
+                            <div x-show="comboOpen"
+                                 @click.outside="comboOpen = false"
+                                 class="rs-dropdown-panel fixed md:absolute left-0 right-0 bottom-0 md:bottom-auto md:top-full md:mt-1.5 w-full"
+                                 style="z-index: var(--rs-z-modal);"
+                                 role="listbox"
+                                 aria-label="Daftar model AI"
+                                 x-cloak>
+                                <div class="md:hidden pt-2 pb-1 flex flex-col items-center">
+                                    <span class="w-10 h-1 rounded-full" style="background: var(--rs-border-strong);"></span>
+                                    <span class="text-xs font-semibold mt-2" style="color: var(--rs-text);">Pilih Model AI</span>
+                                </div>
+                                <div x-show="availableModels.length > 5" class="p-2" style="border-bottom: 1px solid var(--rs-border-subtle);">
+                                    <input x-ref="urlModelSearch"
+                                           type="text"
+                                           x-model="modelQuery"
+                                           @keydown.arrow-down.prevent="moveActive(1)"
+                                           @keydown.arrow-up.prevent="moveActive(-1)"
+                                           @keydown.enter.prevent="selectActive()"
+                                           placeholder="Cari model atau provider..."
+                                           class="rs-input w-full text-xs"
+                                           style="height: 34px; background: var(--rs-surface-2);">
+                                </div>
+                                <div class="max-h-60 overflow-y-auto p-1 space-y-0.5">
+                                    <template x-for="(m, idx) in filteredModels" :key="m.id">
+                                        <button type="button"
+                                                role="option"
+                                                :aria-selected="m.id === selectedModel"
+                                                :data-active="idx === activeIndex"
+                                                @click="chooseModel(m.id)"
+                                                @mouseenter="activeIndex = idx"
+                                                class="rs-dropdown-item">
+                                            <div class="min-w-0 flex-1 pr-2">
+                                                <p class="text-xs font-medium truncate" style="color: var(--rs-text);" x-text="m.name"></p>
+                                                <p class="text-[11px] truncate" style="color: var(--rs-text-3);" x-text="m.provider"></p>
+                                            </div>
+                                            <svg x-show="m.id === selectedModel" class="w-4 h-4 flex-shrink-0" style="color: var(--rs-text);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        </button>
+                                    </template>
+                                    <div x-show="filteredModels.length === 0" class="px-3 py-4 text-center text-xs" style="color: var(--rs-text-3);">
+                                        Tidak ada model yang cocok.
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -372,12 +497,12 @@
                             <span class="label-target">URL TARGET</span>
                             <div class="div-6 w-full overflow-hidden">
                                 <div class="img-wrapper shrink-0">
-                                    <svg class="vector-10 w-3.5 h-3.5 text-rs-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="vector-10 w-3.5 h-3.5" style="color:var(--rs-text-2)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
                                     </svg>
                                 </div>
                                 <span x-show="!targetUrl" class="target-belum-diisi">Belum diisi</span>
-                                <span x-show="targetUrl" x-text="targetUrl" class="text-sm font-mono truncate block w-full" style="color:var(--rs-red-400)" :title="targetUrl"></span>
+                                <span x-show="targetUrl" x-text="targetUrl" class="text-sm font-mono truncate block w-full" style="color:var(--rs-text)" :title="targetUrl"></span>
                             </div>
                         </div>
 
@@ -418,8 +543,8 @@
                                 <span class="text-wrapper-8">Otorisasi pengguna</span>
                                 <div class="nilai-konfigurasi">
                                     <span class="text-xs font-medium"
-                                          :class="disclaimerAccepted ? 'text-rs-red' : 'text-rs-muted'"
-                                          x-text="disclaimerAccepted ? 'Disetujui' : 'Belum disetujui'">Belum disetujui</span>
+                                          :style="disclaimerAccepted ? 'color: var(--rs-success);' : 'color: var(--rs-text-3);'"
+                                          x-text="disclaimerAccepted ? '✓ Disetujui' : 'Belum disetujui'">Belum disetujui</span>
                                 </div>
                             </div>
                         </div>
@@ -793,7 +918,7 @@
   flex: 0 0 auto;
   background-color: var(--rs-surface-2);
   border-radius: var(--rs-r-md);
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid var(--rs-border);
 }
 
@@ -816,7 +941,7 @@
   justify-content: center;
   position: relative;
   flex: 0 0 auto;
-  background-color: var(--rs-red-tint);
+  background-color: var(--rs-surface-3);
   border-radius: var(--rs-r-sm);
   border: 1px solid var(--rs-border);
 }
@@ -826,7 +951,7 @@
   width: fit-content;
   font-family: var(--rs-font-mono);
   font-weight: 700;
-  color: var(--rs-red-500);
+  color: var(--rs-text-2);
   font-size: 13px;
   letter-spacing: 0.05em;
   line-height: normal;
@@ -1015,7 +1140,7 @@
   flex: 0 0 auto;
 }
 
-/* Active option card */
+/* Active option card (Netral kontras, bukan tint merah) */
 .pemindaian-URL .pilihan-konfigurasi {
   display: flex;
   flex-direction: column;
@@ -1025,10 +1150,10 @@
   position: relative;
   flex: 1;
   flex-grow: 1;
-  background-color: var(--rs-red-tint);
+  background-color: var(--rs-surface-3);
   border-radius: var(--rs-r-sm);
   overflow: hidden;
-  border: 2px solid var(--rs-red-500);
+  border: 1.5px solid var(--rs-text);
 }
 
 /* Inactive option card */
@@ -1041,7 +1166,7 @@
   position: relative;
   flex: 1;
   flex-grow: 1;
-  background-color: var(--rs-surface-3);
+  background-color: var(--rs-surface-2);
   border-radius: var(--rs-r-sm);
   overflow: hidden;
   border: 1px solid var(--rs-border);
@@ -1080,7 +1205,7 @@
   width: 16px;
   height: 16px;
   border-radius: 8px;
-  border: 1.5px solid var(--rs-red-500);
+  border: 1.5px solid var(--rs-border-strong);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1091,7 +1216,7 @@
   position: relative;
   width: 8px;
   height: 8px;
-  background-color: var(--rs-red-500);
+  background-color: var(--rs-text);
   border-radius: 4px;
 }
 
@@ -1101,7 +1226,7 @@
   width: fit-content;
   font-family: var(--rs-font-mono);
   font-weight: 500;
-  color: var(--rs-red-500);
+  color: var(--rs-text-2);
   font-size: 10px;
   letter-spacing: 0.08em;
   line-height: normal;
@@ -1149,9 +1274,9 @@
   padding: 3px 8px;
   position: relative;
   flex: 0 0 auto;
-  background-color: var(--rs-red-tint);
+  background-color: var(--rs-surface-2);
   border-radius: var(--rs-r-xs);
-  border: 1px solid color-mix(in srgb, var(--rs-red-500) 25%, transparent);
+  border: 1px solid var(--rs-border);
 }
 
 .pemindaian-URL .nama-cakupan {
@@ -1159,9 +1284,9 @@
   width: fit-content;
   font-family: var(--rs-font-mono);
   font-weight: 500;
-  color: var(--rs-red-400);
+  color: var(--rs-text-2);
   font-size: 10px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   line-height: normal;
 }
 
@@ -1259,7 +1384,7 @@
 .pemindaian-URL .ringkasan-dan {
   display: flex;
   flex-direction: column;
-  width: 420px;
+  width: clamp(300px, 34%, 400px);
   align-items: flex-start;
   gap: 20px;
   position: relative;
@@ -1291,7 +1416,7 @@
   align-self: stretch;
   width: 100%;
   height: 2px;
-  background-color: var(--rs-red-500);
+  background-color: var(--rs-border-strong);
 }
 
 .pemindaian-URL .isi-ringkasan {
@@ -1409,7 +1534,7 @@
   position: relative;
   width: 5px;
   height: 5px;
-  background-color: var(--rs-red-500);
+  background-color: var(--rs-text-2);
   border-radius: 2.5px;
 }
 
@@ -1418,7 +1543,7 @@
   width: fit-content;
   font-family: var(--rs-font-sans);
   font-weight: 500;
-  color: var(--rs-red-400);
+  color: var(--rs-text);
   font-size: 13px;
   letter-spacing: 0;
   line-height: normal;
@@ -1433,8 +1558,8 @@
   width: 100%;
   flex: 0 0 auto;
   padding: 10px 12px;
-  background: color-mix(in srgb, var(--rs-red-500) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--rs-red-500) 20%, transparent);
+  background: var(--rs-surface-3);
+  border: 1px solid var(--rs-border);
   border-radius: var(--rs-r-sm);
 }
 
@@ -1487,7 +1612,7 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  background-color: var(--rs-red-tint);
+  background-color: var(--rs-surface-3);
   border-radius: var(--rs-r-sm);
   overflow: hidden;
   border: 1px solid var(--rs-border);
@@ -1536,10 +1661,11 @@
   align-self: stretch;
   width: 100%;
   flex: 0 0 auto;
-  background-color: var(--rs-red-tint);
+  background-color: var(--rs-surface-2);
   border-radius: var(--rs-r-md);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--rs-red-500) 25%, transparent);
+  border: 1px solid var(--rs-border);
+  border-left: 2px solid var(--rs-border-strong);
 }
 
 .pemindaian-URL .shield-alert {
@@ -1561,7 +1687,7 @@
 .pemindaian-URL .judul-legal {
   font-family: var(--rs-font-sans);
   font-weight: 600;
-  color: var(--rs-red-400);
+  color: var(--rs-text);
   font-size: 14px;
   letter-spacing: 0;
   position: relative;
@@ -1590,18 +1716,18 @@
 .pemindaian-URL .text-wrapper-10 {
   font-family: var(--rs-font-sans);
   font-weight: 600;
-  color: var(--rs-red-500);
+  color: var(--rs-text);
 }
 
 .pemindaian-URL .text-wrapper-11 {
-  color: var(--rs-red-400);
+  color: var(--rs-text);
+  font-weight: 500;
   text-decoration: underline;
   cursor: pointer;
-  transition: color 0.15s ease;
 }
 
-.pemindaian-URL .text-wrapper-11:hover {
-  color: var(--rs-red-300);
+.pemindaian-URL .text-rs-red {
+  color: var(--rs-text-2) !important;
 }
 
 .pemindaian-URL .text-wrapper-4 {
@@ -1652,13 +1778,72 @@ function urlScannerForm(config) {
         modeAi: config.initialModeAi || 'dengan_ai',
         modeRag: config.initialModeRag || 'dengan_rag',
         selectedModel: config.initialModelAi || '',
-        selectedModelName: 'Gemini 3.5 Flash Lite',
+        selectedModelName: 'Belum diatur',
         disclaimerAccepted: Boolean(config.initialDisclaimer),
         aiStatus: 'checking',
         aiMessage: 'Memeriksa status AI...',
         aiProvider: '',
         aiModel: '',
         availableModels: [],
+        comboOpen: false,
+        modelQuery: '',
+        activeIndex: 0,
+
+        get filteredModels() {
+            const q = this.modelQuery.trim().toLowerCase();
+            if (!q) return this.availableModels;
+            return this.availableModels.filter(m =>
+                (m.name && m.name.toLowerCase().includes(q)) ||
+                (m.provider && m.provider.toLowerCase().includes(q)) ||
+                (m.id && m.id.toLowerCase().includes(q))
+            );
+        },
+
+        selectedModelLabel() {
+            const found = this.availableModels.find(m => m.id === this.selectedModel);
+            if (found) return found.name + ' (' + found.provider + ')';
+            if (this.aiStatus === 'unconfigured') return 'Model AI belum diatur — atur di menu Model AI';
+            return this.selectedModelName || 'Memeriksa model...';
+        },
+
+        toggleCombo() {
+            this.comboOpen = !this.comboOpen;
+            if (this.comboOpen) {
+                this.modelQuery = '';
+                const idx = this.filteredModels.findIndex(m => m.id === this.selectedModel);
+                this.activeIndex = idx >= 0 ? idx : 0;
+                this.$nextTick(() => {
+                    if (this.$refs.urlModelSearch && window.innerWidth >= 768) {
+                        this.$refs.urlModelSearch.focus();
+                    }
+                });
+            }
+        },
+
+        openAndMove(step) {
+            if (!this.comboOpen) this.toggleCombo();
+            else this.moveActive(step);
+        },
+
+        moveActive(step) {
+            const len = this.filteredModels.length;
+            if (len === 0) return;
+            this.activeIndex = (this.activeIndex + step + len) % len;
+        },
+
+        selectActive() {
+            const item = this.filteredModels[this.activeIndex];
+            if (item) this.chooseModel(item.id);
+        },
+
+        chooseModel(id) {
+            this.selectedModel = id;
+            this.updateModelName();
+            this.comboOpen = false;
+            this.$nextTick(() => {
+                if (this.$refs.urlModelTrigger) this.$refs.urlModelTrigger.focus();
+            });
+        },
 
         init() {
             this.checkAiHealth();
@@ -1672,29 +1857,25 @@ function urlScannerForm(config) {
                 const d = await r.json();
                 this.aiStatus = d.status;
                 this.aiMessage = d.message || 'AI terhubung';
-                this.aiProvider = d.provider || 'google';
-                this.aiModel = d.model || 'gemini-2.5-flash';
+                this.aiProvider = d.provider || '';
+                this.aiModel = d.model || '';
                 this.availableModels = d.available_models || [];
 
                 if (!this.selectedModel && d.model) {
                     this.selectedModel = d.model;
                 }
                 this.updateModelName();
-
-                if (d.status !== 'available') {
-                    // Optional fallback behavior
-                }
             } catch (e) {
                 this.aiStatus = 'error';
                 this.aiMessage = 'Gagal memeriksa koneksi AI.';
-                this.aiProvider = 'google';
+                this.aiProvider = '';
                 this.aiModel = 'offline';
             }
         },
 
         updateModelName() {
             if (!this.selectedModel) {
-                this.selectedModelName = this.aiModel || 'Gemini 3.5 Flash Lite';
+                this.selectedModelName = this.aiModel || (this.aiStatus === 'unconfigured' ? 'Belum diatur' : 'Model AI pribadi');
                 return;
             }
             const found = this.availableModels.find(m => m.id === this.selectedModel);

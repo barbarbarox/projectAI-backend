@@ -6,7 +6,9 @@
     <title>Login OTP WhatsApp — RedSim</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script src="https://www.google.com/recaptcha/api.js?render={{ config('app.env') === 'local' ? env('RECAPTCHA_SITE_KEY') : env('RECAPTCHA_SITE_KEY') }}"></script>
+    @if(config('services.recaptcha.site_key'))
+    <script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site_key') }}"></script>
+    @endif
 </head>
 <body class="min-h-screen bg-[#0a0e1a] flex items-center justify-center p-4 antialiased">
     <div class="fixed inset-0 overflow-hidden pointer-events-none">
@@ -55,15 +57,39 @@
     </div>
     <script>
         document.addEventListener("DOMContentLoaded", function() {
+            const recaptchaKey = @json(config('services.recaptcha.site_key', ''));
             const form = document.querySelector("form");
+            const tokenInput = document.getElementById('g-recaptcha-response');
+            let submitting = false;
+
             form.addEventListener("submit", function(e) {
+                if (submitting) return;
+                if (!recaptchaKey || typeof grecaptcha === 'undefined') {
+                    return;
+                }
+
                 e.preventDefault();
-                grecaptcha.ready(function() {
-                    grecaptcha.execute('{{ env("RECAPTCHA_SITE_KEY") }}', {action: 'send_otp'}).then(function(token) {
-                        document.getElementById('g-recaptcha-response').value = token;
-                        form.submit();
+                submitting = true;
+                const submitOnce = function() { form.submit(); };
+                const fallbackTimer = setTimeout(submitOnce, 4000);
+
+                try {
+                    grecaptcha.ready(function() {
+                        grecaptcha.execute(recaptchaKey, { action: 'send_otp' })
+                            .then(function(token) {
+                                clearTimeout(fallbackTimer);
+                                tokenInput.value = token;
+                                submitOnce();
+                            })
+                            .catch(function() {
+                                clearTimeout(fallbackTimer);
+                                submitOnce();
+                            });
                     });
-                });
+                } catch (err) {
+                    clearTimeout(fallbackTimer);
+                    submitOnce();
+                }
             });
         });
     </script>

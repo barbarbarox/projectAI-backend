@@ -12,54 +12,72 @@
 @endphp
 
 <div class="space-y-6">
-    {{-- Skor Keamanan Overview --}}
+    {{-- Skor Keamanan Overview (Menggunakan util tunggal RsUi::getScoreTone & getStatusTone) --}}
     <div class="grid md:grid-cols-4 gap-4">
         <div class="rs-panel p-6 text-center">
             @php
-                $skorAI   = $scan->skor_keamanan ?? null;
-                $skorRep  = $data['skor_reputasi'] ?? 0;
-                // Gunakan skor AI jika tersedia, fallback ke skor reputasi
+                $skorAI    = $scan->skor_keamanan ?? null;
+                $skorRep   = $data['skor_reputasi'] ?? 0;
                 $skorUtama = $skorAI ?? $skorRep;
-                $colorUtama = $skorUtama >= 70 ? 'var(--rs-success)' : ($skorUtama >= 50 ? 'var(--rs-warning)' : 'var(--rs-sev-critical)');
-                $colorRep   = $skorRep  >= 70 ? 'var(--rs-success)' : ($skorRep  >= 50 ? 'var(--rs-warning)' : 'var(--rs-sev-critical)');
+                $toneUtama = \App\Support\RsUi::getScoreTone($skorUtama);
+                $toneRep   = \App\Support\RsUi::getScoreTone($skorRep);
             @endphp
-            <div class="text-4xl font-black" style="color: {{ $colorUtama }}">{{ $skorUtama }}</div>
+            <div class="text-4xl font-black rs-tabular" style="color: {{ $toneUtama['color'] }}">{{ $skorUtama }}<span class="text-sm font-normal" style="color:var(--rs-text-3)">/100</span></div>
+            <div class="mt-1.5">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded"
+                      style="background:{{ $toneUtama['bg'] }};color:{{ $toneUtama['color'] }};border:1px solid {{ $toneUtama['border'] }};">
+                    {!! \App\Support\RsUi::renderIcon($toneUtama['icon'], 12) !!}
+                    <span>{{ $toneUtama['label'] }}</span>
+                </span>
+            </div>
             @if($skorAI !== null)
-                <p class="text-xs mt-1 font-semibold" style="color:var(--rs-text-2)">Skor Keamanan</p>
-                <p class="text-[10px] mt-0.5" style="color:var(--rs-text-4)">Analisis AI (0–100)</p>
+                <p class="text-xs mt-1.5 font-semibold" style="color:var(--rs-text-2)">Skor Keamanan</p>
+                <p class="text-[10px] mt-0.5" style="color:var(--rs-text-3)">Analisis AI (0–100)</p>
                 @if($skorRep != $skorAI)
                 <div class="mt-2 pt-2" style="border-top:1px solid var(--rs-border)">
-                    <span class="text-sm font-semibold" style="color:{{ $colorRep }}">{{ $skorRep }}</span>
-                    <p class="text-[10px]" style="color:var(--rs-text-4)">Skor Reputasi (VT/URLScan)</p>
+                    <span class="text-sm font-semibold rs-tabular" style="color:{{ $toneRep['color'] }}">{{ $skorRep }}/100 ({{ $toneRep['label'] }})</span>
+                    <p class="text-[10px]" style="color:var(--rs-text-3)">Skor Reputasi (VT/URLScan)</p>
                 </div>
                 @endif
             @else
-                <p class="text-xs mt-1" style="color:var(--rs-text-3)">Skor Reputasi</p>
-                <p class="text-[10px] mt-0.5" style="color:var(--rs-text-4)">VirusTotal / URLScan</p>
+                <p class="text-xs mt-1.5" style="color:var(--rs-text-3)">Skor Reputasi</p>
+                <p class="text-[10px] mt-0.5" style="color:var(--rs-text-3)">VirusTotal / URLScan</p>
             @endif
         </div>
-        <div class="rs-panel p-6 text-center">
+        <div class="rs-panel p-6 text-center flex flex-col items-center justify-center">
             @php
                 $status = $data['status'] ?? 'unknown';
-                $statusColor = match($status) { 'aman' => 'text-green-400', 'mencurigakan' => 'text-yellow-400', 'berbahaya' => 'text-red-400', default => 'text-gray-400' };
-                $statusLabel = match($status) { 'aman' => 'Aman', 'mencurigakan' => 'Mencurigakan', 'berbahaya' => 'Berbahaya', default => 'Tidak Diketahui' };
+                $stTone = \App\Support\RsUi::getStatusTone($status);
             @endphp
-            <div class="text-lg font-bold {{ $statusColor }} flex items-center justify-center gap-2">
-                @if($status === 'aman') <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                @elseif($status === 'mencurigakan') <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                @elseif($status === 'berbahaya') <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path></svg>
-                @else <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                @endif
-                {{ $statusLabel }}
+            <div class="text-lg font-bold flex items-center justify-center gap-2" style="color: {{ $stTone['color'] }};">
+                {!! \App\Support\RsUi::renderIcon($stTone['icon'], 18) !!}
+                <span>{{ $stTone['label'] }}</span>
             </div>
             <p class="text-xs mt-1" style="color:var(--rs-text-3)">Status Keamanan</p>
         </div>
-        <div class="rs-panel p-6 text-center">
-            <div class="text-lg font-bold" style="color:var(--rs-text)">{{ $data['virustotal']['malicious_count'] ?? 0 }}/{{ $data['virustotal']['total_engines'] ?? 0 }}</div>
+        <div class="rs-panel p-6 text-center flex flex-col items-center justify-center">
+            @php
+                $vtMal = (int) ($data['virustotal']['malicious_count'] ?? 0);
+                $vtTot = (int) ($data['virustotal']['total_engines'] ?? 0);
+                $vtTone = \App\Support\RsUi::getCountTone($vtMal, 'danger');
+            @endphp
+            <div class="text-lg font-bold rs-tabular" style="color:{{ $vtTone['color'] }}">{{ $vtMal }}/{{ $vtTot }}</div>
+            <span class="text-[11px] mt-0.5 inline-flex items-center gap-1" style="color:{{ $vtTone['subColor'] }}">
+                {!! \App\Support\RsUi::renderIcon($vtTone['icon'], 11) !!}
+                <span>{{ $vtMal === 0 ? 'Aman (0 deteksi)' : $vtMal . ' vendor menandai' }}</span>
+            </span>
             <p class="text-xs mt-1" style="color:var(--rs-text-3)">Vendor VT Flag</p>
         </div>
-        <div class="rs-panel p-6 text-center">
-            <div class="text-lg font-bold {{ ($data['security_headers']['skor'] ?? 0) >= 70 ? 'text-green-400' : (($data['security_headers']['skor'] ?? 0) >= 40 ? 'text-yellow-400' : 'text-red-400') }}">{{ $data['security_headers']['skor'] ?? 0 }}/100</div>
+        <div class="rs-panel p-6 text-center flex flex-col items-center justify-center">
+            @php
+                $hdrSkor = $data['security_headers']['skor'] ?? 0;
+                $hdrTone = \App\Support\RsUi::getScoreTone($hdrSkor);
+            @endphp
+            <div class="text-lg font-bold rs-tabular" style="color:{{ $hdrTone['color'] }}">{{ $hdrSkor }}/100</div>
+            <span class="text-[11px] mt-0.5 inline-flex items-center gap-1" style="color:{{ $hdrTone['color'] }}">
+                {!! \App\Support\RsUi::renderIcon($hdrTone['icon'], 11) !!}
+                <span>{{ $hdrTone['label'] }}</span>
+            </span>
             <p class="text-xs mt-1" style="color:var(--rs-text-3)">Skor Headers</p>
         </div>
     </div>
@@ -75,11 +93,12 @@
             <div class="rs-panel p-3 text-center">
                 @php
                     $bSkor = $breakdown[$key]['skor'] ?? 0;
-                    $bColor = $bSkor >= 70 ? 'text-green-400' : ($bSkor >= 40 ? 'text-yellow-400' : 'text-red-400');
+                    $bTone = \App\Support\RsUi::getScoreTone($bSkor);
                 @endphp
-                <div class="text-lg font-bold {{ $bColor }}">{{ $bSkor }}</div>
-                <p class="text-xs " style="color:var(--rs-text-3)">{{ $label }}</p>
-                <p class="text-[10px] " style="color:var(--rs-text-4)">{{ $breakdown[$key]['bobot'] ?? '' }}</p>
+                <div class="text-lg font-bold rs-tabular" style="color:{{ $bTone['color'] }}">{{ $bSkor }}</div>
+                <p class="text-[11px] font-medium" style="color:{{ $bTone['color'] }}">{{ $bTone['label'] }}</p>
+                <p class="text-xs mt-0.5" style="color:var(--rs-text-2)">{{ $label }}</p>
+                <p class="text-[10px]" style="color:var(--rs-text-3)">{{ $breakdown[$key]['bobot'] ?? '' }}</p>
             </div>
             @endif
             @endforeach
@@ -252,7 +271,7 @@
             <div>
                 <p class="text-xs mb-1" style="color:var(--rs-text-3)">MX Records</p>
                 @foreach($dns['mx_records'] as $mx)
-                <div class="text-xs " style="color:var(--rs-text-2)"><span class="" style="color:var(--rs-text-3)">[{{ $mx['priority'] ?? '?' }}]</span> {{ $mx['host'] ?? '' }}</div>
+                <div class="text-xs " style="color:var(--rs-text-2)"><span style="color:var(--rs-text-3)">[{{ $mx['priority'] ?? '?' }}]</span> {{ $mx['host'] ?? '' }}</div>
                 @endforeach
             </div>
             @endif
@@ -719,7 +738,34 @@
 
     {{-- Action Buttons --}}
     <div class="glitch-container mt-4 mb-2">
-        <button @click="$dispatch('open-ai-chat')" class="glitch-radio-wrapper active bg-transparent border-0 p-0 text-left cursor-pointer" style="outline: none;">
+        {{-- Tanya AI — inject scan context into chat widget --}}
+        @php
+            $topTemuan = $scan->temuan
+                ->sortByDesc(fn($t) => ['kritis'=>4,'tinggi'=>3,'sedang'=>2,'rendah'=>1,'info'=>0][$t->tingkat_keparahan ?? 'info'] ?? 0)
+                ->take(5)
+                ->values();
+            $ctxLines = [
+                '=== RINGKASAN HASIL PEMINDAIAN REDSIM ===',
+                'Target   : ' . $scan->target,
+                'Mode     : ' . ucfirst($scan->mode_scan),
+                'Tanggal  : ' . $scan->created_at->format('d M Y H:i'),
+            ];
+            if ($scan->skor_keamanan !== null) $ctxLines[] = 'Skor AI  : ' . $scan->skor_keamanan . '/100';
+            if (!empty($data['skor_reputasi'])) $ctxLines[] = 'Skor Reputasi: ' . $data['skor_reputasi'] . '/100';
+            if ($scan->verdict) $ctxLines[] = 'Verdict AI: ' . \Illuminate\Support\Str::limit($scan->verdict, 200);
+            if ($topTemuan->isNotEmpty()) {
+                $ctxLines[] = "\nTemuan Utama:";
+                foreach ($topTemuan as $t) {
+                    $ctxLines[] = '- [' . strtoupper($t->tingkat_keparahan ?? '-') . '] ' . \Illuminate\Support\Str::limit($t->judul ?? $t->title ?? '-', 120);
+                }
+            }
+            $ctxLines[] = '=== AKHIR RINGKASAN ===';
+            $scanCtx = implode("\n", $ctxLines);
+            $preQ = 'Saya baru saja menyelesaikan pemindaian terhadap ' . $scan->target . '. Berdasarkan hasil tersebut, apa langkah mitigasi yang paling penting untuk dilakukan?';
+        @endphp
+        <button
+            onclick="window.dispatchEvent(new CustomEvent('open-ai-chat', { detail: { source: 'scan', title: 'Pemindaian: {{ addslashes($scan->target) }}', content: {{ json_encode($scanCtx) }}, preQuestion: {{ json_encode($preQ) }} } }))"
+            class="glitch-radio-wrapper active bg-transparent border-0 p-0 text-left cursor-pointer" style="outline: none;">
             <div class="glitch-btn">
                 Tanya AI<span aria-hidden="">_</span>
                 <span class="glitch-btn__glitch" aria-hidden="">_Tanya_AI_</span>

@@ -30,7 +30,9 @@
         }
       }
     </script>
-    <script src="https://www.google.com/recaptcha/api.js?render={{ env('RECAPTCHA_SITE_KEY') }}"></script>
+    @if(config('services.recaptcha.site_key'))
+    <script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site_key') }}"></script>
+    @endif
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
       *, *::before, *::after { -webkit-font-smoothing: antialiased; box-sizing: border-box; }
@@ -325,18 +327,55 @@
   </footer>
 
 <script>
-grecaptcha.ready(function() {
-    grecaptcha.execute('{{ env("RECAPTCHA_SITE_KEY") }}', {action: 'register'}).then(function(token) {
-        document.getElementById('g-recaptcha-response').value = token;
+(function() {
+    const recaptchaKey = @json(config('services.recaptcha.site_key', ''));
+    const form = document.getElementById('registerForm');
+    const tokenInput = document.getElementById('g-recaptcha-response');
+
+    if (recaptchaKey && typeof grecaptcha !== 'undefined') {
+        try {
+            grecaptcha.ready(function() {
+                grecaptcha.execute(recaptchaKey, { action: 'register' })
+                    .then(function(token) { tokenInput.value = token; })
+                    .catch(function() {});
+            });
+        } catch (err) {}
+    }
+
+    let submitting = false;
+    form.addEventListener('submit', function(e) {
+        if (submitting) return;
+        if (!recaptchaKey || typeof grecaptcha === 'undefined') {
+            return;
+        }
+
+        e.preventDefault();
+        submitting = true;
+
+        const submitOnce = function() {
+            form.submit();
+        };
+        const fallbackTimer = setTimeout(submitOnce, 4000);
+
+        try {
+            grecaptcha.ready(function() {
+                grecaptcha.execute(recaptchaKey, { action: 'register' })
+                    .then(function(token) {
+                        clearTimeout(fallbackTimer);
+                        tokenInput.value = token;
+                        submitOnce();
+                    })
+                    .catch(function() {
+                        clearTimeout(fallbackTimer);
+                        submitOnce();
+                    });
+            });
+        } catch (err) {
+            clearTimeout(fallbackTimer);
+            submitOnce();
+        }
     });
-});
-document.getElementById('registerForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    grecaptcha.execute('{{ env("RECAPTCHA_SITE_KEY") }}', {action: 'register'}).then(function(token) {
-        document.getElementById('g-recaptcha-response').value = token;
-        document.getElementById('registerForm').submit();
-    });
-});
+})();
 </script>
 </body>
 </html>

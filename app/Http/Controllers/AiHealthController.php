@@ -2,90 +2,63 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AiConfiguration;
+use App\Models\UserAiConfig;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class AiHealthController extends Controller
 {
     /**
-     * Quick check if AI service is reachable.
+     * Quick check if the authenticated user has configured their personal AI model.
      * Returns JSON with status & details.
      */
     public function check(): JsonResponse
     {
         try {
-            $userId = \Illuminate\Support\Facades\Auth::id();
-            $userConfig = $userId ? \App\Models\UserAiConfig::getActiveForUser($userId) : null;
-            $config = $userConfig ?? AiConfiguration::getActiveWithModel();
-            
+            $userId = Auth::id();
+            $userConfig = $userId ? UserAiConfig::getActiveForUser($userId) : null;
+
             $geminiService = app(\App\Services\GeminiService::class);
             $availableModels = $geminiService->getAvailableModels($userId);
 
-            if (!$config) {
-                // Fallback: cek .env
-                $envKey = env('GEMINI_API_KEY');
-                if (empty($envKey)) {
-                    return response()->json([
-                        'status' => 'unavailable',
-                        'message' => 'Tidak ada API Key AI yang dikonfigurasi.',
-                        'provider' => null,
-                        'model' => null,
-                        'available_models' => $availableModels,
-                    ]);
-                }
-
-                // Test env key
-                return $this->testEnvKey($envKey, $availableModels);
+            if (!$userConfig || empty($userConfig->getActiveKey())) {
+                return response()->json([
+                    'status' => 'unconfigured',
+                    'configured' => false,
+                    'message' => 'Model AI pribadi belum diatur. Silakan hubungkan API Key atau Google OAuth Anda terlebih dahulu.',
+                    'provider' => null,
+                    'model' => null,
+                    'setup_url' => route('profile.ai'),
+                    'available_models' => [],
+                ]);
             }
 
-            $provider = $config->provider;
-            if ($config instanceof \App\Models\AiConfiguration) {
-                $provider = $config->detected_provider ?? $config->provider;
-            }
-            
-            $model = $config->selected_model;
+            $provider = $userConfig->provider;
+            $model = $userConfig->selected_model;
 
             return response()->json([
                 'status' => 'available',
+                'configured' => true,
                 'message' => "AI terhubung: {$provider} ({$model})",
                 'provider' => $provider,
                 'model' => $model,
+                'setup_url' => route('profile.ai'),
                 'available_models' => $availableModels,
             ]);
         } catch (\Exception $e) {
             Log::error('AI Health Check gagal: ' . $e->getMessage());
             return response()->json([
                 'status' => 'error',
+                'configured' => false,
                 'message' => 'Gagal memeriksa koneksi AI: ' . $e->getMessage(),
                 'provider' => null,
                 'model' => null,
+                'setup_url' => route('profile.ai'),
+                'available_models' => [],
             ]);
         }
-    }
-
-    protected function testEnvKey(string $key, array $availableModels): JsonResponse
-    {
-        $model = env('GEMINI_MODEL', 'gemini-3.5-flash-lite');
-
-        if (str_starts_with($key, 'gsk_')) {
-            return response()->json([
-                'status' => 'available',
-                'message' => "AI terhubung: Groq ({$model})",
-                'provider' => 'groq',
-                'model' => $model,
-                'available_models' => $availableModels,
-            ]);
-        }
-
-        return response()->json([
-            'status' => 'available',
-            'message' => "AI terhubung: Google Gemini ({$model})",
-            'provider' => 'google',
-            'model' => $model,
-            'available_models' => $availableModels,
-        ]);
     }
 
     /**

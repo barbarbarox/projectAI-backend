@@ -140,7 +140,13 @@ PROMPT;
             Log::error('Simulasi AI gagal: ' . $e->getMessage());
 
             $pesan = 'Gagal menjalankan simulasi AI.';
-            if (str_contains($e->getMessage(), '429')) {
+            if (str_contains($e->getMessage(), 'belum mengatur Model AI') || str_contains($e->getMessage(), 'belum dikonfigurasi')) {
+                return response()->json([
+                    'sukses'    => false,
+                    'setup_url' => route('profile.ai'),
+                    'pesan'     => 'Anda belum mengatur Model AI pribadi. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu di halaman Model AI (/profil/ai).',
+                ], 422);
+            } elseif (str_contains($e->getMessage(), '429')) {
                 $pesan = 'Batas API AI tercapai (Rate Limit). Silakan tunggu beberapa saat.';
             } elseif (str_contains($e->getMessage(), '401') || str_contains($e->getMessage(), '403')) {
                 $pesan = 'API Key tidak valid atau tidak memiliki akses. Periksa konfigurasi AI Anda.';

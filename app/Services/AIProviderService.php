@@ -390,29 +390,43 @@ class AIProviderService
     }
 
     /**
-     * Generate response menggunakan provider yang terdeteksi.
+     * Generate response menggunakan provider yang terdeteksi (mendukung gambar multimodal).
+     *
+     * @param  array{mime_type: string, data: string}|null $image
      */
-    public function generate(string $provider, string $apiKey, string $model, string $prompt, bool $isJson = true): string
+    public function generate(string $provider, string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null): string
     {
+        // Jika ada lampiran gambar tapi provider yang dipilih tidak mendukung vision, arahkan ke Google Gemini Vision (gemini-3.1-flash-lite)
+        if (!empty($image['data']) && in_array($provider, ['groq', 'nvidia'], true)) {
+            $googleKey = $this->getGoogleAdminApiKey();
+            if ($googleKey) {
+                try {
+                    return $this->generateGoogle($googleKey, 'gemini-3.1-flash-lite', $prompt, $isJson, $image);
+                } catch (\Throwable $e) {
+                    Log::warning('[AIProviderService] Fallback vision ke Google Gemini gagal: ' . $e->getMessage());
+                }
+            }
+        }
+
         return match ($provider) {
-            'google' => $this->generateGoogle($apiKey, $model, $prompt, $isJson),
-            'openai' => $this->generateOpenAI($apiKey, $model, $prompt, $isJson),
-            'anthropic' => $this->generateAnthropic($apiKey, $model, $prompt, $isJson),
-            'openrouter' => $this->generateOpenRouter($apiKey, $model, $prompt, $isJson),
-            'groq' => $this->generateGroq($apiKey, $model, $prompt, $isJson),
-            'nvidia' => $this->generateNvidia($apiKey, $model, $prompt, $isJson),
-            default => throw new \RuntimeException("Provider tidak didukung: {$provider}"),
+            'google'     => $this->generateGoogle($apiKey, $model, $prompt, $isJson, $image),
+            'openai'     => $this->generateOpenAI($apiKey, $model, $prompt, $isJson, $image),
+            'anthropic'  => $this->generateAnthropic($apiKey, $model, $prompt, $isJson, $image),
+            'openrouter' => $this->generateOpenRouter($apiKey, $model, $prompt, $isJson, $image),
+            'groq'       => $this->generateGroq($apiKey, $model, $prompt, $isJson),
+            'nvidia'     => $this->generateNvidia($apiKey, $model, $prompt, $isJson),
+            default      => throw new \RuntimeException("Provider tidak didukung: {$provider}"),
         };
     }
 
-    protected function generateGoogle(string $apiKey, string $model, string $prompt, bool $isJson = true): string
+    protected function generateGoogle(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null): string
     {
         $maxTokens = max((int) env('AI_MAX_TOKENS', 4096), 4096);
 
-        // Guard: model tidak boleh kosong — gunakan gemini-2.0-flash sebagai fallback stabil
-        if (empty(trim($model))) {
-            $model = 'gemini-2.0-flash';
-            Log::warning('[generateGoogle] Model kosong terdeteksi, fallback ke gemini-2.0-flash');
+        // Guard: model tidak boleh kosong atau model lama yang sudah dihapus Google (2.0-flash / 2.5-flash / 4-carbon free tier)
+        $deprecatedOrZeroQuota = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash-preview-05-20', 'gemini-4-carbon', 'gemini-3.8-flash'];
+        if (empty(trim($model)) || in_array(strtolower(trim($model)), $deprecatedOrZeroQuota, true)) {
+            $model = 'gemini-3.1-flash-lite';
         }
 
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
@@ -423,24 +437,21 @@ class AIProviderService
         $isOAuth = str_starts_with($apiKey, 'ya29.') || strlen($apiKey) > 200;
 
         if ($isOAuth) {
-            // Karena scope OAuth sekarang hanya untuk identitas (agar tidak ada warning unverified app),
-            // kita gunakan Admin API Key (dari env) untuk melakukan generate aktual ke Gemini API.
             $adminApiKey = $this->getGoogleAdminApiKey();
             if ($adminApiKey) {
-                $url .= "?key={$adminApiKey}";
+                $keyParam = "?key={$adminApiKey}";
             } else {
                 Log::error('Google OAuth AI: tidak ada Admin API Key (GOOGLE_GEMINI_API_KEY) yang ditemukan.');
                 throw new \RuntimeException('Sistem tidak memiliki Admin API Key untuk Google AI.');
             }
         } else {
-            // API key biasa: tambahkan sebagai query param
-            $url .= "?key={$apiKey}";
+            $keyParam = "?key={$apiKey}";
         }
 
         $generationConfig = [
-            'temperature'     => 0.35,   // Lebih deterministik untuk analisis keamanan teknis
+            'temperature'     => 0.30,
             'maxOutputTokens' => $maxTokens,
-            'topP'            => 0.90,   // Nucleus sampling — pertahankan keberagaman output
+            'topP'            => 0.90,
             'topK'            => 40,
         ];
 
@@ -448,43 +459,68 @@ class AIProviderService
             $generationConfig['responseMimeType'] = 'application/json';
         }
 
-        // Retry otomatis jika terkena 503 (Overloaded) atau 429 (Rate Limit)
-        $response = Http::timeout(120)
-            ->retry(3, 2000, function ($exception, $request) {
-                if ($exception instanceof \Illuminate\Http\Client\RequestException && $exception->response) {
-                    return in_array($exception->response->status(), [429, 500, 502, 503, 504]);
-                }
-                return true;
-            }, throw: false)
-            ->withHeaders($headers)
-            ->post($url, [
-                'contents' => [['parts' => [['text' => $prompt]]]],
-                'generationConfig' => $generationConfig,
-            ]);
-
-        // Jika model spesifik overload (503) dan bukan gemini-2.0-flash, coba fallback ke gemini-2.0-flash yang stabil
-        if (!$response->successful() && $response->status() === 503 && !str_contains($model, 'gemini-2.0-flash')) {
-            Log::warning("[Google AI] Model {$model} overloaded (503). Mencoba fallback otomatis ke gemini-2.0-flash...");
-            $fallbackUrl = preg_replace('/models\/[^:]+:/', 'models/gemini-2.0-flash:', $url);
-            $response = Http::timeout(120)
-                ->withHeaders($headers)
-                ->post($fallbackUrl, [
-                    'contents' => [['parts' => [['text' => $prompt]]]],
-                    'generationConfig' => $generationConfig,
-                ]);
+        $parts = [['text' => $prompt]];
+        if (!empty($image['data']) && !empty($image['mime_type'])) {
+            $parts[] = [
+                'inlineData' => [
+                    'mimeType' => $image['mime_type'],
+                    'data'     => $image['data'],
+                ],
+            ];
         }
 
-        if (!$response->successful()) {
-            Log::error('Google AI Error (isOAuth=' . ($isOAuth ? 'true' : 'false') . '): ' . $response->body());
-            throw new \RuntimeException('Google AI gagal: ' . $response->status());
+        // Daftar model kandidat berurutan jika model utama terkena 404/429/503/timeout
+        $candidateModels = array_values(array_unique([$model, 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite']));
+        $response = null;
+
+        foreach ($candidateModels as $tryModel) {
+            $tryUrl = "https://generativelanguage.googleapis.com/v1beta/models/{$tryModel}:generateContent{$keyParam}";
+            try {
+                $response = Http::timeout(25)
+                    ->withHeaders($headers)
+                    ->post($tryUrl, [
+                        'contents'         => [['parts' => $parts]],
+                        'generationConfig' => $generationConfig,
+                    ]);
+
+                if ($response->successful()) {
+                    break;
+                }
+
+                Log::warning("[Google AI] Model {$tryModel} gagal (HTTP {$response->status()}), mencoba model Gemini berikutnya...");
+            } catch (\Throwable $e) {
+                Log::warning("[Google AI] Model {$tryModel} timeout/error ({$e->getMessage()}), mencoba model Gemini berikutnya...");
+            }
+        }
+
+        if (!$response || !$response->successful()) {
+            $status = $response ? $response->status() : 'TIMEOUT';
+            $body   = $response ? $response->body() : 'No response';
+            Log::error('Google AI Error (isOAuth=' . ($isOAuth ? 'true' : 'false') . '): ' . $body);
+            throw new \RuntimeException('Google AI gagal: ' . $status);
+        }
+
+        // Ekstrak teks jawaban (abaikan part internal 'thought' jika model menyertakan reasoning parts)
+        $respParts = $response->json('candidates.0.content.parts') ?? [];
+        $answerTexts = [];
+        foreach ($respParts as $rp) {
+            if (!empty($rp['thought'])) {
+                continue;
+            }
+            if (isset($rp['text']) && is_string($rp['text'])) {
+                $answerTexts[] = $rp['text'];
+            }
+        }
+
+        if (!empty($answerTexts)) {
+            return implode("\n", $answerTexts);
         }
 
         return $response->json('candidates.0.content.parts.0.text') ?? '{}';
     }
 
     /**
-     * Ambil Google API key dari env atau admin config (database).
-     * Digunakan untuk scope peruserquota yang memerlukan developer key + OAuth user token.
+     * Ambil Google API key dari env untuk scope OAuth peruserquota.
      */
     protected function getGoogleAdminApiKey(): ?string
     {
@@ -500,27 +536,6 @@ class AIProviderService
             return $geminiKey;
         }
 
-        // Prioritas 3: cari dari admin config di database
-        try {
-            $configs = \App\Models\AiConfiguration::where('is_active', true)
-                ->where(function($q) {
-                    $q->where('provider', 'google')
-                      ->orWhere('detected_provider', 'google');
-                })
-                ->orderByDesc('is_default')
-                ->get();
-
-            foreach ($configs as $config) {
-                $key = $config->api_key;
-                // Google AI Studio key selalu dimulai dengan 'AIza' atau 'AQ.'
-                if ($key && (str_starts_with($key, 'AIza') || str_starts_with($key, 'AQ.'))) {
-                    return $key;
-                }
-            }
-        } catch (\Exception $e) {
-            Log::warning('Gagal ambil Google admin API key dari DB: ' . $e->getMessage());
-        }
-
         return null;
     }
 
@@ -533,12 +548,85 @@ class AIProviderService
         return $this->getGoogleAdminApiKey();
     }
 
-    protected function generateOpenAI(string $apiKey, string $model, string $prompt, bool $isJson = true): string
+    /**
+     * Coba buat gambar secara native menggunakan model Gemini Image (gemini-2.5-flash-image / gemini-3.1-flash-image).
+     * Mengembalikan null jika akun berada pada Free Tier yang membatasi kuota model image (HTTP 429).
+     *
+     * @param  array{mime_type: string, data: string}|null $referenceImage
+     * @return array{text: string, generated_image: string, engine: string}|null
+     */
+    public function tryGenerateGoogleNativeImage(string $apiKey, string $prompt, ?array $referenceImage = null): ?array
+    {
+        $parts = [
+            ['text' => "Create a clear, high-quality image for: {$prompt}. Also provide a concise explanation in Bahasa Indonesia."],
+        ];
+        if (!empty($referenceImage['data']) && !empty($referenceImage['mime_type'])) {
+            $parts[] = [
+                'inlineData' => [
+                    'mimeType' => $referenceImage['mime_type'],
+                    'data'     => $referenceImage['data'],
+                ],
+            ];
+        }
+
+        foreach (['gemini-2.5-flash-image', 'gemini-3.1-flash-image'] as $imgModel) {
+            try {
+                $url = "https://generativelanguage.googleapis.com/v1beta/models/{$imgModel}:generateContent?key={$apiKey}";
+                $resp = Http::timeout(30)->post($url, [
+                    'contents'         => [['parts' => $parts]],
+                    'generationConfig' => [
+                        'responseModalities' => ['TEXT', 'IMAGE'],
+                    ],
+                ]);
+
+                if (!$resp->successful()) {
+                    continue;
+                }
+
+                $candParts = $resp->json('candidates.0.content.parts') ?? [];
+                $imgB64    = null;
+                $imgMime   = 'image/png';
+                $textOut   = '';
+
+                foreach ($candParts as $cp) {
+                    if (!empty($cp['inlineData']['data'])) {
+                        $imgB64  = $cp['inlineData']['data'];
+                        $imgMime = $cp['inlineData']['mimeType'] ?? 'image/png';
+                    }
+                    if (!empty($cp['text'])) {
+                        $textOut .= $cp['text'] . "\n";
+                    }
+                }
+
+                if ($imgB64) {
+                    return [
+                        'text'            => trim($textOut) ?: "Berikut adalah gambar yang dibuat oleh **{$imgModel}** untuk: *{$prompt}*.",
+                        'generated_image' => "data:{$imgMime};base64,{$imgB64}",
+                        'engine'          => $imgModel,
+                    ];
+                }
+            } catch (\Throwable $e) {
+                Log::debug("[tryGenerateGoogleNativeImage] {$imgModel} skip: " . $e->getMessage());
+            }
+        }
+
+        return null;
+    }
+
+    protected function generateOpenAI(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null): string
     {
         $maxTokens = max((int) env('AI_MAX_TOKENS', 4096), 4096);
+        $content   = $prompt;
+        if (!empty($image['data']) && !empty($image['mime_type'])) {
+            $content = [
+                ['type' => 'text', 'text' => $prompt],
+                ['type' => 'image_url', 'image_url' => ['url' => "data:{$image['mime_type']};base64,{$image['data']}"]],
+            ];
+        }
+
         $payload = [
             'model'       => $model,
-            'messages'    => [['role' => 'user', 'content' => $prompt]],
+            'messages'    => [['role' => 'user', 'content' => $content]],
             'temperature' => 0.35,
             'top_p'       => 0.90,
             'max_tokens'  => $maxTokens,
@@ -554,10 +642,25 @@ class AIProviderService
         return $response->json('choices.0.message.content') ?? '{}';
     }
 
-    protected function generateAnthropic(string $apiKey, string $model, string $prompt, bool $isJson = true): string
+    protected function generateAnthropic(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null): string
     {
         $maxTokens  = max((int) env('AI_MAX_TOKENS', 4096), 4096);
         $promptText = $isJson ? $prompt . "\n\nIMPORTANT: Return valid JSON only, no markdown, no commentary." : $prompt;
+
+        $content = $promptText;
+        if (!empty($image['data']) && !empty($image['mime_type'])) {
+            $content = [
+                [
+                    'type'   => 'image',
+                    'source' => [
+                        'type'       => 'base64',
+                        'media_type' => $image['mime_type'],
+                        'data'       => $image['data'],
+                    ],
+                ],
+                ['type' => 'text', 'text' => $promptText],
+            ];
+        }
 
         $response = Http::timeout(180)
             ->withHeaders(['x-api-key' => $apiKey, 'anthropic-version' => '2023-06-01', 'content-type' => 'application/json'])
@@ -566,18 +669,26 @@ class AIProviderService
                 'max_tokens'  => $maxTokens,
                 'temperature' => 0.35,
                 'top_p'       => 0.90,
-                'messages'    => [['role' => 'user', 'content' => $promptText]],
+                'messages'    => [['role' => 'user', 'content' => $content]],
             ]);
         if (!$response->successful()) throw new \RuntimeException('Anthropic gagal: ' . $response->status());
         return $response->json('content.0.text') ?? '{}';
     }
 
-    protected function generateOpenRouter(string $apiKey, string $model, string $prompt, bool $isJson = true): string
+    protected function generateOpenRouter(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null): string
     {
         $maxTokens = max((int) env('AI_MAX_TOKENS', 4096), 4096);
+        $content   = $prompt;
+        if (!empty($image['data']) && !empty($image['mime_type'])) {
+            $content = [
+                ['type' => 'text', 'text' => $prompt],
+                ['type' => 'image_url', 'image_url' => ['url' => "data:{$image['mime_type']};base64,{$image['data']}"]],
+            ];
+        }
+
         $payload   = [
             'model'       => $model,
-            'messages'    => [['role' => 'user', 'content' => $prompt]],
+            'messages'    => [['role' => 'user', 'content' => $content]],
             'temperature' => 0.35,
             'top_p'       => 0.90,
             'max_tokens'  => $maxTokens,

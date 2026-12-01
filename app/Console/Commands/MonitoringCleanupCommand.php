@@ -68,10 +68,8 @@ class MonitoringCleanupCommand extends Command
             Log::warning('monitor:cleanup orphan scan gagal: ' . $e->getMessage());
         }
 
-        // 4. Pause monitor yang error berturut-turut >= 5x (sudah ditangani di job, ini double-check)
-        $pausedCount = WebsiteMonitor::where('status', 'error')
-            ->where('consecutive_errors', '>=', 5)
-            ->update(['status' => 'error']); // Sudah error, pastikan tidak active
+        // 4. Pastikan tidak ada monitor yang berhenti permanen karena status 'error'
+        WebsiteMonitor::where('status', 'error')->update(['status' => 'active']);
 
         $this->info("Cleanup selesai.");
         $this->info("- Screenshot alert lama dihapus : {$deletedScreenshots}");

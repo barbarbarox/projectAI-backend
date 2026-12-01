@@ -2,7 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\AiConfiguration;
+use App\Models\UserAiConfig;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -291,15 +292,21 @@ class SystemHealthService
 
     protected function checkAiProvider(): array
     {
-        $config = AiConfiguration::getDefault();
-        if (! $config) {
-            return ['status' => 'error', 'message' => 'Tidak ada konfigurasi AI aktif yang diset sebagai default'];
+        $activeUsers = UserAiConfig::where('is_active', true)->distinct('user_id')->count('user_id');
+        $adminConfig = Auth::id() ? UserAiConfig::getActiveForUser(Auth::id()) : null;
+
+        if ($adminConfig && !empty($adminConfig->getActiveKey())) {
+            return [
+                'status'   => 'ok',
+                'message'  => 'Model AI pribadi aktif: ' . $adminConfig->provider_label . ' (' . ($adminConfig->selected_model ?? 'auto') . ') — ' . $activeUsers . ' pengguna aktif (BYOK)',
+                'provider' => $adminConfig->provider,
+            ];
         }
 
         return [
-            'status'   => 'ok',
-            'message'  => 'Konfigurasi aktif: ' . $config->label . ' (' . ($config->selected_model ?? 'auto') . ')',
-            'provider' => $config->provider,
+            'status'   => 'warning',
+            'message'  => 'Mode AI pribadi (BYOK) — ' . $activeUsers . ' pengguna terhubung. Akun Anda belum mengatur Model AI di /profil/ai.',
+            'provider' => null,
         ];
     }
 }

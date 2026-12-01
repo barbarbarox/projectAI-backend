@@ -132,14 +132,18 @@ class WebsiteIntegrityService
 
         // --- Content hash (full body, hanya non-dinamis) ---
         $contentHash = null;
+        $textSample  = null;
         if (!$isDynamic) {
-            // Hapus whitespace berlebih sebelum hash untuk mengurangi false positive kosmetik
-            $normalized = preg_replace('/\s+/', ' ', strip_tags($html));
-            $contentHash = hash('sha256', $normalized ?? '');
+            // Hapus tag script & style agar perubahan teks terlihat akurat
+            $cleanHtml  = preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', ' ', $html) ?? $html;
+            $normalized = trim(preg_replace('/\s+/', ' ', strip_tags($cleanHtml)) ?? '');
+            $contentHash = hash('sha256', $normalized);
+            $textSample  = mb_substr($normalized, 0, 2000);
         }
 
         return [
             'content_hash'        => $contentHash,
+            'text_sample'         => $textSample,
             'title'               => $title,
             'h1_texts'            => $h1Texts,
             'canonical_url'       => $canonical,
@@ -237,28 +241,35 @@ class WebsiteIntegrityService
             $diffPoints += 15;
         }
 
-        // 6. Cek content hash (hanya non-dinamis, 10 poin)
+        // 6. Cek content hash (hanya non-dinamis, 35 poin)
         if (!$isDynamic) {
-            $maxPoints += 10;
-            if ($current['content_hash'] && $baseline['content_hash'] &&
+            $maxPoints += 35;
+            if ($current['content_hash'] && ($baseline['content_hash'] ?? null) &&
                 $current['content_hash'] !== $baseline['content_hash']) {
-                // Hitung estimasi % perubahan berdasarkan panjang HTML
+                // Hitung estimasi % perubahan dari panjang HTML dan kemiripan teks
                 $lengthDiff = abs(($current['html_length'] ?? 0) - ($baseline['html_length'] ?? 0));
-                $lengthPct  = $baseline['html_length'] > 0
-                    ? min(100, round($lengthDiff / $baseline['html_length'] * 100))
+                $lengthPct  = ($baseline['html_length'] ?? 0) > 0
+                    ? min(100, (int) round($lengthDiff / $baseline['html_length'] * 100))
                     : 0;
 
-                if ($lengthPct > 5) { // Abaikan perubahan < 5%
-                    $changes[] = [
-                        'type'          => 'content_change',
-                        'severity'      => $lengthPct > 30 ? 'high' : 'warning',
-                        'label'         => "Konten Halaman Berubah (~{$lengthPct}%)",
-                        'length_before' => $baseline['html_length'] ?? 0,
-                        'length_after'  => $current['html_length'] ?? 0,
-                        'change_pct'    => $lengthPct,
-                    ];
-                    $diffPoints += min(10, (int) ($lengthPct / 10));
+                $textDiffPct = $lengthPct;
+                if (!empty($current['text_sample']) && !empty($baseline['text_sample'])) {
+                    similar_text((string) $baseline['text_sample'], (string) $current['text_sample'], $simPct);
+                    $textDiffPct = max($lengthPct, (int) round(100 - $simPct));
                 }
+
+                // Pada mode statis, setiap perubahan content_hash adalah perubahan nyata minimal 6%
+                $effectivePct = max($textDiffPct, 6);
+
+                $changes[] = [
+                    'type'          => 'content_change',
+                    'severity'      => $effectivePct >= 30 ? 'high' : 'warning',
+                    'label'         => "Konten Halaman Berubah (~{$effectivePct}%)",
+                    'length_before' => $baseline['html_length'] ?? 0,
+                    'length_after'  => $current['html_length'] ?? 0,
+                    'change_pct'    => $effectivePct,
+                ];
+                $diffPoints += max(15, min(35, (int) round($effectivePct * 0.7)));
             }
         }
 
@@ -357,5 +368,283 @@ class WebsiteIntegrityService
             if (str_contains($lower, $ind)) $count++;
         }
         return $count >= 2;
+    }
+
+    /**
+     * Fetch beberapa URL sekaligus secara paralel (maksimal 5 halaman per monitor).
+     *
+     * @param  array<int, string> $urls
+     * @return array<string, array>
+     */
+    public function fetchMultiSnapshots(array $urls, bool $isDynamic = false): array
+    {
+        $urls = array_values(array_slice(array_unique($urls), 0, 5));
+        if (empty($urls)) {
+            return [];
+        }
+
+        if (count($urls) === 1) {
+            return [$urls[0] => $this->fetchSnapshot($urls[0], $isDynamic)];
+        }
+
+        $results = [];
+        try {
+            $responses = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($urls) {
+                foreach ($urls as $u) {
+                    $pool->as($u)->withHeaders([
+                        'User-Agent' => 'RedSim-IntegrityBot/1.0 (Security Monitoring)',
+                        'Accept'     => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                    ])->timeout(20)->get($u);
+                }
+            });
+
+            foreach ($urls as $u) {
+                $resp = $responses[$u] ?? null;
+                if ($resp instanceof \Illuminate\Http\Client\Response) {
+                    if (!$resp->successful()) {
+                        $results[$u] = ['error' => "HTTP {$resp->status()} saat mengakses URL."];
+                        continue;
+                    }
+                    $html = $resp->body();
+                    if (empty($html)) {
+                        $results[$u] = ['error' => 'Respons HTML kosong.'];
+                        continue;
+                    }
+                    $results[$u] = $this->extractElements($html, $u, $isDynamic);
+                } elseif ($resp instanceof \Throwable) {
+                    $results[$u] = ['error' => $resp->getMessage()];
+                } else {
+                    $results[$u] = $this->fetchSnapshot($u, $isDynamic);
+                }
+            }
+        } catch (\Throwable $e) {
+            foreach ($urls as $u) {
+                $results[$u] = $this->fetchSnapshot($u, $isDynamic);
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * Hapus raw_html dari snapshot sebelum disimpan ke JSON database (sub_baselines).
+     */
+    public function stripRawHtml(array $snapshot): array
+    {
+        unset($snapshot['raw_html']);
+        return $snapshot;
+    }
+
+    /**
+     * Opsi 2 + Opsi 1 Helper: Deteksi halaman internal otomatis dari sitemap.xml
+     * dan shallow crawler pada landing page.
+     *
+     * @return array<int, array{url: string, path: string, source: string}>
+     */
+    public function discoverPages(string $targetUrl, int $maxCandidates = 12): array
+    {
+        $targetUrl = trim($targetUrl);
+        $parsed    = parse_url($targetUrl);
+        if (empty($parsed['host'])) {
+            return [];
+        }
+
+        $scheme   = $parsed['scheme'] ?? 'https';
+        $host     = strtolower($parsed['host']);
+        $port     = isset($parsed['port']) ? ':' . $parsed['port'] : '';
+        $origin   = "{$scheme}://{$host}{$port}";
+        $rootUrl  = rtrim($targetUrl, '/');
+
+        $discovered = [
+            $rootUrl => [
+                'url'    => $rootUrl,
+                'path'   => $this->extractPathLabel($rootUrl),
+                'source' => 'utama',
+            ],
+        ];
+
+        $ignoredExt = '#\.(jpg|jpeg|png|gif|svg|webp|ico|pdf|zip|rar|7z|tar|gz|css|js|map|xml|json|mp4|mp3|wav|woff|woff2|ttf|eot|doc|docx|xls|xlsx|ppt|pptx)$#i';
+
+        // 1. Coba baca sitemap.xml terlebih dahulu
+        try {
+            $sitemapResp = Http::withHeaders([
+                'User-Agent' => 'RedSim-IntegrityBot/1.0 (Page Discovery)',
+            ])->timeout(5)->get("{$origin}/sitemap.xml");
+
+            if ($sitemapResp->successful() && str_contains($sitemapResp->body(), '<loc>')) {
+                if (preg_match_all('#<loc>\s*(https?://[^<\s]+)\s*</loc>#i', $sitemapResp->body(), $m)) {
+                    foreach ($m[1] as $locUrl) {
+                        $locUrl = html_entity_decode(trim($locUrl));
+                        $norm   = $this->normalizeSingleSameOriginUrl($origin, $host, $locUrl);
+                        if ($norm && !preg_match($ignoredExt, parse_url($norm, PHP_URL_PATH) ?? '')) {
+                            if (!isset($discovered[$norm])) {
+                                $discovered[$norm] = [
+                                    'url'    => $norm,
+                                    'path'   => $this->extractPathLabel($norm),
+                                    'source' => 'sitemap',
+                                ];
+                            }
+                        }
+                        if (count($discovered) >= $maxCandidates) {
+                            break;
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // Lanjut ke shallow link crawler
+        }
+
+        // 2. Shallow Internal Link Crawler pada halaman utama
+        try {
+            $pageResp = Http::withHeaders([
+                'User-Agent' => 'RedSim-IntegrityBot/1.0 (Page Discovery)',
+                'Accept'     => 'text/html,application/xhtml+xml',
+            ])->timeout(8)->get($targetUrl);
+
+            if ($pageResp->successful()) {
+                $html = $pageResp->body();
+                if (preg_match_all('#<a\b[^>]+href=["\']([^"\'\#]+)["\']#i', $html, $matches)) {
+                    $candidates = [];
+                    foreach ($matches[1] as $href) {
+                        $href = html_entity_decode(trim($href));
+                        if ($href === '' || preg_match('#^(javascript:|mailto:|tel:|whatsapp:|data:)#i', $href)) {
+                            continue;
+                        }
+                        $norm = $this->normalizeSingleSameOriginUrl($origin, $host, $href, $rootUrl);
+                        if (!$norm) {
+                            continue;
+                        }
+                        $pathPart = parse_url($norm, PHP_URL_PATH) ?? '';
+                        if (preg_match($ignoredExt, $pathPart)) {
+                            continue;
+                        }
+                        $candidates[] = $norm;
+                    }
+
+                    // Urutkan agar halaman penting (tentang, profil, kontak, login, layanan) diprioritaskan
+                    usort($candidates, function (string $a, string $b) {
+                        return $this->scorePagePriority($b) <=> $this->scorePagePriority($a);
+                    });
+
+                    foreach ($candidates as $norm) {
+                        if (!isset($discovered[$norm])) {
+                            $discovered[$norm] = [
+                                'url'    => $norm,
+                                'path'   => $this->extractPathLabel($norm),
+                                'source' => 'link_internal',
+                            ];
+                        }
+                        if (count($discovered) >= $maxCandidates) {
+                            break;
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::info("WebsiteIntegrityService::discoverPages crawl warning: " . $e->getMessage());
+        }
+
+        return array_values($discovered);
+    }
+
+    /**
+     * Normalisasi dan validasi daftar URL yang dipantau (maksimal 5 halaman, wajib 1 domain yang sama).
+     *
+     * @param  array<int, mixed> $extraInputs
+     * @return array<int, string>
+     */
+    public function normalizeMonitoredUrls(string $primaryUrl, array $extraInputs = [], int $maxPages = 5): array
+    {
+        $primaryUrl = rtrim(trim($primaryUrl), '/');
+        $parsed     = parse_url($primaryUrl);
+        if (empty($parsed['host'])) {
+            return [$primaryUrl];
+        }
+
+        $scheme = $parsed['scheme'] ?? 'https';
+        $host   = strtolower($parsed['host']);
+        $port   = isset($parsed['port']) ? ':' . $parsed['port'] : '';
+        $origin = "{$scheme}://{$host}{$port}";
+
+        $result = [$primaryUrl];
+
+        foreach ($extraInputs as $raw) {
+            if (!is_string($raw) || trim($raw) === '') {
+                continue;
+            }
+            $norm = $this->normalizeSingleSameOriginUrl($origin, $host, trim($raw), $primaryUrl);
+            if ($norm && !in_array($norm, $result, true)) {
+                $result[] = $norm;
+            }
+            if (count($result) >= $maxPages) {
+                break;
+            }
+        }
+
+        return array_slice($result, 0, $maxPages);
+    }
+
+    /**
+     * Ambil label path ringkas untuk tampilan UI & notifikasi (misal "/" atau "/tentang").
+     */
+    public function extractPathLabel(string $url): string
+    {
+        $path  = parse_url($url, PHP_URL_PATH);
+        $query = parse_url($url, PHP_URL_QUERY);
+        $label = ($path === null || $path === '') ? '/' : $path;
+        if (!empty($query)) {
+            $label .= '?' . $query;
+        }
+        return $label;
+    }
+
+    protected function normalizeSingleSameOriginUrl(string $origin, string $baseHost, string $input, ?string $baseUrl = null): ?string
+    {
+        $input = trim($input);
+        if ($input === '' || str_starts_with($input, '#')) {
+            return null;
+        }
+
+        // Hapus fragment #...
+        $input = explode('#', $input)[0];
+        if ($input === '') {
+            return null;
+        }
+
+        if (preg_match('#^https?://#i', $input)) {
+            $p = parse_url($input);
+            if (empty($p['host']) || strtolower($p['host']) !== $baseHost) {
+                return null;
+            }
+            $path  = isset($p['path']) ? '/' . ltrim($p['path'], '/') : '';
+            $query = isset($p['query']) ? '?' . $p['query'] : '';
+            return rtrim($origin . $path, '/') . $query;
+        }
+
+        if (str_starts_with($input, '//')) {
+            return null;
+        }
+
+        if (str_starts_with($input, '/')) {
+            return rtrim($origin . '/' . ltrim($input, '/'), '/');
+        }
+
+        $basePrefix = $baseUrl ? rtrim($baseUrl, '/') : $origin;
+        return rtrim($basePrefix . '/' . ltrim($input, '/'), '/');
+    }
+
+    protected function scorePagePriority(string $url): int
+    {
+        $path = strtolower(parse_url($url, PHP_URL_PATH) ?? '/');
+        $highPriority = ['tentang', 'about', 'profil', 'profile', 'kontak', 'contact', 'login', 'masuk', 'admin', 'layanan', 'service', 'produk', 'berita', 'news'];
+        foreach ($highPriority as $idx => $kw) {
+            if (str_contains($path, $kw)) {
+                return 100 - $idx;
+            }
+        }
+        // Lebih pendek path-nya (top-level page) lebih tinggi prioritasnya
+        $depth = substr_count(trim($path, '/'), '/');
+        return max(1, 30 - ($depth * 10));
     }
 }

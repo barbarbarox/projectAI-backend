@@ -403,7 +403,7 @@
                     kerentanan yang diketahui berdasarkan teknologi yang terdeteksi.
                 </p>
                 <ul class="panduan-list panduan-list--spaced">
-                    <li>Hubungkan Grup Aset ke daftar CVE yang relevan.</li>
+                    <li>Cocokkan riwayat hasil pemindaian target Anda ke daftar CVE yang relevan.</li>
                     <li>Pantau status exposure aset dari waktu ke waktu.</li>
                     <li>Prioritaskan remediasi berdasarkan severity prediksi ML.</li>
                     <li>Ekspor laporan threat hunt ke PDF.</li>
@@ -411,24 +411,7 @@
             </section>
 
             {{-- ══════════════════════════════════════════════
-                 SECTION 7: Grup Aset (ASM)
-            ══════════════════════════════════════════════ --}}
-            <section id="grup-aset" class="panduan-section">
-                <h2 class="panduan-h2">Grup Aset</h2>
-                <p class="panduan-lead">
-                    Kelompokkan URL/domain yang Anda kelola ke dalam grup untuk memudahkan pemantauan dan
-                    pelaporan. Setiap grup memiliki skor keamanan agregat.
-                </p>
-                <ul class="panduan-list panduan-list--spaced">
-                    <li>Buat grup (mis. "Aplikasi Produksi", "Staging", "Klien A").</li>
-                    <li>Tambahkan beberapa target ke satu grup.</li>
-                    <li>Pantau skor keamanan rata-rata per grup.</li>
-                    <li>Jalankan Threat Hunt terhadap seluruh grup sekaligus.</li>
-                </ul>
-            </section>
-
-            {{-- ══════════════════════════════════════════════
-                 SECTION 8: Riwayat Scan
+                 SECTION 7: Riwayat Scan
             ══════════════════════════════════════════════ --}}
             <section id="riwayat-scan" class="panduan-section">
                 <h2 class="panduan-h2">Riwayat Scan</h2>
@@ -1494,7 +1477,6 @@ function panduanDocs() {
             { id: 'analisis-kode',   label: 'Analisis Kode' },
             { id: 'cve-intelligence', label: 'CVE Intelligence' },
             { id: 'threat-hunt',     label: 'Threat Hunt (ASM)' },
-            { id: 'grup-aset',       label: 'Grup Aset' },
             { id: 'riwayat-scan',    label: 'Riwayat Scan' },
             { id: 'hub-temuan',      label: 'Hub Temuan' },
             { id: 'insiden',         label: 'Insiden & Respons' },

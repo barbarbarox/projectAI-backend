@@ -77,7 +77,7 @@
         <div class="flex items-start justify-between flex-wrap gap-4">
             <div class="space-y-1.5 max-w-3xl">
                 <div class="flex items-center gap-2.5 flex-wrap">
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle);color:var(--rs-text)"">
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle);color:var(--rs-text)">
                         {{ $insiden->nomor_insiden }}
                     </span>
                     <span class="px-2.5 py-1 rounded-lg text-xs font-bold border {{ $sevBadge['bg'] }} {{ $sevBadge['border'] }} {{ $sevBadge['text'] }}">
@@ -133,11 +133,11 @@
                                 ? 'bg-[--rs-surface-1] border-[var(--rs-red-400)] shadow-[0_0_15px_rgba(0,212,255,0.2)]'
                                 : ($isPassed
                                     ? 'bg-emerald-500/5 border-emerald-500/30 hover:border-emerald-500/60'
-                                    : 'style="background:var(--rs-surface-1);"/60 style="border-color:var(--rs-border);"  opacity-60 hover:opacity-100') }}">
+                                    : 'bg-[--rs-surface-1] border-[--rs-border] opacity-70 hover:opacity-100') }}">
                         
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-bold
-                                {{ $isCurrent ? 'text-[--rs-text]' : ($isPassed ? 'text-emerald-400' : 'style="color:var(--rs-text-3);"') }}">
+                                {{ $isCurrent ? 'text-[--rs-text]' : ($isPassed ? 'text-emerald-400' : 'text-[--rs-text-3]') }}">
                                 {{ $st['label'] }}
                             </span>
                             @if($isPassed)
@@ -305,22 +305,22 @@
 
                 <div class="space-y-2.5 text-xs" style="color:var(--rs-text-2)">
                     <label class="flex items-start gap-2.5 p-2 rounded-lg cursor-pointer hover:bg-[--rs-surface-2]/50 transition-colors" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
-                        <input type="checkbox" class="mt-0.5 rounded" style="border-color:var(--rs-border);color:var(--rs-text)" focus:ring-0">
+                        <input type="checkbox" class="mt-0.5 rounded focus:ring-0" style="border-color:var(--rs-border);color:var(--rs-text)">
                         <span class="text-[11px]">Patch kode sumber / konfigurasi telah diterapkan di staging/production</span>
                     </label>
 
                     <label class="flex items-start gap-2.5 p-2 rounded-lg cursor-pointer hover:bg-[--rs-surface-2]/50 transition-colors" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
-                        <input type="checkbox" class="mt-0.5 rounded" style="border-color:var(--rs-border);color:var(--rs-text)" focus:ring-0">
+                        <input type="checkbox" class="mt-0.5 rounded focus:ring-0" style="border-color:var(--rs-border);color:var(--rs-text)">
                         <span class="text-[11px]">Pemindaian ulang (re-scan) mengonfirmasi kerentanan sudah hilang</span>
                     </label>
 
                     <label class="flex items-start gap-2.5 p-2 rounded-lg cursor-pointer hover:bg-[--rs-surface-2]/50 transition-colors" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
-                        <input type="checkbox" class="mt-0.5 rounded" style="border-color:var(--rs-border);color:var(--rs-text)" focus:ring-0">
+                        <input type="checkbox" class="mt-0.5 rounded focus:ring-0" style="border-color:var(--rs-border);color:var(--rs-text)">
                         <span class="text-[11px]">DNS dangling record / CNAME telah dihapus (khusus takeover risk)</span>
                     </label>
 
                     <label class="flex items-start gap-2.5 p-2 rounded-lg cursor-pointer hover:bg-[--rs-surface-2]/50 transition-colors" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
-                        <input type="checkbox" class="mt-0.5 rounded" style="border-color:var(--rs-border);color:var(--rs-text)" focus:ring-0">
+                        <input type="checkbox" class="mt-0.5 rounded focus:ring-0" style="border-color:var(--rs-border);color:var(--rs-text)">
                         <span class="text-[11px]">Tidak ada dampak regresi fungsionalitas aplikasi</span>
                     </label>
                 </div>

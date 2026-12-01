@@ -7,6 +7,7 @@ use App\Jobs\ProsesAIAnalisisURL;
 use App\Jobs\ProsesAnalisisURL;
 use App\Models\DomainVerification;
 use App\Models\Scan;
+use App\Models\UserAiConfig;
 use App\Services\DomainVerificationService;
 use App\Services\SSRFProtectionService;
 use Illuminate\Http\Request;
@@ -42,6 +43,12 @@ class UrlController extends Controller
         $modeAi   = $request->input('mode_ai', 'dengan_ai');
         $modeRag  = $request->input('mode_rag', 'dengan_rag');
         $modelAi  = $request->filled('model_ai') ? trim($request->input('model_ai')) : null;
+
+        // Wajib atur Model AI pribadi jika memilih pemindaian berbasis AI
+        if ($modeAi !== 'tanpa_ai' && !$this->hasActiveUserAi($user->id)) {
+            return redirect()->route('profile.ai')
+                ->with('warning', 'Anda belum mengatur Model AI pribadi. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu sebelum memulai pemindaian URL.');
+        }
 
         // SSRF Protection — cegah scan ke IP internal/private
         $ssrf = app(SSRFProtectionService::class)->validate($url);
@@ -236,6 +243,12 @@ class UrlController extends Controller
                     ->with('verified_url', $url);
             }
 
+            // Alur URL Scanner biasa — wajib punya Model AI pribadi sebelum scan intens
+            if (!$this->hasActiveUserAi($user->id)) {
+                return redirect()->route('profile.ai')
+                    ->with('warning', 'Domain berhasil diverifikasi, tetapi Model AI pribadi Anda belum diatur. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu sebelum memulai pemindaian intens.');
+            }
+
             // Alur URL Scanner biasa — SSRF Protection pada URL post-verifikasi
             $ssrf = app(SSRFProtectionService::class)->validate($url);
             if (!$ssrf['valid']) {
@@ -285,9 +298,24 @@ class UrlController extends Controller
         abort_if($scan->status !== 'selesai', 422, 'Scan belum selesai.');
         abort_if(empty($scan->data_mentah), 422, 'Data mentah scan tidak tersedia.');
 
+        if (!$this->hasActiveUserAi(Auth::id())) {
+            return redirect()->route('profile.ai')
+                ->with('warning', 'Anda belum mengatur Model AI pribadi. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu untuk menjalankan analisis AI.');
+        }
+
         ProsesAIAnalisisURL::dispatch($scan);
 
         return back()->with('success', 'Analisis AI sedang diproses. Halaman akan diperbarui otomatis.');
+    }
+
+    /**
+     * Cek apakah pengguna sudah memiliki konfigurasi Model AI pribadi yang aktif dan valid.
+     */
+    private function hasActiveUserAi(int $userId): bool
+    {
+        $config = UserAiConfig::getActiveForUser($userId);
+
+        return (bool) ($config && !empty($config->getActiveKey()));
     }
 
     /**

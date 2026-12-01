@@ -1,25 +1,31 @@
 @extends('layouts.app')
 @section('title', 'AI Chat — RedSim')
 @section('header', 'AI Security Assistant')
-@section('subheader', 'Berkomunikasi dengan AI yang terhubung dengan basis pengetahuan keamanan RedSim')
+@section('subheader', 'Asisten keamanan siber & panduan interaktif aplikasi RedSim (Triple RAG + Multimodal Vision)')
 @section('page_feature', 'chat-ai')
 
 @section('content')
-<div class="flex flex-col h-[calc(100vh-12rem)] rounded-xl overflow-hidden" style="background:#0f172a;border:1px solid #1e293b;" x-data="chatApp()">
+<div class="flex flex-col h-[calc(100vh-12rem)] rounded-xl overflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border);"
+     x-data="chatApp()"
+     @paste.window="handlePaste($event)"
+     @dragover.prevent="isDragging = true"
+     @dragleave.prevent="isDragging = false"
+     @drop.prevent="handleDrop($event)">
     
     {{-- Status Banner --}}
-    <div class="px-5 py-3 flex items-center justify-between" style="background:rgba(6,182,212,0.05);border-bottom:1px solid #1e293b;">
-        <div class="flex items-center gap-3">
-            <div class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></div>
-            <span class="text-sm font-semibold" style="color:#22d3ee;">AI Security Assistant</span>
-            <span class="badge-ai">RAG Aktif</span>
+    <div class="px-5 py-3 flex items-center justify-between flex-wrap gap-2" style="background:var(--rs-surface-2);border-bottom:1px solid var(--rs-border);">
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+            <span class="text-sm font-semibold text-white">AI Security & Platform Assistant</span>
+            <span class="badge-ai">Triple RAG Aktif</span>
+            <span class="text-[10px] px-2 py-0.5 rounded border font-mono bg-red-500/10 text-red-300 border-red-500/30">Vision Gambar</span>
         </div>
         <div class="flex items-center gap-3">
-            <div class="text-xs flex items-center gap-1.5" style="color:#64748b;">
-                <svg class="w-3.5 h-3.5 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="text-xs flex items-center gap-1.5" style="color:var(--rs-text-3);">
+                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                 </svg>
-                Terhubung ke basis pengetahuan keamanan
+                <span>Pengetahuan Sistem RedSim + NVD CVE + OWASP/CWE</span>
             </div>
         </div>
     </div>
@@ -28,19 +34,42 @@
     <div class="flex-1 overflow-y-auto p-6 space-y-6" id="chat-container">
         {{-- Welcome Message --}}
         <div class="flex gap-4">
-            <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background:linear-gradient(135deg,#06b6d4,#3b82f6);">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background:var(--rs-red-500);">
                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                 </svg>
             </div>
-            <div class="rounded-2xl rounded-tl-sm px-5 py-4 max-w-[82%]" style="background:rgba(6,182,212,0.06);border:1px solid rgba(6,182,212,0.15);">
+            <div class="rounded-2xl rounded-tl-sm px-5 py-4 max-w-[88%]" style="background:var(--rs-surface-2);border:1px solid var(--rs-border);">
                 <div class="flex items-center gap-2 mb-2">
-                    <span class="text-xs font-semibold" style="color:#22d3ee;">RedSim AI</span>
-                    <span class="badge-ai">AI</span>
+                    <span class="text-xs font-semibold text-white">RedSim AI Assistant</span>
+                    <span class="badge-ai">Panduan Aplikasi & Analisis Siber</span>
                 </div>
-                <p class="text-sm leading-relaxed" style="color:#e2e8f0;">
-                    Halo! Saya adalah AI Assistant RedSim. Saya terhubung dengan basis pengetahuan keamanan sistem. Silakan tanyakan apapun terkait keamanan, kerentanan, atau hasil pemindaian.
+                <p class="text-sm leading-relaxed" style="color:var(--rs-text-2);">
+                    Halo! Saya adalah <strong>AI Assistant RedSim</strong>. Saya memahami seluruh fitur dan cara penggunaan aplikasi RedSim, sekaligus terhubung dengan basis pengetahuan keamanan siber (NVD CVE, CWE, CAPEC, OWASP). Anda juga dapat <strong>mengunggah <strong>gambar</strong> atau <strong>dokumen PDF</strong>, serta paste screenshot (Ctrl+V)</strong> untuk meminta penjelasan tampilan layar RedSim, hasil temuan scan, maupun potongan kode/log error.
                 </p>
+                {{-- Quick Suggestion Chips --}}
+                <div class="mt-3 pt-3 flex flex-wrap gap-2" style="border-top:1px solid var(--rs-border);">
+                    <button type="button" @click="quickAsk('Bagaimana cara memantau hingga 5 halaman sekaligus di fitur Monitor Aktif RedSim?')"
+                            class="text-xs px-3 py-1.5 rounded-lg border transition-all text-left hover:text-white"
+                            style="background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text-2);">
+                        Cara memantau 5 halaman di Monitor Aktif?
+                    </button>
+                    <button type="button" @click="quickAsk('Mengapa Skor Keamanan AI pada laporan berbeda dengan Skor Reputasi VirusTotal/URLScan?')"
+                            class="text-xs px-3 py-1.5 rounded-lg border transition-all text-left hover:text-white"
+                            style="background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text-2);">
+                        Beda Skor Keamanan AI vs Skor Reputasi?
+                    </button>
+                    <button type="button" @click="quickAsk('Jelaskan cara menggunakan fitur Manajemen Insiden & Remediasi (SOC) di RedSim beserta 5 tahapannya.')"
+                            class="text-xs px-3 py-1.5 rounded-lg border transition-all text-left hover:text-white"
+                            style="background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text-2);">
+                        Panduan Manajemen Insiden & Remediasi?
+                    </button>
+                    <button type="button" @click="quickAsk('Apa perbedaan mode Scan Biasa vs Scan Intens di RedSim?')"
+                            class="text-xs px-3 py-1.5 rounded-lg border transition-all text-left hover:text-white"
+                            style="background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text-2);">
+                        Scan Biasa vs Intens?
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -48,44 +77,78 @@
         <template x-for="(msg, index) in messages" :key="index">
             <div class="flex gap-4" :class="msg.role === 'user' ? 'flex-row-reverse' : ''">
                 <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                     :style="msg.role === 'user' ? 'background:#0f172a;border:1px solid #1e293b;' : 'background:linear-gradient(135deg,#06b6d4,#3b82f6);'">
+                     :style="msg.role === 'user' ? 'background:var(--rs-surface-3);border:1px solid var(--rs-border);' : 'background:var(--rs-red-500);'">
                     <template x-if="msg.role === 'user'">
                         <span class="text-sm font-bold">{{ substr(Auth::user()->name, 0, 1) }}</span>
                     </template>
                     <template x-if="msg.role === 'ai'">
-                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     </template>
                 </div>
                 <div class="rounded-2xl px-5 py-4 max-w-[92%] sm:max-w-[85%] break-words"
-                     :style="msg.role === 'user' ? 'background:rgba(220,38,38,0.07);border:1px solid rgba(220,38,38,0.2);color:#f1f5f9;border-radius:1rem 0.25rem 1rem 1rem;' : 'background:rgba(6,182,212,0.06);border:1px solid rgba(6,182,212,0.15);color:#e2e8f0;border-radius:0.25rem 1rem 1rem 1rem;'">
+                     :style="msg.role === 'user' ? 'background:rgba(220,38,38,0.09);border:1px solid rgba(220,38,38,0.28);color:#f1f5f9;border-radius:1rem 0.25rem 1rem 1rem;' : 'background:var(--rs-surface-2);border:1px solid var(--rs-border);color:#e2e8f0;border-radius:0.25rem 1rem 1rem 1rem;'">
                     
+                    {{-- Image Attachment in User Bubble --}}
+                    <template x-if="msg.imagePreview">
+                        <div class="mb-3">
+                            <img :src="msg.imagePreview" alt="Lampiran gambar"
+                                 class="max-h-64 rounded-xl border object-contain"
+                                 style="border-color:var(--rs-border-strong);background:var(--rs-surface-1);">
+                        </div>
+                    </template>
+
+                                         {{-- PDF chip in user bubble --}}
+                     <template x-if="msg.pdfName">
+                         <div class="mb-2">
+                             <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium" style="background:rgba(43,108,176,0.12);color:#60a5fa;border:1px solid rgba(43,108,176,0.3);">
+                                 📄 <span x-text="msg.pdfName"></span>
+                             </span>
+                         </div>
+                     </template>
+
                     <div class="text-sm leading-relaxed md-content" x-html="formatMessage(msg.content, msg.role)"></div>
                     
-                    <template x-if="msg.role === 'ai' && msg.ragUsed">
-                        <div class="mt-3 pt-2.5 flex flex-wrap items-center gap-1.5" style="border-top:1px solid rgba(6,182,212,0.15);">
-                            <div class="flex items-center gap-1 text-[11px] font-semibold text-cyan-400">
-                                <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <template x-if="msg.role === 'ai' && (msg.ragUsed || msg.imageUsed || msg.pdfUsed)">
+                        <div class="mt-3 pt-2.5 flex flex-wrap items-center gap-1.5" style="border-top:1px solid var(--rs-border);">
+                            <div class="flex items-center gap-1 text-[11px] font-semibold" style="color:var(--rs-text-2)">
+                                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                                 </svg>
-                                <span>Dual RAG:</span>
+                                <span>Sumber Konteks:</span>
                             </div>
+
+                                                         <template x-if="msg.pdfUsed">
+                                 <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium" style="background:rgba(166,106,0,0.12);color:#f59e0b;border:1px solid rgba(166,106,0,0.3);">
+                                     <span>📄 Dokumen PDF Dibaca</span>
+                                 </span>
+                             </template>
+
+                            <template x-if="msg.imageUsed">
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium" style="background:rgba(31,138,87,0.12);color:#34d399;border:1px solid rgba(31,138,87,0.3);">
+                                    <span>🖼 Analisis Visual Gambar</span>
+                                </span>
+                            </template>
+
+                            <template x-if="msg.ragDetails && msg.ragDetails.app_doc_count > 0">
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                                    <span>Panduan RedSim (<span x-text="msg.ragDetails.app_doc_count"></span> chunk)</span>
+                                </span>
+                            </template>
 
                             <template x-if="msg.ragDetails && msg.ragDetails.general_count > 0">
                                 <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                                    <svg class="w-3 h-3 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-                                    <span>RAG Umum (<span x-text="msg.ragDetails.general_count"></span> chunk)</span>
+                                    <span>RAG Keamanan (<span x-text="msg.ragDetails.general_count"></span> chunk)</span>
                                 </span>
                             </template>
 
                             <template x-if="msg.ragDetails && msg.ragDetails.nvd_count > 0">
-                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
-                                    <svg class="w-3 h-3 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium bg-sky-500/10 text-sky-300 border border-sky-500/30">
                                     <span>NVD CVE: <span x-text="msg.ragDetails.nvd_cves.join(', ')"></span></span>
                                 </span>
                             </template>
 
-                            <template x-if="!msg.ragDetails">
-                                <span class="text-[10px] font-semibold text-cyan-400">Referensi RAG Digunakan</span>
+                            <template x-if="!msg.ragDetails && msg.ragUsed">
+                                <span class="text-[10px] font-semibold text-emerald-400">Referensi RAG Digunakan</span>
                             </template>
                         </div>
                     </template>
@@ -95,56 +158,94 @@
 
         {{-- Loading indicator --}}
         <div class="flex gap-4" x-show="isLoading" style="display: none;">
-            <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background:linear-gradient(135deg,#06b6d4,#3b82f6);">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background:var(--rs-red-500);">
                 <svg class="w-5 h-5 text-white animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                 </svg>
             </div>
-            <div class="rounded-2xl rounded-tl-sm px-5 py-4" style="background:rgba(6,182,212,0.06);border:1px solid rgba(6,182,212,0.15);">
+            <div class="rounded-2xl rounded-tl-sm px-5 py-4" style="background:var(--rs-surface-2);border:1px solid var(--rs-border);">
                 <div class="flex items-center gap-2">
-                    <div class="w-2 h-2 rounded-full animate-bounce" style="background:#06b6d4;animation-delay:0s"></div>
-                    <div class="w-2 h-2 rounded-full animate-bounce" style="background:#06b6d4;animation-delay:0.18s"></div>
-                    <div class="w-2 h-2 rounded-full animate-bounce" style="background:#06b6d4;animation-delay:0.36s"></div>
+                    <div class="w-2 h-2 rounded-full animate-bounce" style="background:var(--rs-red-500);animation-delay:0s"></div>
+                    <div class="w-2 h-2 rounded-full animate-bounce" style="background:var(--rs-red-500);animation-delay:0.18s"></div>
+                    <div class="w-2 h-2 rounded-full animate-bounce" style="background:var(--rs-red-500);animation-delay:0.36s"></div>
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- Input Area --}}
-    <div class="p-4" style="background:#020609;border-top:1px solid #1e293b;">
-        <form @submit.prevent="sendMessage" class="relative">
-            <input type="text" x-model="input"
-                   placeholder="Tanyakan tentang keamanan, kerentanan, atau hasil scan..."
-                   :disabled="isLoading"
-                   class="w-full pl-4 pr-12 py-3.5 text-sm text-white placeholder-slate-600 rounded-xl transition-all duration-200 disabled:opacity-50"
-                   style="background:#000;border:1px solid #1e293b;font-family:'JetBrains Mono',monospace;outline:none;"
-                   onfocus="this.style.borderColor='rgba(6,182,212,0.5)';this.style.boxShadow='0 0 0 3px rgba(6,182,212,0.1)'"
-                   onblur="this.style.borderColor='#1e293b';this.style.boxShadow='none'">
-            <button type="submit" :disabled="!input.trim() || isLoading"
-                    class="absolute right-2 top-2 p-2 rounded-lg text-white transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
-                    style="background:linear-gradient(135deg,#06b6d4,#3b82f6);"
-                    :style="(input.trim() && !isLoading) ? 'box-shadow:0 0 10px rgba(6,182,212,0.35);' : ''">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+    {{-- Input Area (with Image Preview & Upload Button) --}}
+    <div class="p-4" style="background:var(--rs-surface-2);border-top:1px solid var(--rs-border);">
+        {{-- Attached File Preview Bar (Image or PDF) --}}
+        <div x-show="imageDataUrl || pdfDataUrl" style="display:none;" class="mb-3 p-2.5 rounded-xl border flex items-center justify-between gap-3"
+             style="background:var(--rs-surface-1);border-color:var(--rs-border-strong);">
+            <div class="flex items-center gap-3 min-w-0">
+                <!-- Image thumbnail -->
+                <template x-if="imageDataUrl">
+                    <img :src="imageDataUrl" alt="Preview" class="w-12 h-12 rounded-lg object-cover border shrink-0" style="border-color:var(--rs-border);">
+                </template>
+                <!-- PDF icon -->
+                <template x-if="pdfDataUrl && !imageDataUrl">
+                    <div class="w-12 h-12 rounded-lg flex items-center justify-center shrink-0 text-2xl" style="background:var(--rs-info-bg);border:1px solid var(--rs-info-border);">
+                        📄
+                    </div>
+                </template>
+                <div class="min-w-0">
+                    <p class="text-xs font-semibold truncate" style="color:var(--rs-text)" x-text="pdfDataUrl ? (pdfName || 'Dokumen PDF') : (imageName || 'Gambar terlampir')"></p>
+                    <p class="text-[11px]" style="color:var(--rs-text-3)" x-text="pdfDataUrl ? 'PDF siap dibaca oleh AI' : 'Gambar siap dianalisis oleh AI'"></p>
+                </div>
+            </div>
+            <button type="button" @click="clearAttachment()"
+                    class="px-2.5 py-1 rounded-lg text-xs font-semibold border shrink-0"
+                    style="color:var(--rs-danger);border-color:var(--rs-danger);background:transparent;">
+                Hapus ×
+            </button>
+        </div>
+
+        <p x-show="imageError" x-text="imageError" style="display:none;" class="mb-2 text-xs text-amber-400"></p>
+
+        <form @submit.prevent="sendMessage" class="relative flex items-center gap-2">
+            {{-- Hidden File Input --}}
+            <input type="file" x-ref="imageInput" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
+                   class="hidden" @change="handleFileSelect($event)">
+
+            {{-- Upload Image Button (Vision Input) --}}
+            <button type="button" @click="$refs.imageInput.click()" :disabled="isLoading"
+                    title="Unggah Gambar atau Dokumen PDF (atau tekan Ctrl+V untuk paste gambar)"
+                    class="p-3.5 rounded-xl border transition-all shrink-0 hover:text-white disabled:opacity-50"
+                    :style="imageDataUrl ? 'background:rgba(220,38,38,0.15);border-color:var(--rs-red-500);color:#fca5a5;' : 'background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text-2);'">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                 </svg>
             </button>
+
+
+
+            <div class="relative flex-1">
+                <input type="text" x-model="input"
+                       placeholder="Tanyakan panduan RedSim, analisis CVE, unggah gambar/PDF (Ctrl+V)..."
+                       :disabled="isLoading"
+                       class="w-full pl-4 pr-12 py-3.5 text-sm text-white placeholder-slate-500 rounded-xl transition-all duration-200 disabled:opacity-50"
+                       style="background:var(--rs-surface-1);border:1px solid var(--rs-border);font-family:var(--rs-font-mono);outline:none;">
+                <button type="submit" :disabled="(!input.trim() && !imageDataUrl && !pdfDataUrl) || isLoading"
+                        class="absolute right-2 top-2 p-2 rounded-lg text-white transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                        style="background:var(--rs-red-500);">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                    </svg>
+                </button>
+            </div>
         </form>
         <div class="mt-3 flex flex-col sm:flex-row items-center justify-between gap-3">
             <select x-model="selectedModel"
-                    class="px-3 py-1.5 rounded-lg text-xs transition-colors max-w-full sm:max-w-[320px] w-full sm:w-auto text-slate-300 font-mono"
-                    style="background:#0a0e1a;border:1px solid #1e2d4a;outline:none;"
-                    onfocus="this.style.borderColor='rgba(6,182,212,0.6)';this.style.boxShadow='0 0 0 2px rgba(6,182,212,0.15)'"
-                    onblur="this.style.borderColor='#1e2d4a';this.style.boxShadow='none'">
+                    class="px-3 py-1.5 rounded-lg text-xs transition-colors max-w-full sm:max-w-[320px] w-full sm:w-auto text-slate-200 font-mono"
+                    style="background:var(--rs-surface-1);border:1px solid var(--rs-border);outline:none;">
                 <option value="">{{ $defaultModelName ?? 'Gunakan Model Default' }}</option>
                 @foreach($availableModels as $m)
                     <option value="{{ $m['id'] }}">{{ $m['name'] }} ({{ $m['provider'] }})</option>
                 @endforeach
             </select>
-            <span class="text-[10px] flex items-center gap-1" style="color:#475569;">
-                <svg class="w-3 h-3 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                </svg>
-                AI mungkin memberikan jawaban yang tidak akurat. Verifikasi info penting.
+            <span class="text-[10px] flex items-center gap-1" style="color:var(--rs-text-3);">
+                <span>Mendukung lampiran gambar (PNG/JPG/WEBP maks 5 MB) & paste langsung via Ctrl+V.</span>
             </span>
         </div>
     </div>
@@ -494,12 +595,28 @@
 })();
 
 function chatApp() {
+    // Build model→provider map from Blade
+    const modelProviderMap = {};
+    @if(isset($availableModels))
+        @foreach($availableModels as $m)
+            modelProviderMap['{{ $m['id'] }}'] = '{{ $m['provider'] ?? 'google' }}';
+        @endforeach
+    @endif
+    const noVisionProviders = ['groq', 'nvidia'];
+
     return {
         messages: [],
         input: '',
         isLoading: false,
         selectedModel: '',
-        
+        imageDataUrl: null,
+        imageMime: null,
+        imageName: '',
+        imageError: '',
+        isDragging: false,
+        pdfDataUrl: null,
+        pdfName: '',
+
         formatMessage(text, role) {
             if (role === 'user') return this.escapeHtml(text);
             if (window.MarkdownRenderer && typeof window.MarkdownRenderer.parse === 'function') {
@@ -523,17 +640,147 @@ function chatApp() {
         scrollToBottom() {
             setTimeout(() => {
                 const container = document.getElementById('chat-container');
-                container.scrollTop = container.scrollHeight;
+                if (container) container.scrollTop = container.scrollHeight;
             }, 50);
         },
+        handleFileSelect(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (file.type === 'application/pdf') {
+                this.processPdfFile(file);
+            } else {
+                this.processImageFile(file);
+            }
+            event.target.value = '';
+        },
+        handleDrop(event) {
+            this.isDragging = false;
+            const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+            if (!file) return;
+            if (file.type === 'application/pdf') {
+                this.processPdfFile(file);
+            } else if (file.type.startsWith('image/')) {
+                this.processImageFile(file);
+            }
+        },
+        handlePaste(event) {
+            const items = (event.clipboardData || window.clipboardData)?.items;
+            if (!items) return;
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    const file = items[i].getAsFile();
+                    if (file) {
+                        this.processImageFile(file);
+                        event.preventDefault();
+                        break;
+                    }
+                }
+            }
+        },
+        processImageFile(file) {
+            this.imageError = '';
+            // Vision capability check
+            const provider = modelProviderMap[this.selectedModel] || 'google';
+            if (noVisionProviders.includes(provider)) {
+                this.imageError = '⚠️ Model AI yang kamu gunakan (' + this.selectedModel + ') tidak dirancang untuk membaca gambar. Ganti model ke Gemini atau GPT-4o untuk fitur ini.';
+                return;
+            }
+            const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
+            if (!allowed.includes(file.type)) {
+                this.imageError = 'Format gambar tidak didukung. Gunakan PNG, JPG, WEBP, atau GIF.';
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                this.imageError = 'Ukuran gambar terlalu besar (maksimal 5 MB).';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                this.imageDataUrl = e.target.result;
+                this.imageMime    = file.type === 'image/jpg' ? 'image/jpeg' : file.type;
+                this.imageName    = file.name || 'screenshot.png';
+            };
+            reader.readAsDataURL(file);
+        },
+        processPdfFile(file) {
+            this.imageError = '';
+            if (file.type !== 'application/pdf') {
+                this.imageError = 'Hanya file PDF yang diizinkan.';
+                return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                this.imageError = 'PDF terlalu besar (maksimal 10 MB).';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                this.pdfDataUrl = e.target.result;
+                this.pdfName    = file.name;
+            };
+            reader.readAsDataURL(file);
+        },
+        clearAttachment() {
+            this.imageDataUrl = null;
+            this.imageMime    = null;
+            this.imageName    = '';
+            this.pdfDataUrl   = null;
+            this.pdfName      = '';
+            this.imageError   = '';
+        },
+        // Alias kept for backward compat (HTML may still reference it)
+        clearImage() { this.clearAttachment(); },
+        quickAsk(question) {
+            if (this.isLoading) return;
+            this.input = question;
+            this.sendMessage();
+        },
         async sendMessage() {
-            if (!this.input.trim() || this.isLoading) return;
-            const userMsg = this.input.trim();
-            this.messages.push({ role: 'user', content: userMsg });
+            if ((!this.input.trim() && !this.imageDataUrl && !this.pdfDataUrl) || this.isLoading) return;
+
+            // Vision check before send
+            if (this.imageDataUrl) {
+                const provider = modelProviderMap[this.selectedModel] || 'google';
+                if (noVisionProviders.includes(provider)) {
+                    this.messages.push({
+                        role: 'ai',
+                        content: '⚠️ Model AI yang kamu gunakan tidak dirancang untuk membaca gambar. Silakan ganti model ke Gemini atau GPT-4o, atau hapus lampiran gambar.',
+                        ragUsed: false
+                    });
+                    this.scrollToBottom();
+                    return;
+                }
+            }
+
+            const userMsg          = this.input.trim() || '(Melampirkan berkas untuk dianalisis)';
+            const attachedDataUrl  = this.imageDataUrl;
+            const attachedMime     = this.imageMime;
+            const attachedPdf      = this.pdfDataUrl;
+            const attachedPdfName  = this.pdfName;
+
+            this.messages.push({
+                role: 'user',
+                content: userMsg,
+                imagePreview: attachedDataUrl,
+                pdfName: attachedPdfName || null
+            });
             this.input = '';
+            this.clearAttachment();
             this.isLoading = true;
             this.scrollToBottom();
+
             try {
+                const payload = {
+                    message: userMsg,
+                    model_ai: this.selectedModel
+                };
+                if (attachedDataUrl) {
+                    payload.image_base64 = attachedDataUrl;
+                    payload.image_mime   = attachedMime;
+                }
+                if (attachedPdf) {
+                    payload.pdf_base64 = attachedPdf;
+                    payload.pdf_name   = attachedPdfName;
+                }
                 const response = await fetch('{{ route('chat-ai.send') }}', {
                     method: 'POST',
                     headers: {
@@ -541,7 +788,7 @@ function chatApp() {
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify({ message: userMsg, model_ai: this.selectedModel })
+                    body: JSON.stringify(payload)
                 });
                 const data = await response.json();
                 if (data.status === 'success') {
@@ -549,6 +796,8 @@ function chatApp() {
                         role: 'ai',
                         content: data.message,
                         ragUsed: data.rag_used,
+                        imageUsed: data.image_used || false,
+                        pdfUsed: data.pdf_used || false,
                         ragDetails: data.rag_details || null
                     });
                 } else {

@@ -64,12 +64,12 @@
             <div class="flex flex-wrap gap-2 mb-4">
                 @if(is_array($sim->fase_attck))
                     @foreach(array_slice($sim->fase_attck, 0, 3) as $fase)
-                    <span class="px-2 py-1 bg-[--rs-surface-2] rounded text-[10px]border" style="color:var(--rs-text-2);border-color:var(--rs-border)"">
+                    <span class="px-2 py-1 bg-[--rs-surface-2] rounded text-[10px]border" style="color:var(--rs-text-2);border-color:var(--rs-border)">
                         {{ $fase }}
                     </span>
                     @endforeach
                     @if(count($sim->fase_attck) > 3)
-                        <span class="px-2 py-1 bg-[--rs-surface-2] rounded text-[10px]border" style="color:var(--rs-text-3);border-color:var(--rs-border)"">
+                        <span class="px-2 py-1 bg-[--rs-surface-2] rounded text-[10px]border" style="color:var(--rs-text-3);border-color:var(--rs-border)">
                             +{{ count($sim->fase_attck) - 3 }}
                         </span>
                     @endif

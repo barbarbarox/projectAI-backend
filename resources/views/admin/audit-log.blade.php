@@ -10,11 +10,11 @@
     <div class="rs-panel p-6">
         <form method="GET" action="{{ route('admin.audit-log') }}" class="flex flex-col md:flex-row gap-4">
             <div class="flex-1">
-                <label class="block text-xsmb-1" style="color:var(--rs-text-2)">Cari Pengguna</label>
+                <label class="block text-xs mb-1" style="color:var(--rs-text-2)">Cari Pengguna</label>
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Nama atau email..." class="w-full px-3 py-2 rounded-lg rs-panel text-sm text-white focus:border-rs-red focus:outline-none">
             </div>
             <div class="flex-1">
-                <label class="block text-xsmb-1" style="color:var(--rs-text-2)">Filter Tindakan</label>
+                <label class="block text-xs mb-1" style="color:var(--rs-text-2)">Filter Tindakan</label>
                 <select name="action" class="w-full px-3 py-2 rounded-lg rs-panel text-sm text-white focus:border-rs-red focus:outline-none">
                     <option value="">Semua Tindakan</option>
                     @foreach($actions as $act)
@@ -25,17 +25,17 @@
             <div class="flex items-end">
                 <button type="submit" class="px-6 py-2 rounded-lg bg-[var(--rs-text-2)] text-white text-sm font-semibold hover:bg-[var(--rs-red-500)] transition-colors">Terapkan Filter</button>
                 @if(request()->hasAny(['search', 'action']))
-                    <a href="{{ route('admin.audit-log') }}" class="ml-2 px-4 py-2 rounded-lgtext-sm" style="background:var(--rs-surface-2);color:var(--rs-text-2)" hover:text-white transition-colors">Reset</a>
+                    <a href="{{ route('admin.audit-log') }}" class="ml-2 px-4 py-2 rounded-lg text-sm hover:text-white transition-colors" style="background:var(--rs-surface-2);color:var(--rs-text-2)">Reset</a>
                 @endif
             </div>
         </form>
     </div>
 
     {{-- Log Table --}}
-    <div class="rounded-2xloverflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
+    <div class="rounded-2xl overflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm" style="color:var(--rs-text-2)">
-                <thead class="text-xs uppercase/50 text-[--rs-text]" style="background:var(--rs-surface-2)">
+                <thead class="text-xs text-[--rs-text]" style="background:var(--rs-surface-2)">
                     <tr>
                         <th class="px-6 py-4">Waktu</th>
                         <th class="px-6 py-4">Pengguna</th>

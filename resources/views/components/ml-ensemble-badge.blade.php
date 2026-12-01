@@ -45,8 +45,7 @@
     {{-- Bar confidence --}}
     <span class="inline-flex items-center gap-1.5" title="Confidence: {{ $confPct }}%">
         <span class="rs-tabular text-xs" style="color:var(--rs-text-2);">{{ $confPct }}%</span>
-        <span class="relative h-1.5 w-16 rounded-full overflow-hidden"
-              style="background:var(--rs-border-subtle);">
+        <span class="relative h-1.5 w-16 rounded-full overflow-hidden" style="background:var(--rs-border-subtle);">
             <span class="absolute inset-y-0 left-0 rounded-full"
                   style="width:{{ $confPct }}%;background:{{ $col['color'] }};transition:width .4s ease;"></span>
         </span>

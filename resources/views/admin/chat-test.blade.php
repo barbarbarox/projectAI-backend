@@ -4,19 +4,20 @@
 @section('subheader', 'Berkomunikasi dengan AI yang terhubung dengan basis pengetahuan RedSim')
 
 @section('content')
-<div class="flex flex-col h-[calc(100vh-12rem)]rounded-2xl overflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)" x-data="chatApp()">
+<div class="flex flex-col h-[calc(100vh-12rem)] rounded-2xl overflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)"
+     x-data="chatApp()"
+     @paste.window="handlePaste($event)">
     
     {{-- Status Banner --}}
-    <div class="/50 border-b" style="background:var(--rs-surface-2);border-color:var(--rs-border)" px-6 py-3 flex items-center justify-between">
+    <div class="border-b px-6 py-3 flex items-center justify-between flex-wrap gap-2" style="background:var(--rs-surface-2);border-color:var(--rs-border)">
         <div class="flex items-center gap-3">
             <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-            <span class="text-sm font-medium text-green-400">Sistem AI Siap</span>
+            <span class="text-sm font-medium text-green-400">Sistem AI & Triple RAG Siap</span>
         </div>
         <div class="flex items-center gap-4">
-
-            <div class="text-xsflex items-center gap-2" style="color:var(--rs-text-2)">
+            <div class="text-xs flex items-center gap-2" style="color:var(--rs-text-2)">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                Mode RAG Aktif
+                <span>Triple RAG (redsim-self-knowlage + Keamanan + NVD CVE) & Vision/Image Gen</span>
             </div>
         </div>
     </div>
@@ -25,12 +26,12 @@
     <div class="flex-1 overflow-y-auto p-6 space-y-6" id="chat-container">
         {{-- Welcome Message --}}
         <div class="flex gap-4">
-            <div class="w-10 h-10 rounded-full bg-gradient-to-br  flex items-center justify-center shrink-0">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background:var(--rs-red-500);">
                 <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
             </div>
-            <div class="/30" style="background:var(--rs-surface-2);border:1px solid var(--rs-border)" rounded-2xl rounded-tl-sm px-5 py-4 max-w-[80%]">
+            <div class="rounded-2xl rounded-tl-sm px-5 py-4 max-w-[80%]" style="background:var(--rs-surface-2);border:1px solid var(--rs-border)">
                 <p class="text-sm leading-relaxed text-[--rs-text]">
-                    Halo! Saya adalah AI Assistant RedSim. Saya terhubung dengan basis pengetahuan keamanan sistem. Silakan tanyakan apapun terkait keamanan, kerentanan, atau status sistem.
+                    Halo! Saya adalah AI Assistant RedSim. Saya terhubung dengan basis pengetahuan aplikasi RedSim (<code>redsim-self-knowlage</code>) & keamanan siber, serta mendukung <strong>unggah gambar (Ctrl+V)</strong> dan <strong>pembuatan gambar</strong>.
                 </p>
             </div>
         </div>
@@ -47,15 +48,34 @@
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     </template>
                 </div>
-                <div class="rounded-2xl px-5 py-4 max-w-[80%] break-words"
+                <div class="rounded-2xl px-5 py-4 max-w-[85%] break-words"
                      :class="msg.role === 'user' ? 'bg-[--rs-red-400]/10 border border-[--rs-red-400]/20 text-white rounded-tr-sm' : 'bg-[--rs-surface-2] border border-[--rs-border] text-[--rs-text] rounded-tl-sm'">
                     
+                    <template x-if="msg.imagePreview">
+                        <div class="mb-3">
+                            <img :src="msg.imagePreview" alt="Lampiran gambar" class="max-h-64 rounded-xl border object-contain" style="border-color:var(--rs-border);">
+                        </div>
+                    </template>
+
+                    <template x-if="msg.generatedImage">
+                        <div class="mb-4 p-3 rounded-xl border space-y-2" style="background:var(--rs-surface-1);border-color:var(--rs-border);">
+                            <img :src="msg.generatedImage" alt="Gambar AI" class="w-full max-h-96 rounded-lg object-contain mx-auto">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-mono" style="color:var(--rs-text-3)" x-text="msg.imageEngine || 'RedSim AI Image'"></span>
+                                <a :href="msg.generatedImage" :download="'redsim-ai-image-' + index + '.jpg'"
+                                   class="px-3 py-1 rounded-lg text-xs font-semibold text-white" style="background:var(--rs-red-500);">
+                                    Unduh Gambar
+                                </a>
+                            </div>
+                        </div>
+                    </template>
+
                     <div class="text-sm leading-relaxed md-content" x-html="formatMessage(msg.content, msg.role)"></div>
                     
-                    <template x-if="msg.role === 'ai' && msg.ragUsed">
-                        <div class="mt-3 pt-3 border-t/50 text-xs" style="border-color:var(--rs-border);color:var(--rs-text)" flex items-center gap-1">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                            Referensi RAG Digunakan
+                    <template x-if="msg.role === 'ai' && (msg.ragUsed || msg.imageUsed || msg.generatedImage)">
+                        <div class="mt-3 pt-3 border-t text-xs flex items-center gap-2 flex-wrap" style="border-color:var(--rs-border);color:var(--rs-text-2)">
+                            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span>Triple RAG & Multimodal Aktif</span>
                         </div>
                     </template>
                 </div>
@@ -64,10 +84,10 @@
 
         {{-- Loading indicator --}}
         <div class="flex gap-4" x-show="isLoading" style="display: none;">
-            <div class="w-10 h-10 rounded-full bg-gradient-to-br  flex items-center justify-center shrink-0">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background:var(--rs-red-500);">
                 <svg class="w-6 h-6 text-white animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             </div>
-            <div class="/30" style="background:var(--rs-surface-2);border:1px solid var(--rs-border)" rounded-2xl rounded-tl-sm px-5 py-4">
+            <div class="rounded-2xl rounded-tl-sm px-5 py-4" style="background:var(--rs-surface-2);border:1px solid var(--rs-border)">
                 <div class="flex items-center gap-2">
                     <div class="w-2 h-2 rounded-full bg-[var(--rs-red-400)] animate-bounce" style="animation-delay: 0s"></div>
                     <div class="w-2 h-2 rounded-full bg-[var(--rs-red-400)] animate-bounce" style="animation-delay: 0.2s"></div>
@@ -78,18 +98,44 @@
     </div>
 
     {{-- Input Area --}}
-    <div class="p-4border-t" style="background:var(--rs-surface-3);border-color:var(--rs-border)"">
-        <form @submit.prevent="sendMessage" class="relative">
-            <input type="text" x-model="input" placeholder="Tanyakan sesuatu..." :disabled="isLoading"
-                   class="w-fullrounded-xl pl-4 pr-12 py-3.5 text-sm text-white focus:outline-none focus:border-rs-red/50 focus:ring-1 /50 transition-all disabled:opacity-50" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
-            
-            <button type="submit" :disabled="!input.trim() || isLoading"
-                    class="absolute right-2 top-2 p-1.5 rounded-lg btn-primary text-white hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+    <div class="p-4 border-t" style="background:var(--rs-surface-3);border-color:var(--rs-border)">
+        <div x-show="imageDataUrl" style="display:none;" class="mb-3 p-2.5 rounded-xl border flex items-center justify-between gap-3"
+             style="background:var(--rs-surface-1);border-color:var(--rs-border);">
+            <div class="flex items-center gap-3 min-w-0">
+                <img :src="imageDataUrl" alt="Preview" class="w-12 h-12 rounded-lg object-cover border shrink-0" style="border-color:var(--rs-border);">
+                <span class="text-xs text-white truncate" x-text="imageName || 'Screenshot terlampir'"></span>
+            </div>
+            <button type="button" @click="clearImage()" class="px-2.5 py-1 rounded-lg text-xs text-red-400 border border-red-500/30">Hapus ×</button>
+        </div>
+
+        <form @submit.prevent="sendMessage" class="relative flex items-center gap-2">
+            <input type="file" x-ref="imageInput" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" @change="handleFileSelect($event)">
+            <button type="button" @click="$refs.imageInput.click()" :disabled="isLoading"
+                    title="Unggah Gambar (atau Ctrl+V)"
+                    class="p-3.5 rounded-xl border transition-all shrink-0"
+                    :style="imageDataUrl ? 'background:rgba(220,38,38,0.15);border-color:var(--rs-red-500);color:#fca5a5;' : 'background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text-2);'">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
             </button>
+            <button type="button" @click="generateImageMode = !generateImageMode" :disabled="isLoading"
+                    title="Mode Buat Gambar oleh AI"
+                    class="px-3 py-3.5 rounded-xl border transition-all shrink-0 text-xs font-semibold"
+                    :style="generateImageMode ? 'background:rgba(220,38,38,0.18);border-color:var(--rs-red-500);color:#fca5a5;' : 'background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text-2);'">
+                <span x-text="generateImageMode ? 'Buat Gambar: ON' : 'Buat Gambar'"></span>
+            </button>
+            <div class="relative flex-1">
+                <input type="text" x-model="input"
+                       :placeholder="generateImageMode ? 'Deskripsikan gambar yang ingin dibuat...' : 'Tanyakan sesuatu, unggah gambar (Ctrl+V), atau minta buatkan gambar...'"
+                       :disabled="isLoading"
+                       class="w-full rounded-xl pl-4 pr-12 py-3.5 text-sm text-white focus:outline-none transition-all disabled:opacity-50"
+                       style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
+                <button type="submit" :disabled="(!input.trim() && !imageDataUrl) || isLoading"
+                        class="absolute right-2 top-2 p-1.5 rounded-lg btn-primary text-white hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                </button>
+            </div>
         </form>
         <div class="mt-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <select x-model="selectedModel" class="px-3 py-1.5 rounded-lgtext-xs" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle);color:var(--rs-text-2)" hover:text-white focus:text-white focus:border-rs-red focus:outline-none transition-colors max-w-full sm:max-w-[300px] w-full sm:w-auto">
+            <select x-model="selectedModel" class="px-3 py-1.5 rounded-lg text-xs hover:text-white focus:text-white focus:border-rs-red focus:outline-none transition-colors max-w-full sm:max-w-[300px] w-full sm:w-auto" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle);color:var(--rs-text-2)">
                 <option value="">{{ $defaultModelName ?? 'Gunakan Model Default' }}</option>
                 @foreach($availableModels as $m)
                     <option value="{{ $m['id'] }}">{{ $m['name'] }} ({{ $m['provider'] }})</option>
@@ -355,6 +401,10 @@ function chatApp() {
         input: '',
         isLoading: false,
         selectedModel: '',
+        imageDataUrl: null,
+        imageMime: null,
+        imageName: '',
+        generateImageMode: false,
         
         formatMessage(text, role) {
             if (role === 'user') return this.escapeHtml(text);
@@ -370,20 +420,74 @@ function chatApp() {
         scrollToBottom() {
             setTimeout(() => {
                 const container = document.getElementById('chat-container');
-                container.scrollTop = container.scrollHeight;
+                if (container) container.scrollTop = container.scrollHeight;
             }, 50);
         },
 
-        async sendMessage() {
-            if (!this.input.trim() || this.isLoading) return;
+        handleFileSelect(event) {
+            const file = event.target.files && event.target.files[0];
+            if (file) this.processImageFile(file);
+            event.target.value = '';
+        },
 
-            const userMsg = this.input.trim();
-            this.messages.push({ role: 'user', content: userMsg });
+        handlePaste(event) {
+            const items = (event.clipboardData || window.clipboardData)?.items;
+            if (!items) return;
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    const file = items[i].getAsFile();
+                    if (file) {
+                        this.processImageFile(file);
+                        event.preventDefault();
+                        break;
+                    }
+                }
+            }
+        },
+
+        processImageFile(file) {
+            if (file.size > 5 * 1024 * 1024) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                this.imageDataUrl = e.target.result;
+                this.imageMime    = file.type === 'image/jpg' ? 'image/jpeg' : file.type;
+                this.imageName    = file.name || 'screenshot.png';
+            };
+            reader.readAsDataURL(file);
+        },
+
+        clearImage() {
+            this.imageDataUrl = null;
+            this.imageMime    = null;
+            this.imageName    = '';
+        },
+
+        async sendMessage() {
+            if ((!this.input.trim() && !this.imageDataUrl) || this.isLoading) return;
+
+            const userMsg = this.input.trim() || (this.generateImageMode ? 'Buatkan gambar ilustrasi keamanan siber RedSim' : '(Melampirkan gambar untuk dianalisis)');
+            const attachedDataUrl = this.imageDataUrl;
+            const attachedMime    = this.imageMime;
+            const wantGenImage    = this.generateImageMode;
+
+            this.messages.push({ role: 'user', content: userMsg, imagePreview: attachedDataUrl });
             this.input = '';
+            this.clearImage();
+            this.generateImageMode = false;
             this.isLoading = true;
             this.scrollToBottom();
 
             try {
+                const payload = {
+                    message: userMsg,
+                    model_ai: this.selectedModel,
+                    generate_image: wantGenImage
+                };
+                if (attachedDataUrl) {
+                    payload.image_base64 = attachedDataUrl;
+                    payload.image_mime   = attachedMime;
+                }
+
                 const response = await fetch('{{ route('chat-ai.send') }}', {
                     method: 'POST',
                     headers: {
@@ -391,10 +495,7 @@ function chatApp() {
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify({ 
-                        message: userMsg,
-                        model_ai: this.selectedModel
-                    })
+                    body: JSON.stringify(payload)
                 });
 
                 const data = await response.json();
@@ -403,7 +504,10 @@ function chatApp() {
                     this.messages.push({ 
                         role: 'ai', 
                         content: data.message,
-                        ragUsed: data.rag_used
+                        ragUsed: data.rag_used,
+                        imageUsed: data.image_used || false,
+                        generatedImage: data.generated_image || null,
+                        imageEngine: data.image_engine || null
                     });
                 } else {
                     this.messages.push({ 

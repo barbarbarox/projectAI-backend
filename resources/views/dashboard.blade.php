@@ -9,13 +9,7 @@
     $batasHarian = (int) ($stats['batas_harian'] ?? 0);
     $scanHariIni = (int) ($stats['scan_hari_ini'] ?? 0);
     $pct = ($batasHarian > 0) ? min(100, round($scanHariIni / $batasHarian * 100)) : 0;
-    $skorColor = fn($s) => match(true) {
-        $s >= 90 => 'var(--rs-success)',
-        $s >= 75 => 'var(--rs-sev-low)',
-        $s >= 50 => 'var(--rs-sev-medium)',
-        $s >= 25 => 'var(--rs-sev-high)',
-        default  => 'var(--rs-sev-critical)',
-    };
+    $quotaBarColor = $pct >= 90 ? 'var(--rs-danger)' : ($pct >= 70 ? 'var(--rs-warning)' : 'var(--rs-success)');
 @endphp
 
 <div class="space-y-6">
@@ -67,18 +61,18 @@
             </p>
             @if($batasHarian > 0)
             <div class="mt-2 h-1 rounded-full overflow-hidden" style="background:var(--rs-border-subtle);">
-                <div class="h-full rounded-full" style="width:{{ $pct }}%;background:var(--rs-red-500);"></div>
+                <div class="h-full rounded-full" style="width:{{ $pct }}%;background:{{ $quotaBarColor }};"></div>
             </div>
             @endif
         </div>
         {{-- Poin --}}
         <div class="rs-panel p-4">
             <p class="text-xs mb-1" style="color:var(--rs-text-3);">Poin edukasi</p>
-            <p class="rs-tabular text-2xl font-semibold" style="color:var(--rs-sev-medium);">{{ $stats['total_poin'] }}</p>
+            <p class="rs-tabular text-2xl font-semibold" style="color:var(--rs-text);">{{ $stats['total_poin'] }}</p>
         </div>
     </div>
 
-    {{-- ── Pintasan Modul ──────────────────────────────────── --}}
+    {{-- ── Pintasan Modul (Ikon netral tenang) ──────────────────────────────────── --}}
     <div>
         <h2 class="text-sm font-semibold mb-3" style="color:var(--rs-text-2);">Modul analisis</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -88,7 +82,7 @@
                class="rs-panel flex items-center gap-3 p-4 no-underline transition-colors hover:border-[color:var(--rs-border)]"
                style="color:inherit;">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                     style="color:var(--rs-red-400);" aria-hidden="true">
+                     style="color:var(--rs-text-2);" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                           d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9"/>
                 </svg>
@@ -103,7 +97,7 @@
                class="rs-panel flex items-center gap-3 p-4 no-underline transition-colors hover:border-[color:var(--rs-border)]"
                style="color:inherit;">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                     style="color:var(--rs-red-400);" aria-hidden="true">
+                     style="color:var(--rs-text-2);" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                           d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
                 </svg>
@@ -118,7 +112,7 @@
                class="rs-panel flex items-center gap-3 p-4 no-underline transition-colors hover:border-[color:var(--rs-border)]"
                style="color:inherit;">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                     style="color:var(--rs-sev-high);" aria-hidden="true">
+                     style="color:var(--rs-text-2);" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                           d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
                 </svg>
@@ -135,7 +129,7 @@
                class="rs-panel flex items-center gap-3 p-4 no-underline transition-colors hover:border-[color:var(--rs-border)]"
                style="color:inherit;">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                     style="color:var(--rs-sev-medium);" aria-hidden="true">
+                     style="color:var(--rs-text-2);" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                           d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
                 </svg>
@@ -152,7 +146,7 @@
                class="rs-panel flex items-center gap-3 p-4 no-underline transition-colors hover:border-[color:var(--rs-border)]"
                style="color:inherit;">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                     style="color:var(--rs-success);" aria-hidden="true">
+                     style="color:var(--rs-text-2);" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                           d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                 </svg>
@@ -167,7 +161,7 @@
                class="rs-panel flex items-center gap-3 p-4 no-underline transition-colors hover:border-[color:var(--rs-border)]"
                style="color:inherit;">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                     style="color:var(--rs-sev-info);" aria-hidden="true">
+                     style="color:var(--rs-text-2);" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                           d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
                 </svg>
@@ -188,7 +182,7 @@
              style="border-bottom:1px solid var(--rs-border-subtle);">
             <h2 class="text-sm font-semibold" style="color:var(--rs-text);">Pemindaian terbaru</h2>
             <a href="{{ route('laporan.index') }}"
-               class="text-xs font-medium hover:underline" style="color:var(--rs-red-400);">
+               class="text-xs font-medium hover:underline" style="color:var(--rs-text-2);">
                 Lihat semua
             </a>
         </div>
@@ -235,15 +229,7 @@
                             {{ $scan->created_at->diffForHumans() }}
                         </td>
                         <td class="text-right">
-                            @if($scan->skor_keamanan !== null)
-                            <span class="rs-tabular font-semibold"
-                                  style="color:{{ $skorColor($scan->skor_keamanan) }};">
-                                {{ $scan->skor_keamanan }}
-                                <span class="text-xs font-normal" style="color:var(--rs-text-disabled);">/100</span>
-                            </span>
-                            @else
-                            <span style="color:var(--rs-text-disabled);">—</span>
-                            @endif
+                            <x-rs-score-badge :skor="$scan->skor_keamanan" size="sm" />
                         </td>
                         <td>
                             <x-rs-status-chip :status="$scan->status" />

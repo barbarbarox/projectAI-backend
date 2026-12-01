@@ -63,9 +63,23 @@ class RAGService
             }
         }
 
+        // RAG #3: Basis Pengetahuan & Panduan Aplikasi RedSim
+        $appDocChunks = [];
+        try {
+            $appDocResult = app(RedSimKnowledgeService::class)->retrieve($query, topK: 4);
+            if (!empty($appDocResult['chunks'])) {
+                $appDocChunks = $appDocResult['chunks'];
+                $konteks = $appDocResult['konteks'] . "\n\n" . $konteks;
+                $finalChunks = array_merge($appDocChunks, $finalChunks);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[Triple RAG] RedSimKnowledgeService retrieval gagal: ' . $e->getMessage());
+        }
+
         $estimatedTokens = ceil(strlen($konteks) / 4);
 
         Log::info('RAG Debug', [
+            'AppDoc_Chunks' => count($appDocChunks),
             'General_Chunks' => count($chunks),
             'NVD_Chunks' => count($nvdChunks),
             'Total_Chunks' => count($finalChunks),
@@ -86,8 +100,9 @@ class RAGService
             'chunks'           => $finalChunks,
             'general_chunks'   => $chunks,
             'nvd_chunks'       => $nvdChunks,
-            'cukup'            => $evaluasi['cukup'] || !empty($nvdChunks),
-            'kualitas'         => !empty($nvdChunks) ? 'tinggi' : $evaluasi['kualitas'],
+            'app_doc_chunks'   => $appDocChunks,
+            'cukup'            => $evaluasi['cukup'] || !empty($nvdChunks) || !empty($appDocChunks),
+            'kualitas'         => (!empty($nvdChunks) || !empty($appDocChunks)) ? 'tinggi' : $evaluasi['kualitas'],
             'peringatan'       => $evaluasi['peringatan'],
             'estimasi_token'   => $estimatedTokens,
             // Metadata eksperimen — untuk logging ke tabel scans

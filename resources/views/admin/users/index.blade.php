@@ -22,9 +22,9 @@
     </div>
     @endif
 
-    <div class="overflow-x-autorounded-2xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)"">
+    <div class="overflow-x-auto rounded-2xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)">
         <table class="w-full text-left text-sm">
-            <thead class="text-xs uppercase/50" style="background:var(--rs-surface-2);color:var(--rs-text-2)"">
+            <thead class="text-xs" style="background:var(--rs-surface-2);color:var(--rs-text-2)">
                 <tr>
                     <th class="px-6 py-4 rounded-tl-xl">Nama Pengguna</th>
                     <th class="px-6 py-4">Kontak</th>

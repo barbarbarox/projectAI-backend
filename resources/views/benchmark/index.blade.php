@@ -7,59 +7,58 @@
 @section('content')
 <div class="max-w-7xl mx-auto pb-20 space-y-8">
 
-    {{-- ===== TOP KPI CARDS ===== --}}
+    {{-- ===== TOP KPI CARDS (Menggunakan util tunggal RsUi::getScoreTone) ===== --}}
+    @php
+        $agreeTone = \App\Support\RsUi::getScoreTone($agreementRate);
+        $confTone  = \App\Support\RsUi::getScoreTone($avgMlConfidence);
+    @endphp
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {{-- Agreement Rate --}}
-        <div class="p-5 rounded-2xl border border-[--rs-border-subtle] bg-gradient-to-br from-slate-900 to-slate-950 relative overflow-hidden">
-            <div class="absolute top-0 right-0 w-24 h-24 rounded-full opacity-5"
-                 style="background: radial-gradient(circle, var(--rs-success), transparent); transform: translate(30%, -30%);"></div>
-            <div class="text-xs text-[--rs-text-4] uppercase tracking-widest mb-1">Agreement Rate</div>
-            <div class="text-4xl font-black mb-1 {{ $agreementRate >= 80 ? 'text-green-400' : ($agreementRate >= 60 ? 'text-yellow-400' : 'text-red-400') }}">
+        <div class="rs-panel p-5">
+            <div class="text-xs font-medium mb-1" style="color:var(--rs-text-3)">Agreement Rate</div>
+            <div class="text-3xl font-black rs-tabular mb-1" style="color:{{ $agreeTone['color'] }}">
                 {{ $agreementRate }}%
             </div>
-            <div class="text-xs text-[--rs-text-4]">LLM & ML setuju pada severity</div>
-            <div class="mt-3 h-1.5 bg-[--rs-surface-2] rounded-full overflow-hidden">
-                <div class="h-full rounded-full {{ $agreementRate >= 80 ? 'bg-green-500' : ($agreementRate >= 60 ? 'bg-yellow-500' : 'bg-red-500') }}"
-                     style="width: {{ $agreementRate }}%"></div>
+            <div class="text-xs flex items-center gap-1" style="color:{{ $agreeTone['color'] }}">
+                {!! \App\Support\RsUi::renderIcon($agreeTone['icon'], 12) !!}
+                <span>{{ $agreeTone['label'] }} · LLM &amp; ML setuju</span>
+            </div>
+            <div class="mt-3 h-1.5 rounded-full overflow-hidden" style="background:var(--rs-surface-3)">
+                <div class="h-full rounded-full" style="width:{{ $agreementRate }}%;background:{{ $agreeTone['color'] }}"></div>
             </div>
         </div>
 
         {{-- Total Diprediksi ML --}}
-        <div class="p-5 rounded-2xl border border-[--rs-border-subtle] bg-gradient-to-br from-slate-900 to-slate-950 relative overflow-hidden">
-            <div class="absolute top-0 right-0 w-24 h-24 rounded-full opacity-5"
-                 style="background: radial-gradient(circle, var(--rs-red-400), transparent); transform: translate(30%, -30%);"></div>
-            <div class="text-xs text-[--rs-text-4] uppercase tracking-widest mb-1">ML Predictions</div>
-            <div class="text-4xl font-black text-[--rs-text-2] mb-1">{{ number_format($totalMlPrediksi) }}</div>
-            <div class="text-xs text-[--rs-text-4]">dari {{ number_format($totalTemuan) }} total temuan</div>
-            <div class="mt-3 h-1.5 bg-[--rs-surface-2] rounded-full overflow-hidden">
+        <div class="rs-panel p-5">
+            <div class="text-xs font-medium mb-1" style="color:var(--rs-text-3)">ML Predictions</div>
+            <div class="text-3xl font-black rs-tabular mb-1" style="color:var(--rs-text)">{{ number_format($totalMlPrediksi) }}</div>
+            <div class="text-xs" style="color:var(--rs-text-3)">dari {{ number_format($totalTemuan) }} total temuan</div>
+            <div class="mt-3 h-1.5 rounded-full overflow-hidden" style="background:var(--rs-surface-3)">
                 @php $pct = $totalTemuan > 0 ? round(($totalMlPrediksi / $totalTemuan) * 100) : 0; @endphp
-                <div class="h-full rounded-full bg-[--rs-text-2]" style="width: {{ $pct }}%"></div>
+                <div class="h-full rounded-full" style="width:{{ $pct }}%;background:var(--rs-text-2)"></div>
             </div>
         </div>
 
         {{-- Avg ML Confidence --}}
-        <div class="p-5 rounded-2xl border border-[--rs-border-subtle] bg-gradient-to-br from-slate-900 to-slate-950 relative overflow-hidden">
-            <div class="absolute top-0 right-0 w-24 h-24 rounded-full opacity-5"
-                 style="background: radial-gradient(circle, var(--rs-red-500), transparent); transform: translate(30%, -30%);"></div>
-            <div class="text-xs text-[--rs-text-4] uppercase tracking-widest mb-1">Avg ML Confidence</div>
-            <div class="text-4xl font-black text-purple-400 mb-1">{{ $avgMlConfidence }}%</div>
-            <div class="text-xs text-[--rs-text-4]">kepercayaan rata-rata Ensemble ML</div>
-            <div class="mt-3 h-1.5 bg-[--rs-surface-2] rounded-full overflow-hidden">
-                <div class="h-full rounded-full bg-purple-500" style="width: {{ $avgMlConfidence }}%"></div>
+        <div class="rs-panel p-5">
+            <div class="text-xs font-medium mb-1" style="color:var(--rs-text-3)">Avg ML Confidence</div>
+            <div class="text-3xl font-black rs-tabular mb-1" style="color:{{ $confTone['color'] }}">{{ $avgMlConfidence }}%</div>
+            <div class="text-xs" style="color:var(--rs-text-3)">kepercayaan rata-rata Ensemble ML</div>
+            <div class="mt-3 h-1.5 rounded-full overflow-hidden" style="background:var(--rs-surface-3)">
+                <div class="h-full rounded-full" style="width:{{ $avgMlConfidence }}%;background:{{ $confTone['color'] }}"></div>
             </div>
         </div>
 
         {{-- Total Scan --}}
-        <div class="p-5 rounded-2xl border border-[--rs-border-subtle] bg-gradient-to-br from-slate-900 to-slate-950 relative overflow-hidden">
-            <div class="absolute top-0 right-0 w-24 h-24 rounded-full opacity-5"
-                 style="background: radial-gradient(circle, var(--rs-warning), transparent); transform: translate(30%, -30%);"></div>
-            <div class="text-xs text-[--rs-text-4] uppercase tracking-widest mb-1">Total Scan Selesai</div>
-            <div class="text-4xl font-black text-amber-400 mb-1">{{ number_format($totalScans) }}</div>
-            <div class="text-xs text-[--rs-text-4]">{{ number_format($totalCompared) }} dibandingkan LLM vs ML</div>
+        <div class="rs-panel p-5">
+            <div class="text-xs font-medium mb-1" style="color:var(--rs-text-3)">Total Scan Selesai</div>
+            <div class="text-3xl font-black rs-tabular mb-1" style="color:var(--rs-text)">{{ number_format($totalScans) }}</div>
+            <div class="text-xs" style="color:var(--rs-text-3)">{{ number_format($totalCompared) }} dibandingkan LLM vs ML</div>
             <div class="mt-3">
                 <a href="{{ route('admin.benchmark.csv') }}"
-                   class="inline-flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 transition-colors">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                   class="inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
+                   style="color:var(--rs-text);">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                     </svg>
                     Export CSV untuk Skripsi
@@ -219,7 +218,7 @@
                         </div>
                         <div class="w-full rounded-t-sm {{ $color }} transition-all relative group" style="height: {{ $height }}%">
                             {{-- Tooltip --}}
-                            <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 bg-[--rs-surface-2] border rounded px-2 py-1 text-[9px]" style="border-color:var(--rs-border)" whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                            <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 bg-[--rs-surface-2] border rounded px-2 py-1 text-[9px] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-10" style="border-color:var(--rs-border)">
                                 {{ $day['agree'] }}/{{ $day['total'] }} setuju
                             </div>
                         </div>

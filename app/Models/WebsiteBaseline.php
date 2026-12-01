@@ -24,6 +24,7 @@ class WebsiteBaseline extends Model
         'external_iframes',
         'inline_scripts_hash',
         'screenshot_path',
+        'sub_baselines',
         'is_current',
     ];
 
@@ -35,6 +36,7 @@ class WebsiteBaseline extends Model
             'external_scripts'    => 'array',
             'external_iframes'    => 'array',
             'inline_scripts_hash' => 'array',
+            'sub_baselines'       => 'array',
             'is_current'          => 'boolean',
         ];
     }

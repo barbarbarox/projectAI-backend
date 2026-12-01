@@ -52,8 +52,7 @@
 {{-- ══════════════════════════════
      Identity Overview — Full Width
 ══════════════════════════════ --}}
-<div class="relative rounded-2xl mb-6 overflow-hidden"
-     style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle);border-left:3px solid var(--rs-red-500);">
+<div class="relative rounded-2xl mb-6 overflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle);border-left:3px solid var(--rs-red-500);">
 
     <div class="flex flex-wrap items-center gap-0 px-8 py-7">
         {{-- Avatar --}}
@@ -256,18 +255,21 @@
     </div>
 
     {{-- ── RIGHT COLUMN — Ubah kata sandi (tall) ── --}}
+    @php
+        $isGoogleAccount = $isGoogleUser ?? !empty($user->google_id);
+    @endphp
     <div class="lg:col-span-2 rounded-xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle);" x-data="{ showCurrent: false, showNew: false, showConfirm: false }">
         {{-- Header --}}
         <div class="flex items-center gap-3 px-6 pt-5 pb-4">
             <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                 style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.2);">
-                <svg class="w-4 h-4" style="color:var(--rs-red-500);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                 style="background:var(--rs-surface-2);border:1px solid var(--rs-border-subtle);">
+                <svg class="w-4 h-4" style="color:var(--rs-text-2);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                 </svg>
             </div>
             <div>
-                <h3 class="text-sm font-semibold text-white">Ubah kata sandi</h3>
+                <h3 class="text-sm font-semibold" style="color:var(--rs-text);">{{ $isGoogleAccount ? 'Atur kata sandi' : 'Ubah kata sandi' }}</h3>
                 <p class="text-xs" style="color:var(--rs-text-4);">Jaga akses akun tetap dalam kendali Anda.</p>
             </div>
         </div>
@@ -275,25 +277,40 @@
         <div style="height:1px;background:var(--rs-border-subtle);"></div>
 
         <div class="px-6 pt-5 pb-6">
-            {{-- Security advice box --}}
+            {{-- Security advice / Google OAuth notice box --}}
+            @if($isGoogleAccount)
             <div class="flex gap-3 p-3.5 rounded-xl mb-5"
-                 style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.18);">
-                <svg class="w-4 h-4 shrink-0 mt-0.5" style="color:var(--rs-red-500);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                 style="background:var(--rs-info-bg);border:1px solid var(--rs-info-border);">
+                <svg class="w-4 h-4 shrink-0 mt-0.5" style="color:var(--rs-info);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <div>
+                    <div class="text-xs font-semibold mb-0.5" style="color:var(--rs-info);">Login menggunakan Google</div>
+                    <p class="text-[11px] leading-relaxed" style="color:var(--rs-text-2);">Akun Anda terhubung dengan Google sehingga tidak memerlukan kata sandi saat ini. Langsung masukkan kata sandi baru dan konfirmasinya.</p>
+                </div>
+            </div>
+            @else
+            <div class="flex gap-3 p-3.5 rounded-xl mb-5"
+                 style="background:var(--rs-surface-2);border:1px solid var(--rs-border-subtle);">
+                <svg class="w-4 h-4 shrink-0 mt-0.5" style="color:var(--rs-text-2);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                 </svg>
                 <div>
-                    <div class="text-xs font-semibold mb-0.5" style="color:var(--rs-red-300);">Lindungi akun RedSim Anda</div>
+                    <div class="text-xs font-semibold mb-0.5" style="color:var(--rs-text);">Lindungi akun RedSim Anda</div>
                     <p class="text-[11px] leading-relaxed" style="color:var(--rs-text-3);">Pilih kata sandi unik yang tidak digunakan di akun lain.</p>
                 </div>
             </div>
+            @endif
 
             <form method="POST" action="{{ route('profile.password') }}">
                 @csrf
                 @method('PUT')
 
                 <div class="flex flex-col gap-4">
-                    {{-- Current Password --}}
+                    {{-- Current Password (hanya untuk akun non-Google) --}}
+                    @unless($isGoogleAccount)
                     <div>
                         <label class="block text-xs font-medium mb-2" style="color:var(--rs-text-3);">Kata sandi saat ini</label>
                         <div class="relative">
@@ -309,6 +326,7 @@
                             </button>
                         </div>
                     </div>
+                    @endunless
 
                     {{-- New Password --}}
                     <div>
@@ -356,7 +374,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                         </svg>
-                        Ubah kata sandi
+                        {{ $isGoogleAccount ? 'Atur kata sandi' : 'Ubah kata sandi' }}
                     </button>
                     <p class="text-center mt-3 text-[10px]" style="color:var(--rs-text-4);">
                         Jangan bagikan kata sandi atau kode OTP Anda.

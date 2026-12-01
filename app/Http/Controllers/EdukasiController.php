@@ -15,9 +15,27 @@ class EdukasiController extends Controller
         return view('edukasi.index');
     }
 
-    public function ensiklopedia()
+    public function ensiklopedia(\Illuminate\Http\Request $request, ?string $slug = null)
     {
-        return view('edukasi.ensiklopedia');
+        \App\Models\EnsiklopediaMateri::seedDefaultsIfEmpty();
+
+        $materiList = \App\Models\EnsiklopediaMateri::where('is_aktif', true)
+            ->orderBy('id')
+            ->get();
+
+        $activeSlug = $slug ?: $request->query('materi');
+        $activeMateri = null;
+
+        if ($activeSlug) {
+            $activeMateri = $materiList->firstWhere('slug', $activeSlug);
+        }
+
+        return view('edukasi.ensiklopedia', [
+            'materiList'   => $materiList,
+            'activeMateri' => $activeMateri,
+            'kategoriList' => \App\Models\EnsiklopediaMateri::KATEGORI_LIST,
+            'tingkatList'  => \App\Models\EnsiklopediaMateri::TINGKAT_LIST,
+        ]);
     }
 
     public function tantangan(Request $request)

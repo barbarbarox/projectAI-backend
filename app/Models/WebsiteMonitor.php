@@ -9,11 +9,14 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class WebsiteMonitor extends Model
 {
+    public const MAX_PAGES = 5;
+
     protected $table = 'website_monitors';
 
     protected $fillable = [
         'user_id',
         'target_url',
+        'monitored_urls',
         'nama',
         'status',
         'interval_menit',
@@ -29,6 +32,7 @@ class WebsiteMonitor extends Model
     protected function casts(): array
     {
         return [
+            'monitored_urls'     => 'array',
             'is_dynamic_content' => 'boolean',
             'alert_wa'           => 'boolean',
             'last_checked_at'    => 'datetime',
@@ -37,6 +41,34 @@ class WebsiteMonitor extends Model
             'interval_menit'     => 'integer',
             'consecutive_errors' => 'integer',
         ];
+    }
+
+    /**
+     * Daftar URL halaman yang dipantau (maksimal 5 halaman, selalu diawali target_url).
+     */
+    public function getMonitoredUrlsListAttribute(): array
+    {
+        $raw = is_array($this->monitored_urls) ? $this->monitored_urls : [];
+        array_unshift($raw, $this->target_url);
+
+        $normalized = [];
+        foreach ($raw as $u) {
+            if (!is_string($u) || trim($u) === '') {
+                continue;
+            }
+            $clean = rtrim(trim($u), '/');
+            if ($clean === '') {
+                continue;
+            }
+            if (!in_array($clean, $normalized, true)) {
+                $normalized[] = $clean;
+            }
+            if (count($normalized) >= self::MAX_PAGES) {
+                break;
+            }
+        }
+
+        return $normalized ?: [rtrim($this->target_url, '/')];
     }
 
     public function user(): BelongsTo

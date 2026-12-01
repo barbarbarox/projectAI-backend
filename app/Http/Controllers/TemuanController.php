@@ -202,6 +202,15 @@ class TemuanController extends Controller
             ]);
         }
 
+        // 2b. Pastikan user sudah mengatur Model AI pribadi
+        $userAiConfig = \App\Models\UserAiConfig::getActiveForUser($user->id);
+        if (!$userAiConfig || empty($userAiConfig->getActiveKey())) {
+            return response()->json([
+                'error'     => 'Anda belum mengatur Model AI pribadi. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu di halaman Model AI (/profil/ai).',
+                'setup_url' => route('profile.ai'),
+            ], 422);
+        }
+
         // 3. Build prompt dari konteks temuan nyata
         $prompt = $this->buildRemediasiPrompt($temuan);
 

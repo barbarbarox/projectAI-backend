@@ -19,7 +19,7 @@
 
     {{-- ===== FILTER & SORT BAR ===== --}}
     <form method="GET" action="{{ route('edukasi.tantangan') }}" id="filterForm">
-        <div class="rounded-2xl" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)" p-4">
+        <div class="rounded-2xl p-4" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)">
             <div class="flex flex-wrap gap-3 items-center">
 
                 {{-- Search --}}
@@ -62,7 +62,7 @@
                 </select>
 
                 {{-- Total --}}
-                <span class="text-xsml-auto whitespace-nowrap" style="color:var(--rs-text-4)">{{ $tantanganList->count() }} tantangan</span>
+                <span class="text-xs ml-auto whitespace-nowrap" style="color:var(--rs-text-4)">{{ $tantanganList->count() }} tantangan</span>
             </div>
 
             {{-- Quick filter badges --}}
@@ -85,7 +85,7 @@
     {{-- ===== GRID TANTANGAN ===== --}}
     @if($tantanganList->isEmpty())
     <div class="text-center py-20" style="color:var(--rs-text-4)">
-        <div class="w-16 h-16 mx-auto mb-4 rounded-2xlflex items-center justify-center text-[--rs-text-4]" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center text-[--rs-text-4]" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         </div>
         <p class="text-lg font-semibold" style="color:var(--rs-text-2)">Tidak ada tantangan ditemukan</p>
@@ -100,8 +100,7 @@
             $sc     = $sulitColor[$t->tingkat_kesulitan] ?? 'text-gray-400 bg-gray-500/10';
         @endphp
         <a href="{{ route('edukasi.tantangan.detail', $t) }}"
-           class="group relative flex flex-colborder rounded-2xl p-5 transition-all duration-200  hover:shadow-lg cursor-pointer overflow-hidden
-                  {{ $sudah ? 'border-green-500/30 hover:shadow-green-500/10' : 'style=" style="background:var(--rs-surface-1)"border-color:var(--rs-border);" hover:border-[var(--rs-red-400)]/50 hover:shadow-[var(--rs-red-400)]/10' }}">
+           class="group relative flex flex-col border rounded-2xl p-5 transition-all duration-200 cursor-pointer overflow-hidden {{ $sudah ? 'border-[--rs-success] bg-[--rs-surface-1]' : 'bg-[--rs-surface-1] border-[--rs-border] hover:border-[--rs-border-strong]' }}">
 
             {{-- Completed ribbon --}}
             @if($sudah)
@@ -131,7 +130,7 @@
             </div>
 
             {{-- Deskripsi singkat --}}
-            <p class="text-xsleading-relaxed line-clamp-2 mb-4 flex-1" style="color:var(--rs-text-3)">
+            <p class="text-xs leading-relaxed line-clamp-2 mb-4 flex-1" style="color:var(--rs-text-3)">
                 {{ Str::limit($t->deskripsi, 100) }}
             </p>
 

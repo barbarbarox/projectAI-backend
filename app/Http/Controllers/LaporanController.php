@@ -176,6 +176,19 @@ class LaporanController extends Controller
             return back()->with('pesan', ['tipe' => 'info', 'isi' => 'Untuk analisis kode, silakan buat scan baru dengan file yang sama.']);
         }
 
+        // Pastikan user sudah mengatur Model AI pribadi sebelum retry AI
+        $userAiConfig = \App\Models\UserAiConfig::getActiveForUser(Auth::id());
+        if (!$userAiConfig || empty($userAiConfig->getActiveKey())) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'error'     => 'Anda belum mengatur Model AI pribadi. Silakan atur di halaman Model AI (/profil/ai).',
+                    'setup_url' => route('profile.ai'),
+                ], 422);
+            }
+            return redirect()->route('profile.ai')
+                ->with('warning', 'Anda belum mengatur Model AI pribadi. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu sebelum mengulang analisis AI.');
+        }
+
         // Reset status dan antri ulang job analisis URL
         $scan->update([
             'status'          => 'antri',

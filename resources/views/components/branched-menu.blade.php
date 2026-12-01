@@ -43,15 +43,6 @@
                     'badge_class' => 'rs-tag-neutral',
                 ],
                 [
-                    'value' => 'asset-groups.index',
-                    'label' => 'Grup Aset (ASM)',
-                    'url' => route('asset-groups.index'),
-                    'active' => request()->routeIs('asset-groups.*'),
-                    'icon' => 'server-group',
-                    'badge' => 'ASM',
-                    'badge_class' => 'rs-tag-neutral',
-                ],
-                [
                     'value' => 'analisis.kode',
                     'label' => 'Analisis Kode',
                     'url' => route('analisis.kode'),
@@ -189,15 +180,6 @@
                     'icon' => 'users',
                 ],
                 [
-                    'value' => 'admin.ai-config',
-                    'label' => 'Konfigurasi AI',
-                    'url' => route('admin.ai-config'),
-                    'active' => request()->routeIs('admin.ai-config'),
-                    'icon' => 'brain',
-                    'badge' => 'AI',
-                    'badge_class' => 'rs-tag-neutral',
-                ],
-                [
                     'value' => 'admin.wa-settings',
                     'label' => 'WhatsApp Gateway',
                     'url' => route('admin.wa-settings'),
@@ -210,7 +192,7 @@
                     'value' => 'admin.tantangan.index',
                     'label' => 'Soal Edukasi',
                     'url' => route('admin.tantangan.index'),
-                    'active' => request()->routeIs('admin.tantangan.*'),
+                    'active' => request()->routeIs('admin.tantangan.*') || request()->routeIs('admin.ensiklopedia.*'),
                     'icon' => 'book-open',
                 ],
                 [
@@ -257,76 +239,48 @@
          activeSection: {{ $activeSectionIndex }},
          activeValue: '{{ $activeItemValue }}'
      })"
-     style="--bm-w: 240px; --bm-ink: var(--rs-text); --bm-accent: var(--rs-red-500); --bm-line: var(--rs-border); --bm-font: 13.5px; --bm-row: 36px; --bm-indent: 40px; --bm-line-w: 1.5; --bm-draw: 400ms; --bm-fold: 300ms;">
-     
+     aria-label="Daftar menu">
+
     {{-- Active gliding marker --}}
     <span x-ref="marker" class="branched-menu__marker" :data-on="markerOn" aria-hidden="true"></span>
 
     @foreach($sections as $i => $section)
         @php
             $kids = $section['children'] ?? [];
-            $kidsCount = count($kids);
-            $bodyH = 12 + $kidsCount * 36;
-            $trunkLineD = "M 14 0 V " . (14 + 36 * ($kidsCount - 1));
             $isAdminSection = !empty($section['is_admin']);
         @endphp
 
         <div class="branched-menu__section"
+             {{ $isAdminSection ? 'data-admin' : '' }}
              :data-open="isOpen({{ $i }}) ? '' : undefined">
-             
+
             {{-- Section Head Header --}}
             <button type="button"
                     x-ref="head_{{ $i }}"
                     class="branched-menu__head"
                     @click="toggle({{ $i }})"
-                    aria-expanded="isOpen({{ $i }})"
+                    :aria-expanded="isOpen({{ $i }}) ? 'true' : 'false'"
                     style="{{ $isAdminSection ? 'color: var(--rs-text-2);' : '' }}">
                 <span class="branched-menu__head-title">
-                    @if($isAdminSection)
-                        <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--rs-red-500);flex-shrink:0;" aria-hidden="true"></span>
-                    @endif
                     <span>{{ $section['label'] }}</span>
                 </span>
-                <svg class="branched-menu__head-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                <svg class="branched-menu__head-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M9 5l7 7-7 7" />
                 </svg>
             </button>
 
-            {{-- Section Foldable Body --}}
+            {{-- Section Foldable Body (auto height — tidak memotong item 44px di Android/layar sentuh) --}}
             <div class="branched-menu__body">
                 <div class="branched-menu__fold">
-                    <div class="branched-menu__tree" style="height: {{ $bodyH }}px;">
-                        {{-- SVG Circuit & Tree Branch Lines --}}
-                        <svg class="branched-menu__lines" width="40" height="{{ $bodyH }}" aria-hidden="true">
-                            {{-- Base Trunk Vertical Line --}}
-                            <path class="branched-menu__base" d="{{ $trunkLineD }}" />
-                            
-                            {{-- Base Branches for each child --}}
-                            @foreach($kids as $k => $kid)
-                                @php
-                                    $branchD = "M 14 " . (14 + 36 * $k) . " A 10 10 0 0 0 24 " . (24 + 36 * $k) . " H 32";
-                                @endphp
-                                <path class="branched-menu__base" d="{{ $branchD }}" />
-                            @endforeach
-
-                            {{-- Glowing Reach Lines for Active Child --}}
-                            @foreach($kids as $k => $kid)
-                                @php
-                                    $reachD = "M 14 0 V " . (14 + 36 * $k) . " A 10 10 0 0 0 24 " . (24 + 36 * $k) . " H 32";
-                                    $reachLen = round(37.71 + 36 * $k, 2);
-                                @endphp
-                                <path class="branched-menu__reach"
-                                      d="{{ $reachD }}"
-                                      style="stroke-dasharray: {{ $reachLen }}; stroke-dashoffset: {{ $kid['active'] ? '0' : $reachLen }}; {{ $isAdminSection && $kid['active'] ? 'stroke: var(--rs-red-500); filter: drop-shadow(0 0 3px rgba(239,68,68,0.6));' : '' }}" />
-                            @endforeach
-                        </svg>
-
+                    <div class="branched-menu__tree">
                         {{-- Child Menu Items --}}
                         @foreach($kids as $k => $kid)
                             <a href="{{ $kid['url'] }}"
                                class="branched-menu__item"
+                               data-tooltip="{{ $kid['label'] }}"
+                               title="{{ $kid['label'] }}"
+                               @click="$dispatch('rs-nav-click')"
                                {{ $kid['active'] ? 'data-active aria-current=page' : '' }}
-                               style="{{ $kid['active'] ? 'background:var(--rs-red-tint);color:var(--rs-text);border-left:2px solid var(--rs-red-500);' : '' }}"
                                tabindex="0">
                                 
                                 <span class="branched-menu__icon" aria-hidden="true">
@@ -342,8 +296,6 @@
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
                                     @elseif($kid['icon'] === 'radar')
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm0 4a6 6 0 106 6 6 6 0 00-6-6zm0 4a2 2 0 102 2 2 2 0 00-2-2zm0-8v2m0 16v2m-10-10h2m16 0h2"/></svg>
-                                    @elseif($kid['icon'] === 'server-group')
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                                     @elseif($kid['icon'] === 'history')
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                                     @elseif($kid['icon'] === 'findings')
@@ -399,54 +351,83 @@
 
 <script>
 document.addEventListener('alpine:init', () => {
-    Alpine.data('redsimBranchedMenu', (config) => ({
-        openSections: new Set(config.defaultOpen || [0]),
-        activeSection: config.activeSection ?? 0,
-        activeValue: config.activeValue || '',
-        markerOn: false,
-
-        init() {
-            this.$nextTick(() => {
-                this.placeMarker(false);
-            });
-            window.addEventListener('resize', () => {
-                this.placeMarker(false);
-            });
-        },
-
-        isOpen(idx) {
-            return this.openSections.has(idx);
-        },
-
-        toggle(idx) {
-            if (this.openSections.has(idx)) {
-                this.openSections.delete(idx);
-            } else {
-                this.openSections.add(idx);
+    Alpine.data('redsimBranchedMenu', (config) => {
+        let initialOpen = config.defaultOpen || [0];
+        try {
+            const saved = localStorage.getItem('rs-menu-open');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed)) {
+                    initialOpen = parsed;
+                }
             }
-            this.$nextTick(() => {
-                this.placeMarker(true);
-            });
-        },
+        } catch (e) {}
 
-        placeMarker(glide = true) {
-            const marker = this.$refs.marker;
-            const head = this.$refs['head_' + this.activeSection];
-            if (!marker || !head) {
-                this.markerOn = false;
-                return;
-            }
-            const isShown = this.activeSection >= 0 && this.openSections.has(this.activeSection);
-            if (!glide) marker.style.transition = 'none';
-            if (isShown) {
-                marker.style.top = `${head.offsetTop + (head.offsetHeight - 16) / 2}px`;
-            }
-            this.markerOn = isShown;
-            if (!glide) {
-                void marker.offsetHeight;
-                marker.style.transition = '';
-            }
+        const openSet = new Set(initialOpen);
+        if (typeof config.activeSection === 'number' && config.activeSection >= 0) {
+            openSet.add(config.activeSection);
         }
-    }));
+
+        return {
+            openSections: openSet,
+            activeSection: config.activeSection ?? 0,
+            activeValue: config.activeValue || '',
+            markerOn: false,
+
+            init() {
+                this.$nextTick(() => {
+                    this.placeMarker(false);
+                    const activeEl = this.$el.querySelector('.branched-menu__item[data-active]');
+                    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+                        activeEl.scrollIntoView({ block: 'nearest' });
+                    }
+                });
+                window.addEventListener('resize', () => {
+                    this.placeMarker(false);
+                });
+            },
+
+            isOpen(idx) {
+                return this.openSections.has(idx);
+            },
+
+            persistOpen() {
+                try {
+                    localStorage.setItem('rs-menu-open', JSON.stringify(Array.from(this.openSections)));
+                } catch (e) {}
+            },
+
+            toggle(idx) {
+                if (this.openSections.has(idx)) {
+                    this.openSections.delete(idx);
+                } else {
+                    this.openSections.add(idx);
+                }
+                this.persistOpen();
+                this.$nextTick(() => {
+                    this.placeMarker(true);
+                });
+            },
+
+            placeMarker(glide = true) {
+                const marker = this.$refs.marker;
+                const head = this.$refs['head_' + this.activeSection];
+                if (!marker || !head) {
+                    this.markerOn = false;
+                    return;
+                }
+                const isShown = this.activeSection >= 0 && this.openSections.has(this.activeSection);
+                if (!glide) marker.style.transition = 'none';
+                if (isShown) {
+                    marker.style.top = `${head.offsetTop + (head.offsetHeight - 16) / 2}px`;
+                }
+                this.markerOn = isShown;
+                if (!glide) {
+                    void marker.offsetHeight;
+                    marker.style.transition = '';
+                }
+            }
+        };
+    });
 });
 </script>

@@ -15,8 +15,6 @@
    BASE LAYER
 ═══════════════════════════════════════════ */
 @layer base {
-    html { color-scheme: dark; }
-
     body {
         background-color: var(--rs-canvas);
         color: var(--rs-text);
@@ -50,6 +48,20 @@
         transition: top var(--rs-dur-fast);
     }
     .rs-skip-link:focus { top: 8px; }
+
+    /* ── Standarisasi <select> & <option> di Tema Gelap dan Terang ── */
+    select {
+        background-color: var(--rs-surface-3);
+        color: var(--rs-text);
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-r-sm);
+    }
+    select option,
+    select optgroup {
+        background-color: var(--rs-surface-3);
+        color: var(--rs-text);
+        padding: 8px 12px;
+    }
 }
 
 /* ═══════════════════════════════════════════
@@ -57,7 +69,23 @@
 ═══════════════════════════════════════════ */
 @layer components {
 
-    /* ── Tombol Utama (merah, satu per tampilan) ── */
+    /* ── Judul Halaman Standar ── */
+    .page-title {
+        font-size: clamp(20px, 1.15rem + 0.6vw, 26px);
+        line-height: 1.3;
+        font-weight: 600;
+        color: var(--rs-text);
+        letter-spacing: -0.01em;
+        margin: 0;
+    }
+    .page-subtitle {
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--rs-text-2);
+        margin-top: 2px;
+    }
+
+    /* ── Tombol Utama (merah, SATU per tampilan) ── */
     .btn-primary {
         display: inline-flex;
         align-items: center;
@@ -66,7 +94,7 @@
         padding: 0 16px;
         border-radius: var(--rs-r-sm);
         background: var(--rs-red-500);
-        color: var(--rs-on-red);
+        color: var(--rs-on-red) !important;
         font-weight: 500;
         font-size: 14px;
         font-family: var(--rs-font-sans);
@@ -76,12 +104,12 @@
         white-space: nowrap;
         transition: background var(--rs-dur-fast) var(--rs-ease);
     }
-    .btn-primary:hover  { background: var(--rs-red-400); }
-    .btn-primary:active { background: var(--rs-red-600); }
+    .btn-primary:hover  { background: var(--rs-red-600); }
+    .btn-primary:active { background: var(--rs-red-700); }
     .btn-primary:disabled,
     .btn-primary[disabled] {
         background: var(--rs-surface-3);
-        color: var(--rs-text-disabled);
+        color: var(--rs-text-disabled) !important;
         cursor: not-allowed;
     }
 
@@ -94,15 +122,15 @@
         padding: 0 16px;
         border-radius: var(--rs-r-sm);
         background: var(--rs-red-500);
-        color: var(--rs-on-red);
+        color: var(--rs-on-red) !important;
         font-weight: 500;
         font-size: 0.875rem;
         border: none;
         cursor: pointer;
         transition: background var(--rs-dur-fast) var(--rs-ease);
     }
-    .btn-security:hover  { background: var(--rs-red-400); }
-    .btn-security:active { background: var(--rs-red-600); }
+    .btn-security:hover  { background: var(--rs-red-600); }
+    .btn-security:active { background: var(--rs-red-700); }
 
     /* ── Tombol Sekunder ── */
     .btn-secondary {
@@ -143,11 +171,12 @@
         font-family: var(--rs-font-sans);
         border: none;
         cursor: pointer;
+        text-decoration: none;
         transition: background var(--rs-dur-fast), color var(--rs-dur-fast);
     }
     .btn-ghost:hover { background: var(--rs-surface-2); color: var(--rs-text); }
 
-    /* Legacy .btn-ai → diremap ke sekunder netral */
+    /* Legacy .btn-ai -> sekunder netral */
     .btn-ai {
         display: inline-flex;
         align-items: center;
@@ -167,9 +196,10 @@
 
     /* ── Kartu / Panel ── */
     .rs-card {
-        background: var(--rs-surface-2);
+        background: var(--rs-surface-1);
         border: 1px solid var(--rs-border-subtle);
         border-radius: var(--rs-r-md);
+        box-shadow: var(--rs-shadow-panel);
         transition: border-color var(--rs-dur-base) var(--rs-ease);
     }
     .rs-card:hover {
@@ -181,31 +211,58 @@
         background: var(--rs-surface-1);
         border: 1px solid var(--rs-border-subtle);
         border-radius: var(--rs-r-md);
+        box-shadow: var(--rs-shadow-panel);
         padding: 20px 24px;
     }
 
-    /* Panel sorot (maks. 1 per layar) */
+    /* Panel sorot (tanpa garis merah dekoratif berlebihan) */
     .rs-panel-highlight {
         background: var(--rs-surface-1);
-        border: 1px solid var(--rs-border-subtle);
-        border-top: 2px solid var(--rs-red-500);
+        border: 1px solid var(--rs-border);
+        border-top: 2px solid var(--rs-border-strong);
         border-radius: var(--rs-r-md);
+        box-shadow: var(--rs-shadow-panel);
         padding: 20px 24px;
     }
 
-    /* Kartu pilihan (radio/checkbox card) */
+    /* ── Kartu pilihan (radio/checkbox card): NETRAL KONTRAS + CENTANG (Bukan Tint Merah) ── */
     .rs-choice-card {
         background: var(--rs-surface-2);
         border: 1px solid var(--rs-border);
         border-radius: var(--rs-r-md);
         padding: 16px;
         cursor: pointer;
+        position: relative;
         transition: border-color var(--rs-dur-fast), background var(--rs-dur-fast);
     }
+    .rs-choice-card:hover {
+        border-color: var(--rs-border-strong);
+    }
     .rs-choice-card.selected,
-    .rs-choice-card[aria-pressed="true"] {
-        border-color: var(--rs-red-500);
-        background: var(--rs-red-tint);
+    .rs-choice-card[aria-pressed="true"],
+    .peer:checked ~ .rs-choice-card,
+    .rs-choice-card-selected {
+        border-color: var(--rs-text) !important;
+        background: var(--rs-surface-3) !important;
+        box-shadow: 0 0 0 1px var(--rs-text);
+    }
+    .rs-choice-card.selected::after,
+    .rs-choice-card[aria-pressed="true"]::after,
+    .peer:checked ~ .rs-choice-card::after {
+        content: '✓';
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        background: var(--rs-text);
+        color: var(--rs-surface-1);
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
     }
 
     /* ── Badge / Tag netral ── */
@@ -216,13 +273,13 @@
         border-radius: var(--rs-r-xs);
         border: 1px solid var(--rs-border);
         color: var(--rs-text-3);
+        background: var(--rs-surface-2);
         font-size: 11px;
         font-weight: 500;
         line-height: 16px;
         white-space: nowrap;
     }
 
-    /* Legacy badge redirection */
     .badge-ai,
     .badge-security {
         display: inline-flex;
@@ -231,17 +288,19 @@
         padding: 1px 6px;
         border-radius: var(--rs-r-xs);
         border: 1px solid var(--rs-border);
-        color: var(--rs-text-3);
+        color: var(--rs-text-2);
+        background: var(--rs-surface-2);
         font-size: 11px;
         font-weight: 500;
         line-height: 16px;
     }
 
-    /* ── Input ── */
-    .rs-input {
+    /* ── Input & Select ── */
+    .rs-input,
+    .rs-select {
         height: 40px;
         width: 100%;
-        background: var(--rs-surface-3);
+        background-color: var(--rs-surface-3);
         border: 1px solid var(--rs-border);
         border-radius: var(--rs-r-sm);
         color: var(--rs-text);
@@ -249,13 +308,78 @@
         font-size: 14px;
         padding: 0 12px;
         outline: none;
-        transition: border-color var(--rs-dur-fast);
+        transition: border-color var(--rs-dur-fast), box-shadow var(--rs-dur-fast);
     }
-    .rs-input:focus {
-        border-color: var(--rs-red-400);
+    .rs-input:focus,
+    .rs-select:focus {
+        border-color: var(--rs-border-strong);
         box-shadow: 0 0 0 2px var(--rs-red-ring);
     }
     .rs-input::placeholder { color: var(--rs-text-disabled); }
+
+    select.rs-input,
+    .rs-select {
+        appearance: none;
+        -webkit-appearance: none;
+        padding-right: 34px !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2390858A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 10px center;
+        background-size: 15px 15px;
+        cursor: pointer;
+    }
+
+    @media (pointer: coarse) {
+        .rs-input,
+        .rs-select,
+        select.rs-input {
+            min-height: 44px;
+            font-size: 16px;
+        }
+    }
+
+    /* ── Dropdown / Combobox Panel Opaque ── */
+    .rs-dropdown-panel {
+        background: var(--rs-surface-3);
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-r-md);
+        box-shadow: var(--rs-shadow-overlay);
+        z-index: var(--rs-z-dropdown);
+        overflow-y: auto;
+        max-height: 320px;
+        padding: 4px;
+    }
+    .rs-dropdown-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        min-height: 36px;
+        padding: 6px 10px;
+        border-radius: var(--rs-r-sm);
+        color: var(--rs-text-2);
+        font-size: 13px;
+        text-align: left;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        transition: background var(--rs-dur-fast), color var(--rs-dur-fast);
+    }
+    .rs-dropdown-item:hover,
+    .rs-dropdown-item:focus-visible,
+    .rs-dropdown-item[data-active="true"] {
+        background: var(--rs-surface-2);
+        color: var(--rs-text);
+    }
+    .rs-dropdown-item[aria-selected="true"] {
+        background: var(--rs-surface-2);
+        color: var(--rs-text);
+        font-weight: 600;
+    }
+    @media (pointer: coarse) {
+        .rs-dropdown-item { min-height: 44px; font-size: 14px; }
+    }
 
     /* ── Tabel ── */
     .rs-table {
@@ -270,9 +394,9 @@
         font-weight: 500;
         font-size: 12px;
         letter-spacing: 0;
-        text-transform: none; /* hapus uppercase */
+        text-transform: none;
         border-bottom: 1px solid var(--rs-border-subtle);
-        background: transparent;
+        background: var(--rs-surface-2);
     }
     .rs-table thead th:is([data-col="number"]) { text-align: right; }
     .rs-table tbody tr {
@@ -291,7 +415,7 @@
         font-variant-numeric: tabular-nums;
     }
 
-    /* ── Navigasi sidebar ── */
+    /* ── Navigasi sidebar (Netral surface-2 + bar kiri 2px merah) ── */
     .nav-item {
         display: flex;
         align-items: center;
@@ -313,8 +437,9 @@
     .nav-item.active,
     .nav-active-security,
     .nav-active-default {
-        background: var(--rs-red-tint) !important;
+        background: var(--rs-surface-2) !important;
         color: var(--rs-text) !important;
+        font-weight: 500;
         border: none !important;
     }
     .nav-item.active::before,
@@ -323,15 +448,15 @@
         content: '';
         position: absolute;
         left: 0;
-        top: 0;
-        bottom: 0;
+        top: 4px;
+        bottom: 4px;
         width: 2px;
         background: var(--rs-red-500);
         border-radius: 0 2px 2px 0;
     }
     .nav-item.active svg,
     .nav-active-security svg {
-        color: var(--rs-red-400);
+        color: var(--rs-text);
     }
 
     /* ── Blok kode & terminal ── */
@@ -347,7 +472,7 @@
         line-height: 1.65;
         overflow-x: auto;
     }
-    .terminal-block { color: var(--rs-sev-low); }   /* terminal hijau */
+    .terminal-block { color: var(--rs-sev-low); }
     .log-block { color: var(--rs-text-2); }
 
     /* ── Status scan berjalan (scanning indicator) ── */
@@ -357,9 +482,9 @@
         gap: 8px;
         padding: 6px 12px;
         border-radius: 999px;
-        background: var(--rs-red-tint);
-        border: 1px solid color-mix(in srgb, var(--rs-red-500) 30%, transparent);
-        color: var(--rs-red-300);
+        background: var(--rs-info-bg);
+        border: 1px solid var(--rs-info-border);
+        color: var(--rs-info);
         font-size: 12px;
         font-weight: 500;
     }
@@ -367,7 +492,7 @@
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: var(--rs-red-500);
+        background: var(--rs-info);
         animation: rs-dot-pulse 1.2s ease-in-out infinite;
     }
 
@@ -388,7 +513,7 @@
     .rs-status {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 6px;
         font-size: 13px;
         color: var(--rs-text-2);
     }
@@ -414,7 +539,7 @@
         margin-bottom: 8px;
     }
 
-    /* ── Chip filter ── */
+    /* ── Chip filter (Netral Kontras, Bukan Merah) ── */
     .rs-filter-chip {
         display: inline-flex;
         align-items: center;
@@ -427,16 +552,17 @@
         color: var(--rs-text-2);
         font-size: 12px;
         cursor: pointer;
-        transition: border-color var(--rs-dur-fast), color var(--rs-dur-fast);
+        transition: border-color var(--rs-dur-fast), color var(--rs-dur-fast), background var(--rs-dur-fast);
     }
     .rs-filter-chip:hover { border-color: var(--rs-border-strong); color: var(--rs-text); }
     .rs-filter-chip.active {
-        border-color: var(--rs-red-500);
-        background: var(--rs-red-tint);
+        border-color: var(--rs-text);
+        background: var(--rs-surface-3);
         color: var(--rs-text);
+        font-weight: 600;
     }
 
-    /* ── Tab ── */
+    /* ── Tab (Garis bawah warna teks utama, BUKAN merah) ── */
     .rs-tab {
         display: inline-flex;
         align-items: center;
@@ -451,12 +577,14 @@
         white-space: nowrap;
     }
     .rs-tab:hover { color: var(--rs-text); }
-    .rs-tab.active {
+    .rs-tab.active,
+    .rs-tab-active {
         color: var(--rs-text);
-        border-bottom-color: var(--rs-red-500);
+        font-weight: 600;
+        border-bottom-color: var(--rs-text);
     }
 
-    /* ── Kartu pemilihan mode scan ── */
+    /* ── Kartu pemilihan mode scan (Netral kontras + centang) ── */
     .rs-scan-mode-card {
         background: var(--rs-surface-2);
         border: 1px solid var(--rs-border);
@@ -467,11 +595,12 @@
         position: relative;
     }
     .rs-scan-mode-card.selected {
-        border-color: var(--rs-red-500);
-        background: var(--rs-red-tint);
+        border-color: var(--rs-text);
+        background: var(--rs-surface-3);
+        box-shadow: 0 0 0 1px var(--rs-text);
     }
     .rs-scan-mode-card.locked {
-        opacity: 0.7;
+        opacity: 0.75;
         cursor: default;
     }
 
@@ -497,8 +626,8 @@
 
     /* ── State error ── */
     .rs-error-state {
-        background: color-mix(in srgb, var(--rs-danger) 6%, transparent);
-        border: 1px solid color-mix(in srgb, var(--rs-danger) 25%, transparent);
+        background: var(--rs-danger-bg);
+        border: 1px solid var(--rs-danger-border);
         border-radius: var(--rs-r-md);
         padding: 16px 20px;
         display: flex;
@@ -565,25 +694,22 @@
         font-size: 13px;
     }
     .rs-flash-success {
-        background: color-mix(in srgb, var(--rs-success) 8%, transparent);
-        border: 1px solid color-mix(in srgb, var(--rs-success) 25%, transparent);
+        background: var(--rs-success-bg);
+        border: 1px solid var(--rs-success-border);
         color: var(--rs-success);
     }
     .rs-flash-error {
-        background: color-mix(in srgb, var(--rs-danger) 8%, transparent);
-        border: 1px solid color-mix(in srgb, var(--rs-danger) 25%, transparent);
+        background: var(--rs-danger-bg);
+        border: 1px solid var(--rs-danger-border);
         color: var(--rs-danger);
     }
 }
 
 /* ═══════════════════════════════════════════
-   UTILITIES
+   UTILITIES & TEMA TERANG ADAPTATION
 ═══════════════════════════════════════════ */
 @layer utilities {
-    /* Teks mono untuk URL dan ID teknis */
     .text-mono { font-family: var(--rs-font-mono) !important; }
-
-    /* Truncate tengah dengan tooltip (via CSS tidak bisa; gunakan class sebagai penanda) */
     .truncate-middle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* Scan line — diizinkan hanya saat scan aktif */
@@ -596,7 +722,7 @@
         position: absolute;
         left: 0; top: 0; bottom: 0;
         width: 40%;
-        background: linear-gradient(90deg, transparent, var(--rs-red-500), transparent);
+        background: linear-gradient(90deg, transparent, var(--rs-info), transparent);
         animation: rs-scan-bar 1.5s ease-in-out infinite;
         opacity: 0.6;
     }
@@ -604,7 +730,7 @@
         .rs-scan-progress-bar::after { animation: none; }
     }
 
-    /* ── Chat widget MD content (mempertahankan fungsi lama) ── */
+    /* ── Chat widget MD content (Netral, tanpa warna merah dekoratif) ── */
     .chat-md-content { color: var(--rs-text-2); word-wrap: break-word; overflow-wrap: break-word; }
     .chat-md-content > *:first-child { margin-top: 0; }
     .chat-md-content > *:last-child  { margin-bottom: 0; }
@@ -616,8 +742,8 @@
     .chat-md-content ul { list-style-type: disc !important; padding-left: 1.25rem !important; margin: 0.5rem 0 !important; }
     .chat-md-content ol { list-style-type: decimal !important; padding-left: 1.25rem !important; margin: 0.5rem 0 !important; }
     .chat-md-content li { display: list-item !important; margin-bottom: 0.25rem; }
-    .chat-md-content li::marker { color: var(--rs-red-400) !important; font-weight: 700; }
-    .chat-md-content a  { color: var(--rs-red-400); text-decoration: underline; }
+    .chat-md-content li::marker { color: var(--rs-text-3) !important; font-weight: 600; }
+    .chat-md-content a  { color: var(--rs-text); font-weight: 500; text-decoration: underline; }
     .chat-md-content img { max-width: 100%; border-radius: var(--rs-r-sm); margin: 0.5rem 0; }
     .chat-md-content blockquote {
         border-left: 2px solid var(--rs-border-strong);
@@ -632,7 +758,7 @@
         border-radius: 3px;
         font-family: var(--rs-font-mono);
         font-size: 0.85em;
-        color: var(--rs-red-300);
+        color: var(--rs-text);
         border: 1px solid var(--rs-border);
     }
     .chat-md-content pre {
@@ -647,13 +773,59 @@
     .md-code-block pre { margin: 0 !important; border: none !important; border-radius: 0 !important; padding: 0.75rem 1rem !important; }
     .md-code-block pre code { background: transparent !important; border: none !important; padding: 0 !important; font-size: 0.75rem !important; }
     .md-code-header { display: flex; align-items: center; justify-content: space-between; background: var(--rs-surface-2); padding: 0.35rem 0.75rem; border-bottom: 1px solid var(--rs-border-subtle); }
-    .md-code-lang    { font-size: 0.65rem; color: var(--rs-red-400); font-weight: 600; font-family: var(--rs-font-mono); }
-    .md-copy-btn { display: flex; align-items: center; gap: 0.25rem; font-size: 0.65rem; color: var(--rs-text-3); background: var(--rs-surface-3); border: 1px solid var(--rs-border); border-radius: var(--rs-r-xs); padding: 0.15rem 0.5rem; cursor: pointer; transition: color var(--rs-dur-fast), border-color var(--rs-dur-fast); }
-    .md-copy-btn:hover { color: var(--rs-text); border-color: var(--rs-red-400); }
+    .md-code-lang   { font-size: 0.65rem; color: var(--rs-text-2); font-weight: 600; font-family: var(--rs-font-mono); }
+    .md-copy-btn { display: flex; align-items: center; gap: 0.25rem; font-size: 0.65rem; color: var(--rs-text-2); background: var(--rs-surface-3); border: 1px solid var(--rs-border); border-radius: var(--rs-r-xs); padding: 0.15rem 0.5rem; cursor: pointer; transition: color var(--rs-dur-fast), border-color var(--rs-dur-fast); }
+    .md-copy-btn:hover { color: var(--rs-text); border-color: var(--rs-border-strong); }
     .md-table-wrap { overflow-x: auto; margin: 0.75rem 0; border-radius: var(--rs-r-sm); border: 1px solid var(--rs-border-subtle); }
     .chat-md-content table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
     .chat-md-content th { padding: 0.5rem 0.75rem; background: var(--rs-surface-2); color: var(--rs-text-2); font-weight: 600; text-align: left; border-bottom: 1px solid var(--rs-border-subtle); }
     .chat-md-content td { padding: 0.5rem 0.75rem; color: var(--rs-text-2); border-bottom: 1px solid var(--rs-border-subtle); }
     .chat-md-content tr:last-child td { border-bottom: none; }
     .chat-md-content tr:hover td { background: var(--rs-surface-2); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ADAPTASI OTOMATIS TEMA TERANG UNTUK KELAS LEGACY
+   Memastikan kontras WCAG AA >= 4.5:1 di seluruh halaman User & Admin
+   ═══════════════════════════════════════════════════════════════════════════ */
+html[data-theme="light"] #main-content .text-white:not(.btn-primary):not(.btn-security):not([style*="var(--rs-red-500)"]):not(.bg-red-600):not(.bg-amber-600):not(.bg-emerald-600) {
+    color: var(--rs-text) !important;
+}
+html[data-theme="light"] #main-content .bg-black,
+html[data-theme="light"] #main-content .bg-black\/30,
+html[data-theme="light"] #main-content .bg-slate-900,
+html[data-theme="light"] #main-content .bg-slate-950 {
+    background-color: var(--rs-surface-2) !important;
+}
+html[data-theme="light"] #main-content .from-slate-900 {
+    --tw-gradient-from: var(--rs-surface-1) !important;
+    --tw-gradient-to: var(--rs-surface-2) !important;
+    background-image: none !important;
+    background-color: var(--rs-surface-1) !important;
+}
+html[data-theme="light"] .text-green-400,
+html[data-theme="light"] .text-green-300,
+html[data-theme="light"] .text-emerald-400,
+html[data-theme="light"] .text-emerald-300 {
+    color: var(--rs-success) !important;
+}
+html[data-theme="light"] .text-yellow-400,
+html[data-theme="light"] .text-yellow-300,
+html[data-theme="light"] .text-amber-400,
+html[data-theme="light"] .text-amber-300 {
+    color: var(--rs-warning) !important;
+}
+html[data-theme="light"] .text-red-400,
+html[data-theme="light"] .text-red-300,
+html[data-theme="light"] .text-red-200 {
+    color: var(--rs-danger) !important;
+}
+html[data-theme="light"] .text-orange-400,
+html[data-theme="light"] .text-orange-300 {
+    color: var(--rs-sev-high) !important;
+}
+html[data-theme="light"] .text-sky-400,
+html[data-theme="light"] .text-blue-400,
+html[data-theme="light"] .text-cyan-400 {
+    color: var(--rs-info) !important;
 }

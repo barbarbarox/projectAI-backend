@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class RAGService
@@ -23,20 +26,115 @@ class RAGService
         $this->nvdRagService      = $nvdRagService;
     }
 
-    public function getKonteks(string $query, int $topK = 3, ?string $src = null, bool $includeNvd = true): array
-    {
-        $chunks = $this->retrievalService->retrieve($query, $topK, $src);
+    public function getKonteks(
+        string $query,
+        int $topK = 3,
+        ?string $src = null,
+        bool $includeNvd = true,
+        bool $includeAppDocs = false,
+        bool $includeGeneral = true,
+        int $maxGeneralChars = 14000,
+        int $maxNvdChars = 0,
+        int $appDocTopK = 4,
+        int $candidateMultiplier = 4
+    ): array {
+        $chunks       = [];
+        $nvdChunks    = [];
+        $nvdKonteks   = '';
+        $appDocChunks = [];
+        $appDocKonteks = '';
+
+        /** @var RedSimKnowledgeService|null $appDocsService */
+        $appDocsService = $includeAppDocs ? app(RedSimKnowledgeService::class) : null;
+
+        // 1. Siapkan seluruh spesifikasi request RAG yang diaktifkan (cek cache dulu)
+        $generalSpec = $includeGeneral
+            ? $this->retrievalService->preparePineconeSearch($query, $topK, $src, $candidateMultiplier)
+            : ['status' => 'disabled', 'matches' => []];
+
+        $nvdSpec = ['status' => 'disabled', 'matches' => []];
+        if ($includeNvd) {
+            try {
+                $nvdSpec = $this->nvdRagService->prepareCveSearch($query, topK: min($topK, 5));
+            } catch (\Throwable $e) {
+                Log::warning('[Dual RAG] NVD prepare gagal: ' . $e->getMessage());
+            }
+        }
+
+        $appDocSpec = ['status' => 'disabled', 'matches' => []];
+        if ($includeAppDocs && $appDocsService) {
+            try {
+                $appDocSpec = $appDocsService->prepareConcurrentSearch($query, topK: $appDocTopK);
+            } catch (\Throwable $e) {
+                Log::warning('[Triple RAG] RedSimKnowledge prepare gagal: ' . $e->getMessage());
+            }
+        }
+
+        // 2. Jalankan SEMUA query Pinecone yang perlu jaringan secara PARALEL (menghemat ~1.3s - 2.7s!)
+        $pending = [];
+        if (($generalSpec['status'] ?? '') === 'ready') {
+            $pending['general'] = $generalSpec;
+        }
+        if (($nvdSpec['status'] ?? '') === 'ready') {
+            $pending['nvd'] = $nvdSpec;
+        }
+        if (($appDocSpec['status'] ?? '') === 'ready') {
+            $pending['app_docs'] = $appDocSpec;
+        }
+
+        $poolResponses = [];
+        if (count($pending) > 1) {
+            $poolResponses = Http::pool(function (Pool $pool) use ($pending) {
+                foreach ($pending as $key => $spec) {
+                    $pool->as($key)
+                        ->connectTimeout(8)
+                        ->timeout(14)
+                        ->withHeaders($spec['headers'])
+                        ->post($spec['url'], $spec['payload']);
+                }
+            });
+        } elseif (count($pending) === 1) {
+            $key  = array_key_first($pending);
+            $spec = $pending[$key];
+            try {
+                $poolResponses[$key] = Http::connectTimeout(8)
+                    ->timeout(14)
+                    ->withHeaders($spec['headers'])
+                    ->post($spec['url'], $spec['payload']);
+            } catch (\Throwable $e) {
+                $poolResponses[$key] = $e;
+            }
+        }
+
+        // 3. Proses hasil RAG #1 (General Knowledge)
+        if ($includeGeneral) {
+            $rawMatches = $generalSpec['matches'] ?? [];
+            if (isset($pending['general'])) {
+                $resp = $poolResponses['general'] ?? null;
+                if ($resp instanceof Response) {
+                    $rawMatches = $this->retrievalService->getPineconeService()->resolveSearchResult(
+                        $generalSpec,
+                        $resp->status(),
+                        $resp->successful() ? $resp->json() : null,
+                        $resp->body()
+                    );
+                } elseif ($resp instanceof \Throwable) {
+                    Log::warning('[RAG #1] Pool error: ' . $resp->getMessage());
+                }
+            }
+            $chunks = $this->retrievalService->processMatches($query, $rawMatches, $topK);
+        }
+
         $evaluasi = $this->retrievalService->evaluasiKualitas($chunks);
 
-        $konteks = '';
-        $maxChars = 32000; // ~8000 token — lebih banyak referensi CVE/CWE/CAPEC per analisis
-        $charCount = 0;
+        $konteks     = '';
+        $maxChars    = max(1000, $maxGeneralChars);
+        $charCount   = 0;
         $finalChunks = [];
 
         foreach ($chunks as $chunk) {
             $chunkLength = strlen($chunk['content'] ?? '');
             if ($charCount + $chunkLength > $maxChars) {
-                // Jika sudah melewati batas, truncate sisa teks dan hentikan
                 $sisaChars = $maxChars - $charCount;
                 if ($sisaChars > 100) {
                     $konteks .= mb_substr($chunk['content'], 0, $sisaChars) . "...(truncated)";
@@ -49,31 +147,66 @@ class RAGService
             $finalChunks[] = $chunk;
         }
 
-        $nvdChunks = [];
+        // 4. Proses hasil RAG #2 (NVD CVE)
         if ($includeNvd) {
             try {
-                $nvdResult = $this->nvdRagService->searchCVE($query, topK: $topK);
+                $rawNvdMatches = $nvdSpec['matches'] ?? [];
+                if (isset($pending['nvd'])) {
+                    $resp = $poolResponses['nvd'] ?? null;
+                    if ($resp instanceof Response) {
+                        $rawNvdMatches = $this->nvdRagService->getPinecone()->resolvePoolSearchResult(
+                            $nvdSpec,
+                            $resp->status(),
+                            $resp->successful() ? $resp->json() : null,
+                            $resp->body()
+                        );
+                    } elseif ($resp instanceof \Throwable) {
+                        Log::warning('[RAG #2] Pool error: ' . $resp->getMessage());
+                    }
+                }
+                $nvdResult = $this->nvdRagService->processMatches($query, $rawNvdMatches, topK: min($topK, 5));
                 if (!empty($nvdResult['chunks'])) {
-                    $nvdChunks = $nvdResult['chunks'];
-                    $konteks .= "\n\n=== REFERENSI CVE NVD TERBARU (2024–2026) ===\n" . ($nvdResult['konteks'] ?? '');
+                    $nvdChunks  = $nvdResult['chunks'];
+                    $nvdKonteks = (string) ($nvdResult['konteks'] ?? '');
+                    if ($maxNvdChars > 0 && mb_strlen($nvdKonteks) > $maxNvdChars) {
+                        $nvdKonteks = mb_substr($nvdKonteks, 0, $maxNvdChars) . "\n...(ringkas)";
+                    }
+                    $konteks .= "\n\n=== REFERENSI CVE NVD TERBARU (2024–2026) ===\n" . $nvdKonteks;
                     $finalChunks = array_merge($finalChunks, $nvdChunks);
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 Log::warning('[Dual RAG] NVD RAG retrieval gagal di getKonteks: ' . $e->getMessage());
             }
         }
 
-        // RAG #3: Basis Pengetahuan & Panduan Aplikasi RedSim
-        $appDocChunks = [];
-        try {
-            $appDocResult = app(RedSimKnowledgeService::class)->retrieve($query, topK: 4);
-            if (!empty($appDocResult['chunks'])) {
-                $appDocChunks = $appDocResult['chunks'];
-                $konteks = $appDocResult['konteks'] . "\n\n" . $konteks;
-                $finalChunks = array_merge($appDocChunks, $finalChunks);
+        // 5. RAG #3: Basis Pengetahuan & Panduan Aplikasi RedSim
+        // HANYA diaktifkan eksplisit untuk Chat AI / Tanya AI ($includeAppDocs === true),
+        // TIDAK PERNAH masuk ke analisis keamanan URL maupun Kode!
+        if ($includeAppDocs && $appDocsService) {
+            try {
+                $rawDocMatches = $appDocSpec['matches'] ?? [];
+                if (isset($pending['app_docs'])) {
+                    $resp = $poolResponses['app_docs'] ?? null;
+                    if ($resp instanceof Response) {
+                        $rawDocMatches = $appDocsService->resolvePoolSearchResult(
+                            $appDocSpec,
+                            $resp->status(),
+                            $resp->successful() ? $resp->json() : null
+                        );
+                    } elseif ($resp instanceof \Throwable) {
+                        Log::warning('[RAG #3] Pool error: ' . $resp->getMessage());
+                    }
+                }
+                $appDocResult = $appDocsService->finalizeRetrieveResults($query, $rawDocMatches, topK: $appDocTopK);
+                if (!empty($appDocResult['chunks'])) {
+                    $appDocChunks  = $appDocResult['chunks'];
+                    $appDocKonteks = $appDocResult['konteks'];
+                    $konteks       = $appDocKonteks . "\n\n" . $konteks;
+                    $finalChunks   = array_merge($appDocChunks, $finalChunks);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('[Triple RAG] RedSimKnowledgeService retrieval gagal: ' . $e->getMessage());
             }
-        } catch (\Throwable $e) {
-            Log::warning('[Triple RAG] RedSimKnowledgeService retrieval gagal: ' . $e->getMessage());
         }
 
         $estimatedTokens = ceil(strlen($konteks) / 4);
@@ -111,6 +244,20 @@ class RAGService
         ];
     }
 
+    /**
+     * Ambil konteks khusus dokumentasi internal RedSim (RAG #3) secara eksplisit.
+     */
+    public function getRedSimDocsKonteks(string $query, int $topK = 4): string
+    {
+        try {
+            $res = app(RedSimKnowledgeService::class)->retrieve($query, $topK);
+            return $res['konteks'] ?? '';
+        } catch (\Throwable $e) {
+            Log::warning('[RAGService] getRedSimDocsKonteks gagal: ' . $e->getMessage());
+            return '';
+        }
+    }
+
     public function analisis(
         string $query,
         string $tugas,
@@ -135,22 +282,12 @@ class RAGService
                 $peringatan = "Knowledge base terarah dan korelasi NVD CVE digunakan.";
                 $allChunks  = $customChunks ?? [];
             } else {
-                // RAG #1: General knowledge base — naikkan topK untuk referensi lebih kaya
-                $ragData    = $this->getKonteks($query, topK: 7, includeNvd: false);
+                // RAG #1 + RAG #2 dijalankan paralel (TANPA RAG #3 aplikasi RedSim)
+                $ragQuery   = mb_substr($query, 0, 1200);
+                $ragData    = $this->getKonteks($ragQuery, topK: 5, includeNvd: true, includeAppDocs: false);
                 $konteks    = $ragData['konteks'];
                 $peringatan = $ragData['peringatan'] ?? "Knowledge base memiliki data yang cukup untuk analisis ini.";
                 $allChunks  = $ragData['chunks'] ?? [];
-
-                // RAG #2: NVD CVE database — ambil lebih banyak chunk CVE relevan
-                try {
-                    $nvdRagData = $this->nvdRagService->searchCVE($query, topK: 8);
-                    if (!empty($nvdRagData['konteks'])) {
-                        $nvdKonteks = "\n\n=== REFERENSI CVE NVD (" . $nvdRagData['total'] . " entri relevan) ===\n" . $nvdRagData['konteks'];
-                        $allChunks  = array_merge($allChunks, $nvdRagData['chunks'] ?? []);
-                    }
-                } catch (\Exception $e) {
-                    Log::warning('[Dual RAG] NVD RAG gagal di RAGService: ' . $e->getMessage());
-                }
             }
 
             // Hitung metadata eksperimen setelah semua chunks terkumpul
@@ -171,18 +308,38 @@ class RAGService
                 $cleaned = trim($m[1]);
             }
 
-            $hasil = json_decode($cleaned, true);
+            $hasil = json_decode($cleaned, true, 512, JSON_INVALID_UTF8_IGNORE);
 
             // Fallback: cari objek JSON pertama dalam teks jika parse gagal
             if (!is_array($hasil)) {
                 $start = strpos($cleaned, '{');
                 $end   = strrpos($cleaned, '}');
                 if ($start !== false && $end !== false && $end > $start) {
-                    $hasil = json_decode(substr($cleaned, $start, $end - $start + 1), true);
+                    $hasil = json_decode(substr($cleaned, $start, $end - $start + 1), true, 512, JSON_INVALID_UTF8_IGNORE);
                 }
             }
 
+            // Fallback 2: Pulihkan JSON yang terpotong (finishReason MAX_TOKENS) agar temuan yang sudah lengkap tetap tersimpan
             if (!is_array($hasil)) {
+                $hasil = $this->repairTruncatedJson($cleaned);
+                if (is_array($hasil)) {
+                    Log::warning('JSON AI terpotong namun berhasil dipulihkan via repairTruncatedJson.', [
+                        'temuan_count' => count($hasil['temuan'] ?? []),
+                    ]);
+                }
+            }
+
+            $hasExpectedSchema = static fn($arr): bool => is_array($arr)
+                && !array_is_list($arr)
+                && (
+                    array_key_exists('temuan', $arr)
+                    || array_key_exists('skor_keamanan', $arr)
+                    || array_key_exists('ringkasan_eksekutif', $arr)
+                    || array_key_exists('skor_kualitas', $arr)
+                    || array_key_exists('is_defaced', $arr)
+                );
+
+            if (!$hasExpectedSchema($hasil)) {
                 Log::error('Gagal parse response AI setelah semua strategi. Raw (500 char): ' . substr($responseRaw, 0, 500));
                 $hasil = [
                     'skor_keamanan' => 50, 'verdict' => 'perhatian',
@@ -223,6 +380,83 @@ class RAGService
         return $this->infoControlService->filter($hasil);
     }
 
+    /**
+     * Pulihkan JSON terpotong dengan menutup string yang menggantung, membersihkan kunci/koma akhir tak lengkap,
+     * dan menutup kurung siku/kurawal sesuai urutan tumpukan.
+     */
+    protected function repairTruncatedJson(string $raw): ?array
+    {
+        $start = strpos($raw, '{');
+        if ($start === false) {
+            return null;
+        }
+        $s = substr($raw, $start);
+        $len = strlen($s);
+        $inString = false;
+        $escape = false;
+        $stack = [];
+
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $s[$i];
+            if ($escape) {
+                $escape = false;
+                continue;
+            }
+            if ($inString) {
+                if ($ch === '\\') {
+                    $escape = true;
+                } elseif ($ch === '"') {
+                    $inString = false;
+                }
+                continue;
+            }
+            if ($ch === '"') {
+                $inString = true;
+            } elseif ($ch === '{' || $ch === '[') {
+                $stack[] = $ch;
+            } elseif ($ch === '}' && !empty($stack) && end($stack) === '{') {
+                array_pop($stack);
+            } elseif ($ch === ']' && !empty($stack) && end($stack) === '[') {
+                array_pop($stack);
+            }
+        }
+
+        if ($inString) {
+            // Hindari backslash menggantung di ujung string agar kutip penutup valid
+            if ($escape || str_ends_with($s, '\\')) {
+                $s = rtrim($s, '\\');
+            }
+            $s .= '"';
+        }
+
+        // Hapus sisa koma atau pasangan key tanpa nilai di akhir sebelum menutup container
+        $rawBeforeClose = rtrim($s);
+        $rawBeforeClose = preg_replace('/,\s*"[^"]*"\s*:\s*$/', '', $rawBeforeClose) ?? $rawBeforeClose;
+        $rawBeforeClose = preg_replace('/,\s*"[^"]*"\s*$/', '', $rawBeforeClose) ?? $rawBeforeClose;
+        $rawBeforeClose = preg_replace('/^{\s*"[^"]*"\s*:\s*$/', '{', $rawBeforeClose) ?? $rawBeforeClose;
+        $rawBeforeClose = rtrim($rawBeforeClose, ", \t\r\n");
+
+        // Tutup seluruh bracket terbuka dari dalam ke luar
+        $closed = $rawBeforeClose;
+        while (!empty($stack)) {
+            $open = array_pop($stack);
+            $closed .= ($open === '{') ? '}' : ']';
+        }
+
+        $decoded = json_decode($closed, true, 512, JSON_INVALID_UTF8_IGNORE);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+
+        // Fallback kedua: potong mundur ke objek lengkap terakhir sebelum elemen parsial yang rusak
+        $lastObjEnd = strrpos($rawBeforeClose, '},');
+        if ($lastObjEnd !== false && $lastObjEnd > 0) {
+            return $this->repairTruncatedJson(substr($rawBeforeClose, 0, $lastObjEnd + 1));
+        }
+
+        return null;
+    }
+
     protected function buildPrompt(string $konteks, string $tugas, string $peringatan): string
     {
         $konteksBlock = !empty(trim($konteks))
@@ -246,12 +480,13 @@ PERAN & STANDAR ANALISIS:
 
 {$konteksBlock}
 
-PANDUAN PEMANFAATAN REFERENSI:
-- Cocokkan teknologi/software yang terdeteksi dengan CVE dalam database di atas. Jika ada kecocokan versi, cantumkan CVE ID secara eksplisit dalam temuan.
+PANDUAN PEMANFAATAN REFERENSI & ANTI-HALUSINASI (WAJIB DIPATUHI):
+- DILARANG KERAS mengarang fakta yang bertentangan dengan data input scan/kode.
+- DILARANG menyebutkan port jaringan terbuka (misal FTP/21, SSH/22, Telnet/23, SMB/445, MySQL/3306) KECUALI port tersebut benar-benar tertulis di dalam daftar "Port Terbuka".
+- Cocokkan teknologi dan VERSI eksak yang terdeteksi dengan CVE dalam referensi. JANGAN melaporkan CVE jika versi pada target sudah lebih baru dari batas versi rentan, atau jika produk pada referensi RAG (misal WordPress, Microsoft Edge, Chromium, SharePoint) TIDAK terdeteksi pada target!
+- Abaikan chunk referensi RAG yang membahas produk/browser yang tidak ada pada target.
 - Gunakan CWE untuk klasifikasi kelemahan mendasar (root cause), bukan hanya gejala permukaan.
-- Gunakan CAPEC untuk menggambarkan pola serangan yang realistis.
-- Jika referensi NVD menyebut CVSS score, gunakan itu sebagai acuan kalibrasi severity temuan.
-- Hubungkan setiap skenario serangan dengan teknik ATT&CK yang relevan dan spesifik.
+- Gunakan CAPEC dan MITRE ATT&CK untuk memetakan pola serangan yang realistis sesuai bukti nyata pada target.
 
 STANDAR KUALITAS OUTPUT:
 - ringkasan_eksekutif: minimal 3-4 kalimat, menjelaskan postur keamanan keseluruhan dan risiko bisnis tertinggi.

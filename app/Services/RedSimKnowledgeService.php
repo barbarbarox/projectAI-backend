@@ -21,22 +21,39 @@ class RedSimKnowledgeService
             return ['konteks' => '', 'chunks' => []];
         }
 
-        $matchedChunks = [];
+        $pineconeMatches = [];
 
         // 1. Query ke Pinecone index khusus pengetahuan RedSim (jika API key / index tersedia)
-        $apiKey      = trim((string) (env('PINECONE_REDSIM_API_KEY') ?: config('services.pinecone.api_key') ?: env('PINECONE_API_KEY', '')));
-        $customIndex = trim((string) env('PINECONE_REDSIM_INDEX', ''));
+        $apiKey      = $this->getConfiguredApiKey();
+        $customIndex = $this->getConfiguredIndexName();
 
-        if ($apiKey !== '' && (env('PINECONE_REDSIM_API_KEY') || $customIndex !== '')) {
+        if ($apiKey !== '' && $customIndex !== '') {
             try {
                 $pineconeMatches = $this->queryPineconeDocsIndex($customIndex, $apiKey, $query, $topK);
-                foreach ($pineconeMatches as $pm) {
-                    $id = $pm['id'] ?? uniqid('rs_doc_');
-                    $matchedChunks[$id] = $pm;
-                }
             } catch (\Throwable $e) {
                 Log::debug('RedSimKnowledgeService Pinecone query fallback ke lokal: ' . $e->getMessage());
             }
+        }
+
+        return $this->finalizeRetrieveResults($query, $pineconeMatches, $topK);
+    }
+
+    /**
+     * Gabungkan hasil Pinecone (jika ada) dengan hybrid local knowledge matching dan susun string konteks.
+     *
+     * @return array{konteks: string, chunks: array<int, array>}
+     */
+    public function finalizeRetrieveResults(string $query, array $pineconeMatches, int $topK = 4): array
+    {
+        $query = trim($query);
+        if ($query === '') {
+            return ['konteks' => '', 'chunks' => []];
+        }
+
+        $matchedChunks = [];
+        foreach ($pineconeMatches as $pm) {
+            $id = $pm['id'] ?? uniqid('rs_doc_');
+            $matchedChunks[$id] = $pm;
         }
 
         // 2. Hybrid keyword & intent matching dari Knowledge Base resmi RedSim
@@ -69,7 +86,7 @@ class RedSimKnowledgeService
      */
     public function ingestToPinecone(?string $indexName = null, string $namespace = 'default'): array
     {
-        $apiKey = trim((string) (env('PINECONE_REDSIM_API_KEY') ?: config('services.pinecone.api_key') ?: env('PINECONE_API_KEY', '')));
+        $apiKey = $this->getConfiguredApiKey();
 
         if (empty($apiKey)) {
             throw new \RuntimeException('PINECONE_REDSIM_API_KEY / PINECONE_API_KEY belum diatur di file .env.');
@@ -136,12 +153,227 @@ class RedSimKnowledgeService
             }
         }
 
+        // Invalidate cache query saat dokumen baru di-ingest
+        $genKey = 'pinecone_redsim_qgen_' . md5($indexName);
+        Cache::put($genKey, ((int) Cache::get($genKey, 1)) + 1, now()->addDays(7));
+
         return [
             'index'     => $indexName,
             'namespace' => $namespace,
             'host'      => $baseUrl,
             'count'     => count($chunks),
         ];
+    }
+
+    /**
+     * Ambil API key, nama index, dan namespace secara aman (kompatibel dengan php artisan config:cache).
+     */
+    public function getConfiguredApiKey(): string
+    {
+        return trim((string) (
+            config('services.pinecone.redsim_api_key')
+            ?: env('PINECONE_REDSIM_API_KEY')
+            ?: config('services.pinecone.api_key')
+            ?: env('PINECONE_API_KEY', '')
+        ));
+    }
+
+    public function getConfiguredIndexName(): string
+    {
+        return trim((string) (
+            config('services.pinecone.redsim_index')
+            ?: env('PINECONE_REDSIM_INDEX', 'redsim-self-knowlage')
+        ));
+    }
+
+    public function getConfiguredNamespace(): string
+    {
+        return trim((string) (
+            config('services.pinecone.redsim_namespace')
+            ?: env('PINECONE_REDSIM_NAMESPACE', 'default')
+        )) ?: 'default';
+    }
+
+    /**
+     * Cek kesehatan RAG #3 (Pinecone index pengetahuan sistem RedSim + basis pengetahuan lokal).
+     */
+    public function healthCheck(): array
+    {
+        $apiKey      = $this->getConfiguredApiKey();
+        $indexName   = $this->getConfiguredIndexName();
+        $namespace   = $this->getConfiguredNamespace();
+        $localChunks = count($this->getKnowledgeChunks());
+
+        if ($apiKey === '') {
+            return [
+                'status'             => 'warning',
+                'index_name'         => $indexName ?: 'redsim-self-knowlage',
+                'index_type'         => 'RedSim Self-Knowledge Base',
+                'embed_model'        => 'Integrated Embedding (Pinecone)',
+                'namespace'          => $namespace,
+                'vector_count'       => 0,
+                'local_chunks_count' => $localChunks,
+                'message'            => "PINECONE_REDSIM_API_KEY belum diatur. Fallback pencarian lokal aktif ({$localChunks} dokumen resmi RedSim).",
+            ];
+        }
+
+        try {
+            $metaResp = Http::timeout(10)
+                ->withHeaders(['Api-Key' => $apiKey])
+                ->get("https://api.pinecone.io/indexes/{$indexName}");
+
+            if ($metaResp->status() === 404) {
+                return [
+                    'status'             => 'error',
+                    'index_name'         => $indexName,
+                    'index_type'         => 'RedSim Self-Knowledge Base',
+                    'embed_model'        => 'Integrated Embedding (Pinecone)',
+                    'namespace'          => $namespace,
+                    'vector_count'       => 0,
+                    'local_chunks_count' => $localChunks,
+                    'message'            => "Index '{$indexName}' tidak ditemukan di Pinecone. Fallback lokal ({$localChunks} dokumen) masih aktif.",
+                ];
+            }
+
+            if (!$metaResp->successful()) {
+                return [
+                    'status'             => 'error',
+                    'index_name'         => $indexName,
+                    'index_type'         => 'RedSim Self-Knowledge Base',
+                    'embed_model'        => 'Integrated Embedding (Pinecone)',
+                    'namespace'          => $namespace,
+                    'vector_count'       => 0,
+                    'local_chunks_count' => $localChunks,
+                    'message'            => "Pinecone API error: HTTP {$metaResp->status()}. Fallback lokal ({$localChunks} dokumen) masih aktif.",
+                ];
+            }
+
+            $data       = $metaResp->json() ?? [];
+            $host       = !empty($data['host']) ? 'https://' . $data['host'] : trim((string) (config('services.pinecone.redsim_host') ?: env('PINECONE_REDSIM_HOST', '')));
+            $ready      = (bool) ($data['status']['ready'] ?? false);
+            $dimension  = $data['dimension'] ?? null;
+            $metric     = $data['metric'] ?? 'cosine';
+            $embedModel = $data['embed']['model'] ?? 'Pinecone Integrated Embedding';
+
+            // Ambil statistik jumlah vektor/dokumen aktual pada index
+            $vectorCount = null;
+            $namespaces  = [];
+            if ($host !== '') {
+                $stats = $this->describeIndexStats($host, $apiKey);
+                if (!isset($stats['error'])) {
+                    $namespaces  = $stats['namespaces'] ?? [];
+                    $vectorCount = $stats['totalVectorCount']
+                        ?? ($namespaces[$namespace]['vectorCount'] ?? ($namespaces['']['vectorCount'] ?? 0));
+                }
+            }
+
+            $dimLabel = $dimension ? "Dimensi: {$dimension}" : 'Integrated Inference';
+            $msg = "RedSim Self-Knowledge Index '{$indexName}' aktif | {$dimLabel} | Metric: {$metric} | Status: " . ($ready ? 'Ready' : 'Not Ready');
+            if ($vectorCount !== null) {
+                $msg .= ' | Vektor: ' . number_format((int) $vectorCount);
+            }
+
+            if (!$ready) {
+                return [
+                    'status'             => 'warning',
+                    'index_name'         => $indexName,
+                    'index_type'         => 'RedSim Self-Knowledge Base',
+                    'embed_model'        => $embedModel,
+                    'dimension'          => $dimension,
+                    'metric'             => $metric,
+                    'namespace'          => $namespace,
+                    'vector_count'       => $vectorCount ?? 0,
+                    'local_chunks_count' => $localChunks,
+                    'namespaces'         => $namespaces,
+                    'message'            => $msg . ' (sedang inisialisasi)',
+                ];
+            }
+
+            if ($vectorCount !== null && (int) $vectorCount === 0) {
+                return [
+                    'status'             => 'warning',
+                    'index_name'         => $indexName,
+                    'index_type'         => 'RedSim Self-Knowledge Base',
+                    'embed_model'        => $embedModel,
+                    'dimension'          => $dimension,
+                    'metric'             => $metric,
+                    'namespace'          => $namespace,
+                    'vector_count'       => 0,
+                    'local_chunks_count' => $localChunks,
+                    'namespaces'         => $namespaces,
+                    'message'            => "Index '{$indexName}' siap tetapi masih 0 vektor. Jalankan: php artisan redsim:ingest-docs",
+                ];
+            }
+
+            return [
+                'status'             => 'ok',
+                'index_name'         => $indexName,
+                'index_type'         => 'RedSim Self-Knowledge Base',
+                'embed_model'        => $embedModel,
+                'dimension'          => $dimension,
+                'metric'             => $metric,
+                'namespace'          => $namespace,
+                'vector_count'       => $vectorCount,
+                'local_chunks_count' => $localChunks,
+                'namespaces'         => $namespaces,
+                'message'            => $msg,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'status'             => 'error',
+                'index_name'         => $indexName,
+                'index_type'         => 'RedSim Self-Knowledge Base',
+                'embed_model'        => 'Integrated Embedding (Pinecone)',
+                'namespace'          => $namespace,
+                'vector_count'       => 0,
+                'local_chunks_count' => $localChunks,
+                'message'            => 'Gagal terhubung ke Pinecone RedSim Knowledge: ' . $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Ambil statistik jumlah vektor dari index RedSim Self-Knowledge.
+     */
+    public function describeIndexStats(?string $host = null, ?string $apiKey = null): array
+    {
+        $apiKey = $apiKey ?: $this->getConfiguredApiKey();
+        if ($apiKey === '') {
+            return ['error' => 'API key belum diatur'];
+        }
+
+        try {
+            if (empty($host)) {
+                $resolved = $this->resolveIndexInfo($this->getConfiguredIndexName(), $apiKey);
+                $host     = $resolved['host'];
+            }
+
+            $response = Http::timeout(10)
+                ->withHeaders([
+                    'Api-Key'      => $apiKey,
+                    'Content-Type' => 'application/json',
+                ])
+                ->get("{$host}/describe_index_stats");
+
+            if ($response->successful()) {
+                return $response->json() ?? [];
+            }
+
+            $response = Http::timeout(10)
+                ->withHeaders([
+                    'Api-Key'      => $apiKey,
+                    'Content-Type' => 'application/json',
+                ])
+                ->post("{$host}/describe_index_stats", new \stdClass());
+
+            if ($response->successful()) {
+                return $response->json() ?? [];
+            }
+
+            return ['error' => "HTTP {$response->status()}"];
+        } catch (\Throwable $e) {
+            return ['error' => $e->getMessage()];
+        }
     }
 
     /**
@@ -152,7 +384,7 @@ class RedSimKnowledgeService
      */
     public function resolveIndexInfo(?string $indexName, string $apiKey): array
     {
-        $indexName = trim((string) ($indexName ?: env('PINECONE_REDSIM_INDEX', '')));
+        $indexName = trim((string) ($indexName ?: $this->getConfiguredIndexName()));
         $cacheKey  = 'pinecone_redsim_info_' . md5($apiKey . '_' . $indexName);
 
         $cached = Cache::get($cacheKey);
@@ -160,8 +392,24 @@ class RedSimKnowledgeService
             return $cached;
         }
 
+        // Gunakan PINECONE_REDSIM_HOST langsung jika sudah dikonfigurasi (hemat 1 roundtrip API pada cold cache)
+        $configuredHost = trim((string) (config('services.pinecone.redsim_host') ?: env('PINECONE_REDSIM_HOST', '')));
+        if ($configuredHost !== '' && ($indexName === '' || $indexName === $this->getConfiguredIndexName())) {
+            $normalizedHost = str_starts_with($configuredHost, 'http')
+                ? rtrim($configuredHost, '/')
+                : 'https://' . rtrim($configuredHost, '/');
+            $info = [
+                'name'       => $indexName ?: $this->getConfiguredIndexName(),
+                'host'       => $normalizedHost,
+                'text_field' => 'chunk_text',
+            ];
+            Cache::put($cacheKey, $info, now()->addHours(24));
+            return $info;
+        }
+
         if ($indexName !== '') {
-            $resp = Http::timeout(10)
+            $resp = Http::connectTimeout(8)
+                ->timeout(12)
                 ->withHeaders(['Api-Key' => $apiKey])
                 ->get("https://api.pinecone.io/indexes/{$indexName}");
 
@@ -172,13 +420,14 @@ class RedSimKnowledgeService
                     'host'       => 'https://' . $resp->json('host'),
                     'text_field' => $textField,
                 ];
-                Cache::put($cacheKey, $info, now()->addMinutes(30));
+                Cache::put($cacheKey, $info, now()->addHours(24));
                 return $info;
             }
         }
 
         // Auto-discover dari daftar index pada API key ini
-        $listResp = Http::timeout(10)
+        $listResp = Http::connectTimeout(8)
+            ->timeout(12)
             ->withHeaders(['Api-Key' => $apiKey])
             ->get('https://api.pinecone.io/indexes');
 
@@ -192,7 +441,7 @@ class RedSimKnowledgeService
                     'host'       => 'https://' . $first['host'],
                     'text_field' => $textField,
                 ];
-                Cache::put($cacheKey, $info, now()->addMinutes(30));
+                Cache::put($cacheKey, $info, now()->addHours(24));
                 return $info;
             }
         }
@@ -200,82 +449,132 @@ class RedSimKnowledgeService
         throw new \RuntimeException('Belum ada index Pinecone yang aktif pada API Key ini. Silakan selesaikan pembuatan index di dashboard Pinecone terlebih dahulu.');
     }
 
-    protected function queryPineconeDocsIndex(string $indexName, string $apiKey, string $queryText, int $topK): array
+    /**
+     * Siapkan spesifikasi request HTTP untuk RAG #3 agar dapat dieksekusi sinkron ataupun paralel via Http::pool().
+     */
+    public function prepareConcurrentSearch(string $queryText, int $topK = 4): array
     {
-        $resolved  = $this->resolveIndexInfo($indexName, $apiKey);
-        $baseUrl   = $resolved['host'];
-        $namespace = env('PINECONE_REDSIM_NAMESPACE', 'default');
+        $queryText   = trim($queryText);
+        $apiKey      = $this->getConfiguredApiKey();
+        $customIndex = $this->getConfiguredIndexName();
 
-        // 1. Coba Documents Search API (2026-07 schema dengan field chunk_text atau text)
-        foreach (['chunk_text', 'text'] as $embedField) {
-            $docPayload = [
-                'top_k' => $topK,
-                'score_by' => [
-                    [
-                        'type'   => 'embed',
-                        'fields' => [$embedField],
-                        'query'  => $queryText,
-                    ],
-                ],
-                'include_fields' => ['*'],
-            ];
+        if ($queryText === '' || $apiKey === '' || $customIndex === '') {
+            return ['status' => 'cached', 'matches' => []];
+        }
 
-            $docResp = Http::timeout(8)
-                ->withHeaders([
+        $gen = (int) Cache::get('pinecone_redsim_qgen_' . md5($customIndex), 1);
+        $namespace = $this->getConfiguredNamespace();
+        $qCacheKey = 'pinecone_redsim_q_v2_' . md5($customIndex . '|' . $gen . '|' . $namespace . '|' . $topK . '|' . $queryText);
+        $cached = Cache::get($qCacheKey);
+        if (is_array($cached)) {
+            return ['status' => 'cached', 'matches' => $cached];
+        }
+
+        try {
+            $resolved = $this->resolveIndexInfo($customIndex, $apiKey);
+        } catch (\Throwable $e) {
+            return ['status' => 'unavailable', 'matches' => []];
+        }
+
+        $baseUrl      = $resolved['host'];
+        $modeCacheKey = 'pinecone_redsim_mode_' . md5($apiKey . '_' . ($resolved['name'] ?? $customIndex));
+        $cachedMode   = Cache::get($modeCacheKey);
+
+        if (in_array($cachedMode, ['doc_chunk_text', 'doc_text', 'records_2025'], true)) {
+            $mode = $cachedMode;
+        } elseif (($resolved['text_field'] ?? null) === 'text') {
+            $mode = 'doc_text';
+        } else {
+            $mode = 'doc_chunk_text';
+        }
+
+        $req = $this->buildDocsSearchRequest($mode, $baseUrl, $namespace, $apiKey, $queryText, $topK);
+
+        return [
+            'status'         => 'ready',
+            'mode'           => $mode,
+            'mode_cache_key' => $modeCacheKey,
+            'cache_key'      => $qCacheKey,
+            'url'            => $req['url'],
+            'headers'        => $req['headers'],
+            'payload'        => $req['payload'],
+            'base_url'       => $baseUrl,
+            'namespace'      => $namespace,
+            'api_key'        => $apiKey,
+            'query_text'     => $queryText,
+            'top_k'          => $topK,
+        ];
+    }
+
+    protected function buildDocsSearchRequest(string $mode, string $baseUrl, string $namespace, string $apiKey, string $queryText, int $topK): array
+    {
+        if ($mode === 'doc_chunk_text' || $mode === 'doc_text') {
+            $embedField = $mode === 'doc_text' ? 'text' : 'chunk_text';
+            return [
+                'url'     => "{$baseUrl}/namespaces/{$namespace}/documents/search",
+                'headers' => [
                     'Api-Key'                => $apiKey,
                     'Content-Type'           => 'application/json',
                     'X-Pinecone-Api-Version' => '2026-07',
-                ])
-                ->post("{$baseUrl}/namespaces/{$namespace}/documents/search", $docPayload);
-
-            if ($docResp->successful()) {
-                $matches = $docResp->json('matches') ?? [];
-                $results = [];
-                foreach ($matches as $hit) {
-                    $score = (float) ($hit['_score'] ?? ($hit['score'] ?? 0));
-                    if ($score < 0.35) {
-                        continue;
-                    }
-                    $results[] = [
-                        'id'       => $hit['_id'] ?? ($hit['id'] ?? ''),
-                        'title'    => $hit['title'] ?? 'Panduan RedSim',
-                        'category' => $hit['category'] ?? 'panduan',
-                        'source'   => 'redsim_docs',
-                        'score'    => round($score, 3),
-                        'content'  => $hit['chunk_text'] ?? ($hit['text'] ?? ($hit['content'] ?? '')),
-                    ];
-                }
-                if (!empty($results)) {
-                    return $results;
-                }
-            }
+                ],
+                'payload' => [
+                    'top_k' => $topK,
+                    'score_by' => [
+                        [
+                            'type'   => 'embed',
+                            'fields' => [$embedField],
+                            'query'  => $queryText,
+                        ],
+                    ],
+                    'include_fields' => ['*'],
+                ],
+            ];
         }
 
-        // 2. Fallback ke Records Search API (2025-01)
-        $payload = [
-            'query' => [
-                'inputs' => ['text' => $queryText],
-                'top_k'  => $topK,
-            ],
-            'fields' => ['*'],
-        ];
-
-        $resp = Http::timeout(8)
-            ->withHeaders([
+        return [
+            'url'     => "{$baseUrl}/records/namespaces/{$namespace}/search",
+            'headers' => [
                 'Api-Key'                => $apiKey,
                 'Content-Type'           => 'application/json',
                 'X-Pinecone-Api-Version' => '2025-01',
-            ])
-            ->post("{$baseUrl}/records/namespaces/{$namespace}/search", $payload);
+            ],
+            'payload' => [
+                'query' => [
+                    'inputs' => ['text' => $queryText],
+                    'top_k'  => $topK,
+                ],
+                'fields' => ['*'],
+            ],
+        ];
+    }
 
-        if (!$resp->successful()) {
+    protected function parseDocsSearchResponse(string $mode, ?array $json): array
+    {
+        if (!is_array($json)) {
             return [];
         }
 
-        $hits    = $resp->json('result.hits') ?? [];
         $results = [];
-        foreach ($hits as $hit) {
-            $score  = (float) ($hit['_score'] ?? 0);
+        if ($mode === 'doc_chunk_text' || $mode === 'doc_text') {
+            foreach ($json['matches'] ?? [] as $hit) {
+                $score = (float) ($hit['_score'] ?? ($hit['score'] ?? 0));
+                if ($score < 0.35) {
+                    continue;
+                }
+                $results[] = [
+                    'id'       => $hit['_id'] ?? ($hit['id'] ?? ''),
+                    'title'    => $hit['title'] ?? 'Panduan RedSim',
+                    'category' => $hit['category'] ?? 'panduan',
+                    'source'   => 'redsim_docs',
+                    'score'    => round($score, 3),
+                    'content'  => $hit['chunk_text'] ?? ($hit['text'] ?? ($hit['content'] ?? '')),
+                ];
+            }
+            return $results;
+        }
+
+        foreach ($json['result']['hits'] ?? [] as $hit) {
+            $score = (float) ($hit['_score'] ?? 0);
             if ($score < 0.35) {
                 continue;
             }
@@ -291,6 +590,68 @@ class RedSimKnowledgeService
         }
 
         return $results;
+    }
+
+    /**
+     * Evaluasi respons HTTP dari pencarian RAG #3; hanya fallback bila HTTP status non-2xx!
+     */
+    public function resolvePoolSearchResult(array $spec, int $status, ?array $json): array
+    {
+        if ($status >= 200 && $status < 300) {
+            $results = $this->parseDocsSearchResponse($spec['mode'], $json);
+            Cache::put($spec['mode_cache_key'], $spec['mode'], now()->addHours(24));
+            Cache::put($spec['cache_key'], $results, 300);
+            return $results;
+        }
+
+        // Hanya jika HTTP non-2xx (400/404), hapus cache mode lama dan probe mode lain
+        Cache::forget($spec['mode_cache_key']);
+        $allModes = ['doc_chunk_text', 'doc_text', 'records_2025'];
+        foreach ($allModes as $altMode) {
+            if ($altMode === $spec['mode']) {
+                continue;
+            }
+            $req = $this->buildDocsSearchRequest(
+                $altMode,
+                $spec['base_url'],
+                $spec['namespace'],
+                $spec['api_key'],
+                $spec['query_text'],
+                $spec['top_k']
+            );
+            $resp = Http::connectTimeout(8)
+                ->timeout(14)
+                ->withHeaders($req['headers'])
+                ->post($req['url'], $req['payload']);
+
+            if ($resp->successful()) {
+                $results = $this->parseDocsSearchResponse($altMode, $resp->json());
+                Cache::put($spec['mode_cache_key'], $altMode, now()->addHours(24));
+                Cache::put($spec['cache_key'], $results, 300);
+                return $results;
+            }
+        }
+
+        return [];
+    }
+
+    protected function queryPineconeDocsIndex(string $indexName, string $apiKey, string $queryText, int $topK): array
+    {
+        $spec = $this->prepareConcurrentSearch($queryText, $topK);
+        if (($spec['status'] ?? '') !== 'ready') {
+            return $spec['matches'] ?? [];
+        }
+
+        $resp = Http::connectTimeout(8)
+            ->timeout(14)
+            ->withHeaders($spec['headers'])
+            ->post($spec['url'], $spec['payload']);
+
+        return $this->resolvePoolSearchResult(
+            $spec,
+            $resp->status(),
+            $resp->successful() ? $resp->json() : null
+        );
     }
 
     protected function searchLocalKnowledge(string $query, int $topK = 4): array

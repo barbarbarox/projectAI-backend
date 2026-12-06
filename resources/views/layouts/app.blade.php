@@ -1023,6 +1023,314 @@
         </main>
     </div>
 
+    {{-- Global Popup Peringatan Model AI Belum Diatur --}}
+    @auth
+    <div id="rs-ai-required-modal"
+         class="rs-ai-modal-backdrop"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="rs-ai-modal-title"
+         aria-hidden="true"
+         style="display:none;">
+        <div class="rs-ai-modal-sheet" role="document">
+            <div class="rs-ai-modal-handle" aria-hidden="true"></div>
+            <div class="rs-ai-modal-head">
+                <div class="rs-ai-modal-icon" aria-hidden="true">
+                    <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+                <div style="flex:1;min-width:0;">
+                    <h3 id="rs-ai-modal-title" class="rs-ai-modal-title">Model AI Pribadi Belum Diatur</h3>
+                    <p id="rs-ai-modal-feature" class="rs-ai-modal-subtitle">Fitur ini memerlukan koneksi Model AI aktif.</p>
+                </div>
+                <button type="button" id="rs-ai-modal-close" class="rs-ai-modal-close" aria-label="Tutup peringatan">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <p id="rs-ai-modal-desc" class="rs-ai-modal-desc">
+                Anda belum menghubungkan Model AI pribadi (Google OAuth atau API Key). Atur terlebih dahulu agar fitur analisis AI, Tanya AI, AI Fix, dan Simulasi Serangan dapat digunakan.
+            </p>
+
+            <div class="rs-ai-modal-tip">
+                <span class="rs-ai-modal-tip-dot" aria-hidden="true"></span>
+                <span><strong>Cara tercepat:</strong> Pilih <strong>Hubungkan via Google OAuth</strong> di halaman Model AI — langsung aktif dalam 1 klik tanpa perlu menyalin API Key manual.</span>
+            </div>
+
+            <div class="rs-ai-modal-actions">
+                <a href="{{ route('profile.ai') }}?rekomendasi=oauth#google-oauth-card" class="rs-ai-modal-cta">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    <span>Atur Model AI Sekarang</span>
+                </a>
+                <button type="button" id="rs-ai-modal-later" class="rs-ai-modal-cancel">Nanti Saja</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .rs-ai-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 95;
+            background: rgba(0, 0, 0, 0.62);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 0;
+        }
+        .rs-ai-modal-sheet {
+            width: 100%;
+            max-height: 90dvh;
+            overflow-y: auto;
+            background: var(--rs-surface-1);
+            border: 1px solid var(--rs-border-strong);
+            border-radius: 16px 16px 0 0;
+            padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.4);
+            color: var(--rs-text);
+            animation: rsAiSheetUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .rs-ai-modal-handle {
+            width: 38px;
+            height: 4px;
+            border-radius: 999px;
+            background: var(--rs-border-strong);
+            margin: 0 auto 14px;
+        }
+        .rs-ai-modal-head {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .rs-ai-modal-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--rs-warning-bg);
+            border: 1px solid var(--rs-warning-border);
+            color: var(--rs-warning);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .rs-ai-modal-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--rs-text);
+            line-height: 1.3;
+        }
+        .rs-ai-modal-subtitle {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: var(--rs-warning);
+            font-weight: 500;
+        }
+        .rs-ai-modal-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: var(--rs-surface-2);
+            border: 1px solid var(--rs-border);
+            color: var(--rs-text-2);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .rs-ai-modal-close:hover {
+            background: var(--rs-surface-3);
+            color: var(--rs-text);
+        }
+        .rs-ai-modal-desc {
+            margin: 0 0 12px;
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: var(--rs-text-2);
+        }
+        .rs-ai-modal-tip {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            padding: 11px 13px;
+            border-radius: 10px;
+            background: var(--rs-success-bg);
+            border: 1px solid var(--rs-success-border);
+            color: var(--rs-text);
+            font-size: 12.5px;
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+        .rs-ai-modal-tip-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--rs-success);
+            flex-shrink: 0;
+            margin-top: 5px;
+        }
+        .rs-ai-modal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .rs-ai-modal-cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 10px 18px;
+            border-radius: var(--rs-r-sm, 8px);
+            background: var(--rs-red-500);
+            color: var(--rs-on-red, #ffffff);
+            font-size: 13.5px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.15s ease;
+        }
+        .rs-ai-modal-cta:hover {
+            background: var(--rs-red-600);
+        }
+        .rs-ai-modal-cancel {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 10px 16px;
+            border-radius: var(--rs-r-sm, 8px);
+            background: var(--rs-surface-2);
+            border: 1px solid var(--rs-border);
+            color: var(--rs-text-2);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .rs-ai-modal-cancel:hover {
+            background: var(--rs-surface-3);
+            color: var(--rs-text);
+        }
+        @media (min-width: 768px) {
+            .rs-ai-modal-backdrop {
+                align-items: center;
+                padding: 20px;
+            }
+            .rs-ai-modal-sheet {
+                max-width: 460px;
+                border-radius: 14px;
+                padding: 22px 24px 22px;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            }
+            .rs-ai-modal-handle {
+                display: none;
+            }
+            .rs-ai-modal-actions {
+                flex-direction: row-reverse;
+            }
+            .rs-ai-modal-cta {
+                flex: 1;
+            }
+        }
+        @keyframes rsAiSheetUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .rs-ai-modal-sheet { animation: none; }
+        }
+    </style>
+
+    <script>
+        (function () {
+            window.RS_HAS_AI_CONFIG = {{ !empty($hasUserAiConfig) ? 'true' : 'false' }};
+            window.RS_AI_SETUP_URL = '{{ route('profile.ai') }}?rekomendasi=oauth#google-oauth-card';
+
+            var modalEl = document.getElementById('rs-ai-required-modal');
+            var featureEl = document.getElementById('rs-ai-modal-feature');
+            var descEl = document.getElementById('rs-ai-modal-desc');
+            var closeBtn = document.getElementById('rs-ai-modal-close');
+            var laterBtn = document.getElementById('rs-ai-modal-later');
+
+            function closeAiModal() {
+                if (!modalEl) return;
+                modalEl.style.display = 'none';
+                modalEl.setAttribute('aria-hidden', 'true');
+            }
+
+            window.rsShowAiConfigModal = function (featureName, customMessage) {
+                if (!modalEl) {
+                    window.location.href = window.RS_AI_SETUP_URL;
+                    return;
+                }
+                if (featureEl) {
+                    featureEl.textContent = featureName
+                        ? ('Diperlukan untuk fitur: ' + featureName)
+                        : 'Fitur ini memerlukan koneksi Model AI aktif.';
+                }
+                if (descEl) {
+                    descEl.textContent = customMessage || 'Anda belum menghubungkan Model AI pribadi (Google OAuth atau API Key). Silakan atur Model AI terlebih dahulu agar seluruh fitur analisis AI, Tanya AI, AI Fix, dan Simulasi Serangan dapat berjalan.';
+                }
+                modalEl.style.display = 'flex';
+                modalEl.setAttribute('aria-hidden', 'false');
+            };
+
+            window.rsRequireAiConfig = function (featureName) {
+                if (window.RS_HAS_AI_CONFIG) return true;
+                window.rsShowAiConfigModal(featureName);
+                return false;
+            };
+
+            if (closeBtn) closeBtn.addEventListener('click', closeAiModal);
+            if (laterBtn) laterBtn.addEventListener('click', closeAiModal);
+            if (modalEl) {
+                modalEl.addEventListener('click', function (e) {
+                    if (e.target === modalEl) closeAiModal();
+                });
+            }
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modalEl && modalEl.style.display === 'flex') {
+                    closeAiModal();
+                }
+            });
+
+            // Intercept AJAX 422 responses indicating AI_NOT_CONFIGURED automatically
+            if (typeof window.fetch === 'function' && !window.__rsAiFetchWrapped) {
+                window.__rsAiFetchWrapped = true;
+                var origFetch = window.fetch.bind(window);
+                window.fetch = function () {
+                    return origFetch.apply(window, arguments).then(function (resp) {
+                        if (resp && resp.status === 422) {
+                            try {
+                                resp.clone().json().then(function (data) {
+                                    if (data && (data.code === 'AI_NOT_CONFIGURED' || (data.setup_url && String(data.setup_url).indexOf('/profil/ai') !== -1))) {
+                                        window.RS_HAS_AI_CONFIG = false;
+                                        window.rsShowAiConfigModal('', data.message || data.pesan || data.error || '');
+                                    }
+                                }).catch(function () {});
+                            } catch (e) {}
+                        }
+                        return resp;
+                    });
+                };
+            }
+
+            @if(session('ai_not_configured') && !request()->routeIs('profile.ai*'))
+            document.addEventListener('DOMContentLoaded', function () {
+                window.rsShowAiConfigModal('', @json(session('warning') ?: 'Silakan hubungkan Model AI pribadi Anda terlebih dahulu.'));
+            });
+            @endif
+        })();
+    </script>
+    @endauth
+
     @include('chat-widget')
 
     <script>

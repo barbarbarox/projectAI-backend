@@ -51,6 +51,7 @@ return [
             'driver' => 'file',
             'path' => storage_path('framework/cache/data'),
             'lock_path' => storage_path('framework/cache/data'),
+            'permission' => env('CACHE_FILE_PERMISSION') !== null ? octdec((string) env('CACHE_FILE_PERMISSION')) : 0777,
         ],
 
         'storage' => [

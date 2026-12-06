@@ -5,6 +5,37 @@ return [
         'client_id'     => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect'      => env('GOOGLE_REDIRECT_URI'),
+        'ai_redirect'   => env('GOOGLE_AI_REDIRECT_URI') ?: env('GOOGLE_REDIRECT_URI'),
+    ],
+
+    'openai_oauth' => [
+        'client_id'     => env('OPENAI_OAUTH_CLIENT_ID'),
+        'client_secret' => env('OPENAI_OAUTH_CLIENT_SECRET'),
+    ],
+
+    'ai' => [
+        'max_tokens' => max((int) env('AI_MAX_TOKENS', 16384), 4096),
+    ],
+
+    // Konfigurasi RAG & Threshold (aman saat php artisan config:cache aktif)
+    'rag' => [
+        'strategy'               => strtolower((string) env('RAG_STRATEGY', 'hybrid')),
+        'hybrid_semantic_weight' => (float) env('RAG_HYBRID_SEMANTIC_WEIGHT', 0.7),
+        'hybrid_keyword_weight'  => (float) env('RAG_HYBRID_KEYWORD_WEIGHT', 0.3),
+        'threshold_minimum'      => (float) env('RAG_THRESHOLD_MINIMUM', 0.65),
+        'threshold_tinggi'       => (float) env('RAG_THRESHOLD_TINGGI', 0.78),
+        'threshold_sedang'       => (float) env('RAG_THRESHOLD_SEDANG', 0.65),
+        'nvd_top_k'              => max((int) env('NVD_RAG_TOP_K', 5), 1),
+        'nvd_threshold_tech'     => (float) env('NVD_RAG_THRESHOLD_TECH', 0.70),
+        'nvd_threshold'          => (float) env('NVD_RAG_THRESHOLD', 0.60),
+    ],
+
+    'nvd' => [
+        'api_key' => env('NVD_API_KEY', ''),
+    ],
+
+    'limits' => [
+        'max_scans_per_day_free' => max((int) env('MAX_SCANS_PER_DAY_FREE', 10), 1),
     ],
 
     // Pilar 1 — ML Prediction Service (Python FastAPI)
@@ -14,13 +45,17 @@ return [
         'timeout' => env('ML_SERVICE_TIMEOUT', 5),
     ],
 
-    // Pinecone Vector Database (Dual RAG)
+    // Pinecone Vector Database (Triple RAG: General KB, NVD CVE, RedSim Self-Knowledge)
     'pinecone' => [
-        'api_key'      => env('PINECONE_API_KEY', ''),
-        'index'        => env('PINECONE_INDEX', 'redsim-rag'),
-        'environment'  => env('PINECONE_ENVIRONMENT', 'us-east-1'),
-        'nvd_api_key'  => env('PINECONE_NVD_API_KEY', env('PINECONE_API_KEY', '')),
-        'nvd_index'    => env('PINECONE_NVD_INDEX', 'redsim-nvd-cve'),
+        'api_key'          => env('PINECONE_API_KEY', ''),
+        'index'            => env('PINECONE_INDEX', 'redsim-rag'),
+        'environment'      => env('PINECONE_ENVIRONMENT', 'us-east-1'),
+        'nvd_api_key'      => env('PINECONE_NVD_API_KEY', env('PINECONE_API_KEY', '')),
+        'nvd_index'        => env('PINECONE_NVD_INDEX', 'redsim-nvd-cve'),
+        'redsim_api_key'   => env('PINECONE_REDSIM_API_KEY', env('PINECONE_API_KEY', '')),
+        'redsim_index'     => env('PINECONE_REDSIM_INDEX', 'redsim-self-knowlage'),
+        'redsim_host'      => env('PINECONE_REDSIM_HOST', ''),
+        'redsim_namespace' => env('PINECONE_REDSIM_NAMESPACE', 'default'),
     ],
 
     // VirusTotal API
@@ -35,8 +70,11 @@ return [
 
     // Google Gemini API
     'gemini' => [
-        'api_key' => env('GOOGLE_GEMINI_API_KEY', env('GEMINI_API_KEY', '')),
-        'model'   => env('GEMINI_MODEL', 'gemini-1.5-pro'),
+        'api_key' => env('GOOGLE_GEMINI_API_KEY')
+            ?: ((str_starts_with((string) env('GEMINI_API_KEY', ''), 'AIza') || str_starts_with((string) env('GEMINI_API_KEY', ''), 'AQ.'))
+                ? env('GEMINI_API_KEY')
+                : ''),
+        'model'   => env('GEMINI_MODEL', 'gemini-3.1-flash-lite'),
     ],
 
     // HuggingFace Embeddings

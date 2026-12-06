@@ -678,6 +678,28 @@
 
             {{-- Row 3: Action Bar (Target sentuh >= 44px di Android, ringkas di Desktop) --}}
             <div class="rs-finding-actions">
+                {{-- Tautan Simulasi Serangan Khusus Temuan --}}
+                @if($temuan->simulasiSerangan && $temuan->scan_id)
+                <a href="{{ route('simulasi.show', [$temuan->scan_id, $temuan->simulasiSerangan->id]) }}"
+                   class="rs-temuan-btn rs-temuan-btn-neutral"
+                   title="Jalankan Simulasi Serangan untuk temuan ini">
+                    <svg class="w-3.5 h-3.5 shrink-0" style="color:var(--rs-red-400);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>Simulasi</span>
+                </a>
+                @elseif($temuan->scan_id)
+                <a href="{{ route('simulasi.index', $temuan->scan_id) }}"
+                   class="rs-temuan-btn rs-temuan-btn-neutral"
+                   title="Buka Ruang Simulasi scan ini">
+                    <svg class="w-3.5 h-3.5 shrink-0" style="color:var(--rs-red-400);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                    </svg>
+                    <span>Simulasi</span>
+                </a>
+                @endif
+
                 {{-- Eskalasi atau Tautan Insiden --}}
                 @if($temuan->insiden)
                 <a href="{{ route('insiden.show', $temuan->insiden->id) }}"

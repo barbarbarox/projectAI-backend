@@ -23,6 +23,28 @@ class NVDRAGService
         $this->pinecone = $pinecone;
     }
 
+    public function getPinecone(): NVDPineconeService
+    {
+        return $this->pinecone;
+    }
+
+    /**
+     * Siapkan spesifikasi request Pinecone untuk RAG #2 agar dapat dieksekusi paralel via Http::pool().
+     */
+    public function prepareCveSearch(string $query, int $topK = 5, ?string $severity = null): array
+    {
+        $cfgTopK = (int) config('services.rag.nvd_top_k', 5);
+        $topK    = min($topK, $cfgTopK > 0 ? $cfgTopK : 5);
+
+        $filter = [];
+        if ($severity) {
+            $filter['severity'] = ['$eq' => strtoupper($severity)];
+        }
+
+        $candidateK = min($topK * 4, 20);
+        return $this->pinecone->prepareSearchRequest($query, $candidateK, $filter);
+    }
+
     /**
      * Cari CVE yang relevan dari NVD knowledge base.
      *
@@ -34,7 +56,8 @@ class NVDRAGService
      */
     public function searchCVE(string $query, int $topK = 5, ?string $severity = null, array $techContext = []): array
     {
-        $topK  = min($topK, (int) env('NVD_RAG_TOP_K', 5));
+        $cfgTopK = (int) config('services.rag.nvd_top_k', 5);
+        $topK    = min($topK, $cfgTopK > 0 ? $cfgTopK : 5);
 
         $filter = [];
         if ($severity) {
@@ -44,6 +67,17 @@ class NVDRAGService
         // Ambil lebih banyak kandidat untuk re-ranking dan technology filtering
         $candidateK = min($topK * 4, 20);
         $matches    = $this->pinecone->queryText($query, $candidateK, $filter);
+
+        return $this->processMatches($query, $matches, $topK, $techContext);
+    }
+
+    /**
+     * Filter, rank, dan format hasil matches CVE dari Pinecone.
+     */
+    public function processMatches(string $query, array $matches, int $topK = 5, array $techContext = []): array
+    {
+        $cfgTopK = (int) config('services.rag.nvd_top_k', 5);
+        $topK    = min($topK, $cfgTopK > 0 ? $cfgTopK : 5);
 
         if (empty($matches)) {
             Log::info('[NVD RAG] Tidak ada CVE yang relevan ditemukan.', ['query' => $query]);
@@ -56,8 +90,8 @@ class NVDRAGService
 
         // Threshold adaptif: jika ada tech context, pakai threshold lebih ketat
         $threshold = !empty($techContext)
-            ? (float) env('NVD_RAG_THRESHOLD_TECH', 0.70)   // ada konteks teknologi
-            : (float) env('NVD_RAG_THRESHOLD', 0.60);        // fallback umum
+            ? (float) config('services.rag.nvd_threshold_tech', 0.70)   // ada konteks teknologi
+            : (float) config('services.rag.nvd_threshold', 0.60);        // fallback umum
 
         $filtered = array_filter($matches, fn($m) => ($m['score'] ?? 0) >= $threshold);
 

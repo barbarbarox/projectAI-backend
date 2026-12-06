@@ -190,8 +190,9 @@
                     "
                     onmouseenter="this.style.opacity='0.75'"
                     onmouseleave="this.style.opacity='1'">
-                <svg style="width:14px;height:14px;transition:transform var(--rs-dur-fast) var(--rs-ease);"
-                     :style="showDetail && 'transform:rotate(90deg)'"
+                <svg class="w-3.5 h-3.5 shrink-0 transition-transform duration-150"
+                     width="14" height="14"
+                     :class="showDetail ? 'rotate-90' : ''"
                      fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                 </svg>

@@ -16,6 +16,7 @@ class SimulasiSerangan extends Model
 
     protected $fillable = [
         'scan_id',
+        'temuan_id',
         'nama_skenario',
         'profil_penyerang',
         'narasi_teknis',
@@ -24,6 +25,7 @@ class SimulasiSerangan extends Model
         'skor_dampak',
         'rantai_serangan',
         'fase_attck',
+        'tahapan_state',
     ];
 
     protected function casts(): array
@@ -31,6 +33,7 @@ class SimulasiSerangan extends Model
         return [
             'rantai_serangan' => 'array',
             'fase_attck' => 'array',
+            'tahapan_state' => 'array',
             'skor_kemungkinan' => 'float',
             'skor_dampak' => 'float',
         ];
@@ -56,5 +59,10 @@ class SimulasiSerangan extends Model
     public function scan(): BelongsTo
     {
         return $this->belongsTo(Scan::class);
+    }
+
+    public function temuan(): BelongsTo
+    {
+        return $this->belongsTo(Temuan::class, 'temuan_id');
     }
 }

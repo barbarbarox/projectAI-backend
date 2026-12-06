@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -390,18 +391,55 @@ class AIProviderService
     }
 
     /**
-     * Generate response menggunakan provider yang terdeteksi (mendukung gambar multimodal).
+     * Normalisasi input gambar tunggal (assoc) atau banyak gambar (list maks 3) ke daftar seragam.
      *
-     * @param  array{mime_type: string, data: string}|null $image
+     * @param  array|null $image
+     * @return array<int, array{mime_type: string, data: string}>
      */
-    public function generate(string $provider, string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null): string
+    protected function normalizeImages(?array $image): array
     {
-        // Jika ada lampiran gambar tapi provider yang dipilih tidak mendukung vision, arahkan ke Google Gemini Vision (gemini-3.1-flash-lite)
-        if (!empty($image['data']) && in_array($provider, ['groq', 'nvidia'], true)) {
+        if (empty($image)) {
+            return [];
+        }
+        // Format tunggal lama: ['mime_type' => '...', 'data' => '...']
+        if (!empty($image['data']) && !empty($image['mime_type'])) {
+            return [[
+                'mime_type' => (string) $image['mime_type'],
+                'data'      => (string) $image['data'],
+            ]];
+        }
+        // Format jamak baru: list of ['mime_type' => '...', 'data' => '...'] (maks 3)
+        $list = [];
+        foreach ($image as $item) {
+            if (is_array($item) && !empty($item['data']) && !empty($item['mime_type'])) {
+                $list[] = [
+                    'mime_type' => (string) $item['mime_type'],
+                    'data'      => (string) $item['data'],
+                ];
+                if (count($list) >= 3) {
+                    break;
+                }
+            }
+        }
+        return $list;
+    }
+
+    /**
+     * Generate response menggunakan provider yang terdeteksi (mendukung 1–3 gambar multimodal).
+     *
+     * @param  array|null $image   Gambar tunggal ['mime_type', 'data'] atau daftar hingga 3 gambar
+     * @param  array      $options Opsi tambahan (timeout, fallback_timeout, max_tokens, thinking_budget)
+     */
+    public function generate(string $provider, string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null, array $options = []): string
+    {
+        $images = $this->normalizeImages($image);
+
+        // Jika ada lampiran gambar tapi provider yang dipilih tidak mendukung vision, arahkan ke Google Gemini Vision
+        if (!empty($images) && in_array($provider, ['groq', 'nvidia'], true)) {
             $googleKey = $this->getGoogleAdminApiKey();
             if ($googleKey) {
                 try {
-                    return $this->generateGoogle($googleKey, 'gemini-3.1-flash-lite', $prompt, $isJson, $image);
+                    return $this->generateGoogle($googleKey, 'gemini-3.5-flash', $prompt, $isJson, $images, $options);
                 } catch (\Throwable $e) {
                     Log::warning('[AIProviderService] Fallback vision ke Google Gemini gagal: ' . $e->getMessage());
                 }
@@ -409,27 +447,48 @@ class AIProviderService
         }
 
         return match ($provider) {
-            'google'     => $this->generateGoogle($apiKey, $model, $prompt, $isJson, $image),
-            'openai'     => $this->generateOpenAI($apiKey, $model, $prompt, $isJson, $image),
-            'anthropic'  => $this->generateAnthropic($apiKey, $model, $prompt, $isJson, $image),
-            'openrouter' => $this->generateOpenRouter($apiKey, $model, $prompt, $isJson, $image),
-            'groq'       => $this->generateGroq($apiKey, $model, $prompt, $isJson),
-            'nvidia'     => $this->generateNvidia($apiKey, $model, $prompt, $isJson),
+            'google'     => $this->generateGoogle($apiKey, $model, $prompt, $isJson, $images, $options),
+            'openai'     => $this->generateOpenAI($apiKey, $model, $prompt, $isJson, $images, $options),
+            'anthropic'  => $this->generateAnthropic($apiKey, $model, $prompt, $isJson, $images, $options),
+            'openrouter' => $this->generateOpenRouter($apiKey, $model, $prompt, $isJson, $images, $options),
+            'groq'       => $this->generateGroq($apiKey, $model, $prompt, $isJson, $options),
+            'nvidia'     => $this->generateNvidia($apiKey, $model, $prompt, $isJson, $options),
             default      => throw new \RuntimeException("Provider tidak didukung: {$provider}"),
         };
     }
 
-    protected function generateGoogle(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null): string
+    /**
+     * Ambil batas token output dari config (aman saat php artisan config:cache aktif).
+     */
+    protected function getMaxOutputTokens(int $cap = 16384, int $min = 4096): int
     {
-        $maxTokens = max((int) env('AI_MAX_TOKENS', 4096), 4096);
-
-        // Guard: model tidak boleh kosong atau model lama yang sudah dihapus Google (2.0-flash / 2.5-flash / 4-carbon free tier)
-        $deprecatedOrZeroQuota = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash-preview-05-20', 'gemini-4-carbon', 'gemini-3.8-flash'];
-        if (empty(trim($model)) || in_array(strtolower(trim($model)), $deprecatedOrZeroQuota, true)) {
-            $model = 'gemini-3.1-flash-lite';
+        $configured = (int) (config('services.ai.max_tokens') ?: env('AI_MAX_TOKENS', $cap));
+        if ($configured <= 0) {
+            $configured = $cap;
         }
+        return max($min, min($configured, $cap));
+    }
 
-        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
+    protected function generateGoogle(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null, array $options = []): string
+    {
+        $maxTokens = !empty($options['max_tokens'])
+            ? max(32, min((int) $options['max_tokens'], 65536))
+            : ($isJson
+                ? max(24576, $this->getMaxOutputTokens(32768, 24576))
+                : $this->getMaxOutputTokens(16384, 8192));
+
+        // Guard: hanya ganti model kosong atau model lama yang sudah resmi retired oleh Google
+        $retiredModels = [
+            'gemini-1.0-pro',
+            'gemini-1.5-flash',
+            'gemini-1.5-pro',
+            'gemini-2.0-flash',
+            'gemini-2.0-flash-lite',
+            'gemini-2.5-flash-preview-05-20',
+        ];
+        if (empty(trim($model)) || in_array(strtolower(trim($model)), $retiredModels, true)) {
+            $model = 'gemini-3.5-flash';
+        }
 
         $headers = ['Content-Type' => 'application/json'];
 
@@ -439,17 +498,19 @@ class AIProviderService
         if ($isOAuth) {
             $adminApiKey = $this->getGoogleAdminApiKey();
             if ($adminApiKey) {
-                $keyParam = "?key={$adminApiKey}";
+                $effectiveKey = $adminApiKey;
+                $keyParam     = "?key={$adminApiKey}";
             } else {
-                Log::error('Google OAuth AI: tidak ada Admin API Key (GOOGLE_GEMINI_API_KEY) yang ditemukan.');
-                throw new \RuntimeException('Sistem tidak memiliki Admin API Key untuk Google AI.');
+                Log::error('Google OAuth AI: tidak ada GOOGLE_GEMINI_API_KEY yang ditemukan di config/services.php atau .env.');
+                throw new \RuntimeException('Kunci Google AI server (GOOGLE_GEMINI_API_KEY) untuk autentikasi Google OAuth belum tersedia. Silakan atur GOOGLE_GEMINI_API_KEY di .env server atau gunakan API Key pribadi di menu Model AI (/profil/ai).');
             }
         } else {
-            $keyParam = "?key={$apiKey}";
+            $effectiveKey = $apiKey;
+            $keyParam     = "?key={$apiKey}";
         }
 
         $generationConfig = [
-            'temperature'     => 0.30,
+            'temperature'     => $isJson ? 0.25 : 0.45,
             'maxOutputTokens' => $maxTokens,
             'topP'            => 0.90,
             'topK'            => 40,
@@ -459,32 +520,99 @@ class AIProviderService
             $generationConfig['responseMimeType'] = 'application/json';
         }
 
+        // Batasi hidden thinkingBudget pada mode JSON agar tidak menghabiskan kuota maxOutputTokens dan memotong JSON
+        $hasThinkingOption = array_key_exists('thinking_budget', $options) && $options['thinking_budget'] !== null;
+        $thinkingBudget    = $hasThinkingOption
+            ? max(0, (int) $options['thinking_budget'])
+            : ($isJson ? 1024 : null);
+
         $parts = [['text' => $prompt]];
-        if (!empty($image['data']) && !empty($image['mime_type'])) {
+        foreach ($this->normalizeImages($image) as $img) {
             $parts[] = [
                 'inlineData' => [
-                    'mimeType' => $image['mime_type'],
-                    'data'     => $image['data'],
+                    'mimeType' => $img['mime_type'],
+                    'data'     => $img['data'],
                 ],
             ];
         }
 
         // Daftar model kandidat berurutan jika model utama terkena 404/429/503/timeout
-        $candidateModels = array_values(array_unique([$model, 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite']));
-        $response = null;
+        // Prioritaskan model penuh yang teruji menjalankan audit keamanan defensif sebelum flash-lite
+        $candidateModels = array_values(array_unique([
+            $model,
+            'gemini-3.5-flash',
+            'gemini-3.6-flash',
+            'gemini-3.1-flash-lite',
+            'gemini-3.5-flash-lite',
+        ]));
 
-        foreach ($candidateModels as $tryModel) {
-            $tryUrl = "https://generativelanguage.googleapis.com/v1beta/models/{$tryModel}:generateContent{$keyParam}";
+        $primaryTimeout  = max(5, (int) ($options['timeout'] ?? ($isJson ? 90 : 25)));
+        $fallbackTimeout = max(5, (int) ($options['fallback_timeout'] ?? ($isJson ? 60 : 20)));
+        $response        = null;
+
+        foreach ($candidateModels as $idx => $tryModel) {
+            $keyModelHash = md5($effectiveKey . '|' . $tryModel);
+            $deadCacheKey = 'gemini_model_404_' . $keyModelHash;
+            $rateCacheKey = 'gemini_model_429_' . $keyModelHash;
+            if ($idx < count($candidateModels) - 1 && (Cache::get($deadCacheKey) || Cache::get($rateCacheKey))) {
+                continue;
+            }
+
+            $tryUrl     = "https://generativelanguage.googleapis.com/v1beta/models/{$tryModel}:generateContent{$keyParam}";
+            $timeoutSec = ($tryModel === $model) ? $primaryTimeout : $fallbackTimeout;
+
+            $tryGenConfig      = $generationConfig;
+            $skipThinkKey      = 'gemini_no_think_' . (string) $thinkingBudget . '_' . md5($tryModel);
+            $useThinkingConfig = $thinkingBudget !== null
+                && !Cache::get($skipThinkKey)
+                && !str_contains(strtolower($tryModel), '3.5-flash-lite');
+
+            if ($useThinkingConfig) {
+                $tryGenConfig['thinkingConfig'] = ['thinkingBudget' => $thinkingBudget];
+            }
+
             try {
-                $response = Http::timeout(25)
+                $response = Http::connectTimeout(8)
+                    ->timeout($timeoutSec)
                     ->withHeaders($headers)
                     ->post($tryUrl, [
                         'contents'         => [['parts' => $parts]],
-                        'generationConfig' => $generationConfig,
+                        'generationConfig' => $tryGenConfig,
                     ]);
 
+                // Jika model tidak mendukung thinkingConfig (misal HTTP 400 INVALID_ARGUMENT), ingat 24 jam & ulangi 1x tanpa thinkingConfig
+                if ($response->status() === 400 && $useThinkingConfig) {
+                    Cache::put($skipThinkKey, true, now()->addHours(24));
+                    unset($tryGenConfig['thinkingConfig']);
+                    $response = Http::connectTimeout(8)
+                        ->timeout($timeoutSec)
+                        ->withHeaders($headers)
+                        ->post($tryUrl, [
+                            'contents'         => [['parts' => $parts]],
+                            'generationConfig' => $tryGenConfig,
+                        ]);
+                }
+
                 if ($response->successful()) {
-                    break;
+                    $candidateText = $this->extractGoogleResponseText($response);
+                    if ($isJson && $this->isGoogleRefusalOrEmptyJson($candidateText)) {
+                        Log::warning("[Google AI] Model {$tryModel} mengembalikan penolakan/JSON kosong pada mode JSON, mencoba model berikutnya...");
+                        continue;
+                    }
+                    $finishReason = $response->json('candidates.0.finishReason');
+                    if ($finishReason && $finishReason !== 'STOP') {
+                        Log::warning("[Google AI] finishReason={$finishReason}", [
+                            'model' => $tryModel,
+                            'usage' => $response->json('usageMetadata'),
+                        ]);
+                    }
+                    return $candidateText !== '' ? $candidateText : '{}';
+                }
+
+                if ($response->status() === 404) {
+                    Cache::put($deadCacheKey, true, now()->addHours(6));
+                } elseif ($response->status() === 429) {
+                    Cache::put($rateCacheKey, true, 60);
                 }
 
                 Log::warning("[Google AI] Model {$tryModel} gagal (HTTP {$response->status()}), mencoba model Gemini berikutnya...");
@@ -500,8 +628,15 @@ class AIProviderService
             throw new \RuntimeException('Google AI gagal: ' . $status);
         }
 
-        // Ekstrak teks jawaban (abaikan part internal 'thought' jika model menyertakan reasoning parts)
-        $respParts = $response->json('candidates.0.content.parts') ?? [];
+        return $this->extractGoogleResponseText($response) ?: '{}';
+    }
+
+    /**
+     * Ekstrak seluruh teks jawaban dari candidates[0].content.parts tanpa part reasoning internal ('thought').
+     */
+    protected function extractGoogleResponseText(\Illuminate\Http\Client\Response $response): string
+    {
+        $respParts   = $response->json('candidates.0.content.parts') ?? [];
         $answerTexts = [];
         foreach ($respParts as $rp) {
             if (!empty($rp['thought'])) {
@@ -516,24 +651,43 @@ class AIProviderService
             return implode("\n", $answerTexts);
         }
 
-        return $response->json('candidates.0.content.parts.0.text') ?? '{}';
+        return (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
     }
 
     /**
-     * Ambil Google API key dari env untuk scope OAuth peruserquota.
+     * Deteksi penolakan kebijakan generik atau JSON kosong agar loop kandidat beralih ke model lain yang kompatibel.
+     */
+    protected function isGoogleRefusalOrEmptyJson(string $text): bool
+    {
+        $trimmed = trim($text);
+        if ($trimmed === '' || $trimmed === '{}' || $trimmed === '[]') {
+            return true;
+        }
+
+        if (preg_match('/"(?:status)"\s*:\s*"error"/i', $trimmed)
+            && preg_match('/(?:cannot fulfill|prohibited from performing security|cannot perform penetration|unable to assist with security)/i', $trimmed)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Ambil Google API key dari config (aman saat config:cache aktif) atau env untuk mode OAuth Google.
      */
     protected function getGoogleAdminApiKey(): ?string
     {
-        // Prioritas 1: env khusus GOOGLE_GEMINI_API_KEY (Google AI Studio key)
-        $envKey = env('GOOGLE_GEMINI_API_KEY', '');
-        if ($envKey && (str_starts_with($envKey, 'AIza') || str_starts_with($envKey, 'AQ.') || strlen($envKey) > 30)) {
-            return $envKey;
-        }
+        $candidates = [
+            config('services.gemini.api_key'),
+            env('GOOGLE_GEMINI_API_KEY'),
+            env('GEMINI_API_KEY'),
+        ];
 
-        // Prioritas 2: env GEMINI_API_KEY jika berformat Google (AIza)
-        $geminiKey = env('GEMINI_API_KEY', '');
-        if ($geminiKey && str_starts_with($geminiKey, 'AIza')) {
-            return $geminiKey;
+        foreach ($candidates as $candidate) {
+            $key = trim((string) ($candidate ?? ''));
+            if ($key !== '' && (str_starts_with($key, 'AIza') || str_starts_with($key, 'AQ.'))) {
+                return $key;
+            }
         }
 
         return null;
@@ -613,21 +767,26 @@ class AIProviderService
         return null;
     }
 
-    protected function generateOpenAI(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null): string
+    protected function generateOpenAI(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null, array $options = []): string
     {
-        $maxTokens = max((int) env('AI_MAX_TOKENS', 4096), 4096);
+        $maxTokens  = !empty($options['max_tokens']) ? max(32, min((int) $options['max_tokens'], 16384)) : $this->getMaxOutputTokens(16384, 8192);
+        $timeoutSec = max(5, (int) ($options['timeout'] ?? ($isJson ? 180 : 45)));
+        $images    = $this->normalizeImages($image);
         $content   = $prompt;
-        if (!empty($image['data']) && !empty($image['mime_type'])) {
-            $content = [
-                ['type' => 'text', 'text' => $prompt],
-                ['type' => 'image_url', 'image_url' => ['url' => "data:{$image['mime_type']};base64,{$image['data']}"]],
-            ];
+        if (!empty($images)) {
+            $content = [['type' => 'text', 'text' => $prompt]];
+            foreach ($images as $img) {
+                $content[] = [
+                    'type'      => 'image_url',
+                    'image_url' => ['url' => "data:{$img['mime_type']};base64,{$img['data']}"],
+                ];
+            }
         }
 
         $payload = [
             'model'       => $model,
             'messages'    => [['role' => 'user', 'content' => $content]],
-            'temperature' => 0.35,
+            'temperature' => $isJson ? 0.25 : 0.45,
             'top_p'       => 0.90,
             'max_tokens'  => $maxTokens,
         ];
@@ -635,39 +794,44 @@ class AIProviderService
             $payload['response_format'] = ['type' => 'json_object'];
         }
 
-        $response = Http::timeout(180)
+        $response = Http::connectTimeout(8)
+            ->timeout($timeoutSec)
             ->withHeaders(['Authorization' => "Bearer {$apiKey}"])
             ->post('https://api.openai.com/v1/chat/completions', $payload);
         if (!$response->successful()) throw new \RuntimeException('OpenAI gagal: ' . $response->status());
         return $response->json('choices.0.message.content') ?? '{}';
     }
 
-    protected function generateAnthropic(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null): string
+    protected function generateAnthropic(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null, array $options = []): string
     {
-        $maxTokens  = max((int) env('AI_MAX_TOKENS', 4096), 4096);
+        $maxTokens  = !empty($options['max_tokens']) ? max(32, min((int) $options['max_tokens'], 16384)) : $this->getMaxOutputTokens(16384, 8192);
+        $timeoutSec = max(5, (int) ($options['timeout'] ?? ($isJson ? 180 : 45)));
         $promptText = $isJson ? $prompt . "\n\nIMPORTANT: Return valid JSON only, no markdown, no commentary." : $prompt;
+        $images     = $this->normalizeImages($image);
 
         $content = $promptText;
-        if (!empty($image['data']) && !empty($image['mime_type'])) {
-            $content = [
-                [
+        if (!empty($images)) {
+            $content = [];
+            foreach ($images as $img) {
+                $content[] = [
                     'type'   => 'image',
                     'source' => [
                         'type'       => 'base64',
-                        'media_type' => $image['mime_type'],
-                        'data'       => $image['data'],
+                        'media_type' => $img['mime_type'],
+                        'data'       => $img['data'],
                     ],
-                ],
-                ['type' => 'text', 'text' => $promptText],
-            ];
+                ];
+            }
+            $content[] = ['type' => 'text', 'text' => $promptText];
         }
 
-        $response = Http::timeout(180)
+        $response = Http::connectTimeout(8)
+            ->timeout($timeoutSec)
             ->withHeaders(['x-api-key' => $apiKey, 'anthropic-version' => '2023-06-01', 'content-type' => 'application/json'])
             ->post('https://api.anthropic.com/v1/messages', [
                 'model'       => $model,
                 'max_tokens'  => $maxTokens,
-                'temperature' => 0.35,
+                'temperature' => $isJson ? 0.25 : 0.45,
                 'top_p'       => 0.90,
                 'messages'    => [['role' => 'user', 'content' => $content]],
             ]);
@@ -675,36 +839,43 @@ class AIProviderService
         return $response->json('content.0.text') ?? '{}';
     }
 
-    protected function generateOpenRouter(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null): string
+    protected function generateOpenRouter(string $apiKey, string $model, string $prompt, bool $isJson = true, ?array $image = null, array $options = []): string
     {
-        $maxTokens = max((int) env('AI_MAX_TOKENS', 4096), 4096);
+        $maxTokens  = !empty($options['max_tokens']) ? max(32, min((int) $options['max_tokens'], 16384)) : $this->getMaxOutputTokens(16384, 8192);
+        $timeoutSec = max(5, (int) ($options['timeout'] ?? ($isJson ? 180 : 45)));
+        $images    = $this->normalizeImages($image);
         $content   = $prompt;
-        if (!empty($image['data']) && !empty($image['mime_type'])) {
-            $content = [
-                ['type' => 'text', 'text' => $prompt],
-                ['type' => 'image_url', 'image_url' => ['url' => "data:{$image['mime_type']};base64,{$image['data']}"]],
-            ];
+        if (!empty($images)) {
+            $content = [['type' => 'text', 'text' => $prompt]];
+            foreach ($images as $img) {
+                $content[] = [
+                    'type'      => 'image_url',
+                    'image_url' => ['url' => "data:{$img['mime_type']};base64,{$img['data']}"],
+                ];
+            }
         }
 
         $payload   = [
             'model'       => $model,
             'messages'    => [['role' => 'user', 'content' => $content]],
-            'temperature' => 0.35,
+            'temperature' => $isJson ? 0.25 : 0.45,
             'top_p'       => 0.90,
             'max_tokens'  => $maxTokens,
         ];
 
-        $response = Http::timeout(180)
+        $response = Http::connectTimeout(8)
+            ->timeout($timeoutSec)
             ->withHeaders(['Authorization' => "Bearer {$apiKey}"])
             ->post('https://openrouter.ai/api/v1/chat/completions', $payload);
         if (!$response->successful()) throw new \RuntimeException('OpenRouter gagal: ' . $response->status());
         return $response->json('choices.0.message.content') ?? '{}';
     }
 
-    protected function generateGroq(string $apiKey, string $model, string $prompt, bool $isJson = true): string
+    protected function generateGroq(string $apiKey, string $model, string $prompt, bool $isJson = true, array $options = []): string
     {
-        // Groq context window: 8k–128k depending on model — cap prompt safely
-        $maxTokens = min((int) env('AI_MAX_TOKENS', 8000), 8000);
+        // Groq context window: 8k–128k depending on model — cap output tokens safely (tidak pernah 0 saat config:cache)
+        $maxTokens  = !empty($options['max_tokens']) ? max(32, min((int) $options['max_tokens'], 8000)) : $this->getMaxOutputTokens(8000, 4096);
+        $timeoutSec = max(5, (int) ($options['timeout'] ?? ($isJson ? 180 : 45)));
 
         // Safety check for tokens
         $estimatedTokens = (int) ceil(strlen($prompt) / 4);
@@ -740,13 +911,15 @@ class AIProviderService
             $payload['response_format'] = ['type' => 'json_object'];
         }
 
-        $response = Http::timeout(180)
+        $response = Http::connectTimeout(8)
+            ->timeout($timeoutSec)
             ->withHeaders(['Authorization' => "Bearer {$apiKey}"])
             ->post('https://api.groq.com/openai/v1/chat/completions', $payload);
 
         if (!$response->successful() && $isJson) {
             // Jika json_object tidak didukung model ini, coba tanpa response_format
-            $response = Http::timeout(180)
+            $response = Http::connectTimeout(8)
+                ->timeout($timeoutSec)
                 ->withHeaders(['Authorization' => "Bearer {$apiKey}"])
                 ->post('https://api.groq.com/openai/v1/chat/completions', [
                     'model'       => $model,
@@ -766,14 +939,15 @@ class AIProviderService
         return $text;
     }
 
-    protected function generateNvidia(string $apiKey, string $model, string $prompt, bool $isJson = true): string
+    protected function generateNvidia(string $apiKey, string $model, string $prompt, bool $isJson = true, array $options = []): string
     {
-        $maxTokens = max((int) env('AI_MAX_TOKENS', 4096), 4096);
+        $maxTokens  = !empty($options['max_tokens']) ? max(32, min((int) $options['max_tokens'], 16384)) : $this->getMaxOutputTokens(16384, 8192);
+        $timeoutSec = max(5, (int) ($options['timeout'] ?? ($isJson ? 300 : 60)));
 
         $payload = [
             'model'       => $model,
             'messages'    => [['role' => 'user', 'content' => $prompt]],
-            'temperature' => 0.35,
+            'temperature' => $isJson ? 0.25 : 0.45,
             'top_p'       => 0.90,
             'max_tokens'  => $maxTokens,
             'stream'      => false,
@@ -788,7 +962,8 @@ class AIProviderService
             $payload['messages'][0]['content'] .= "\n\nIMPORTANT: Return valid JSON only.";
         }
 
-        $response = Http::timeout(300)
+        $response = Http::connectTimeout(8)
+            ->timeout($timeoutSec)
             ->withHeaders(['Authorization' => "Bearer {$apiKey}"])
             ->post('https://integrate.api.nvidia.com/v1/chat/completions', $payload);
             

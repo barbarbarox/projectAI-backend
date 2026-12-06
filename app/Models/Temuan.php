@@ -18,6 +18,9 @@ class Temuan extends Model
         'scan_id',
         'tipe',
         'tingkat_keparahan',
+        'cvss_score',
+        'cvss_vector',
+        'cvss_penjelasan',
         // ML Prediction — Pilar 1
         'ml_predicted_severity',
         'ml_confidence',
@@ -51,6 +54,7 @@ class Temuan extends Model
     {
         return [
             'is_disensor'            => 'boolean',
+            'cvss_score'             => 'float',
             'ml_confidence'          => 'float',
             'ml_class_probabilities' => 'array',
             'resolved_at'            => 'datetime',
@@ -142,6 +146,14 @@ class Temuan extends Model
         $this->attributes['tingkat_kepercayaan'] = $map[$val] ?? 'sedang';
     }
 
+    /**
+     * Detail CVSS v3.1 lengkap (skor terverifikasi rumus FIRST v3.1, vector string, 8 metrik & penjelasan).
+     */
+    public function getCvssDetailAttribute(): array
+    {
+        return \App\Services\CvssCalculatorService::resolveForTemuan($this);
+    }
+
     protected static function boot()
     {
         parent::boot();
@@ -165,6 +177,11 @@ class Temuan extends Model
     public function insiden(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(Insiden::class, 'temuan_id');
+    }
+
+    public function simulasiSerangan(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(SimulasiSerangan::class, 'temuan_id');
     }
 
     public function evidence(): \Illuminate\Database\Eloquent\Relations\HasMany

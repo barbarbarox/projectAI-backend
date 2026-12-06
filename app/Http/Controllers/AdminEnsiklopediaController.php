@@ -230,7 +230,8 @@ class AdminEnsiklopediaController extends Controller
             try {
                 $includeNvd = (bool) preg_match('/\b(cve|nvd|kev|cvss|exploit|patch)\b/i', $topik);
                 $queryRag   = "cybersecurity encyclopedia {$topik} {$kategoriNama} CWE OWASP CAPEC MITRE vulnerability mechanism mitigation";
-                $konteksRag = $rag->getKonteks($queryRag, 6, $includeNvd);
+                $ragRes     = $rag->getKonteks($queryRag, 6, null, $includeNvd, false);
+                $konteksRag = $ragRes['konteks'] ?? '';
 
                 // Jika topik berkaitan dengan fitur internal RedSim, tambahkan juga dari index redsim-self-knowlage
                 if (preg_match('/\b(redsim|monitor aktif|defacement|pemindai url|hub temuan|red team lab|threat hunt|cve intelligence)\b/i', $topik)) {

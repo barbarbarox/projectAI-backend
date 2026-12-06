@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Scan;
+use App\Services\SimulasiScenarioEnsureService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,7 +23,8 @@ class LaporanController extends Controller
     {
         abort_if($scan->user_id !== Auth::id(), 403);
 
-        $scan->load(['temuan.evidence', 'simulasiSerangan']);
+        SimulasiScenarioEnsureService::ensureForScan($scan);
+        $scan->load(['temuan.evidence', 'temuan.simulasiSerangan', 'simulasiSerangan.temuan']);
 
         // Jika scan tipe log, gunakan view khusus
         if ($scan->tipe_scan === 'url' && in_array($scan->mode_scan, ['biasa', 'intens'])) {
@@ -71,7 +73,8 @@ class LaporanController extends Controller
     {
         abort_if($scan->user_id !== Auth::id(), 403);
 
-        $scan->load(['temuan.evidence', 'simulasiSerangan']);
+        SimulasiScenarioEnsureService::ensureForScan($scan);
+        $scan->load(['temuan.evidence', 'temuan.simulasiSerangan', 'simulasiSerangan.temuan']);
 
         // Redirect URL scans ke hasil-url view
         if ($scan->tipe_scan === 'url' && in_array($scan->mode_scan, ['biasa', 'intens'])) {

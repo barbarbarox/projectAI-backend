@@ -4,10 +4,9 @@ namespace App\Http\Controllers\Analisis;
 
 use App\Http\Controllers\Controller;
 use App\Services\MLPredictionService;
+use App\Services\NvdApiService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * CveIntelController — CVE Intelligence Dashboard
@@ -18,7 +17,8 @@ use Illuminate\Support\Facades\Cache;
 class CveIntelController extends Controller
 {
     public function __construct(
-        protected MLPredictionService $ml
+        protected MLPredictionService $ml,
+        protected NvdApiService $nvdApi
     ) {}
 
     /** Tampilkan form CVE Intelligence */
@@ -92,61 +92,10 @@ class CveIntelController extends Controller
         ]);
     }
 
-    /** Fetch data CVE dari NVD API (cached 1 jam) */
+    /** Fetch data CVE dari NVD API (delegasi ke NvdApiService) */
     private function fetchNvdData(string $cveId): ?array
     {
-        return Cache::remember("nvd_{$cveId}", 3600, function () use ($cveId) {
-            try {
-                $headers = ['Accept' => 'application/json'];
-                $nvdKey = env('NVD_API_KEY');
-                if (!empty($nvdKey)) {
-                    $headers['apiKey'] = $nvdKey;
-                }
-
-                $response = Http::timeout(12)
-                    ->withHeaders($headers)
-                    ->get("https://services.nvd.nist.gov/rest/json/cves/2.0", [
-                        'cveId' => $cveId,
-                    ]);
-
-                if (! $response->successful()) {
-                    return null;
-                }
-
-                $data = $response->json();
-                $vuln = data_get($data, 'vulnerabilities.0.cve');
-                if (! $vuln) return null;
-
-                $cvssV40 = data_get($vuln, 'metrics.cvssMetricV40.0.cvssData');
-                $cvssV31 = data_get($vuln, 'metrics.cvssMetricV31.0.cvssData');
-                $cvssV30 = data_get($vuln, 'metrics.cvssMetricV30.0.cvssData');
-                $cvss    = $cvssV31 ?? $cvssV40 ?? $cvssV30;
-
-                return [
-                    'id'          => $vuln['id'],
-                    'description' => data_get($vuln, 'descriptions.0.value', '-'),
-                    'published'   => substr($vuln['published'] ?? '', 0, 10),
-                    'modified'    => substr($vuln['lastModified'] ?? '', 0, 10),
-                    'status'      => $vuln['vulnStatus'] ?? '-',
-                    'cvss_score'  => $cvss['baseScore'] ?? null,
-                    'cvss_severity'=> $cvss['baseSeverity'] ?? null,
-                    'cvss_vector' => $cvss['vectorString'] ?? null,
-                    'attack_vector'       => $cvss['attackVector'] ?? null,
-                    'attack_complexity'   => $cvss['attackComplexity'] ?? null,
-                    'privileges_required' => $cvss['privilegesRequired'] ?? null,
-                    'user_interaction'    => $cvss['userInteraction'] ?? null,
-                    'scope'               => $cvss['scope'] ?? null,
-                    'conf_impact'         => $cvss['confidentialityImpact'] ?? null,
-                    'integ_impact'        => $cvss['integrityImpact'] ?? null,
-                    'avail_impact'        => $cvss['availabilityImpact'] ?? null,
-                    'cwe'         => data_get($vuln, 'weaknesses.0.description.0.value', null),
-                    'references'  => collect(data_get($vuln, 'references', []))->take(3)->pluck('url')->toArray(),
-                ];
-            } catch (\Exception $e) {
-                Log::warning("[CveIntel] Gagal fetch NVD: {$e->getMessage()}");
-                return null;
-            }
-        });
+        return $this->nvdApi->fetchCve($cveId);
     }
 
     /** Konversi data NVD → format temuan untuk MLPredictionService */

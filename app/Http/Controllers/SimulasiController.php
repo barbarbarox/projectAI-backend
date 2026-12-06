@@ -4,185 +4,252 @@ namespace App\Http\Controllers;
 
 use App\Models\Scan;
 use App\Models\SimulasiSerangan;
-use App\Services\GeminiService;
+use App\Models\UserAiConfig;
+use App\Services\SimulasiScenarioEnsureService;
+use App\Services\SimulasiStepEngineService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
 class SimulasiController extends Controller
 {
+    public function __construct(protected SimulasiStepEngineService $stepEngine)
+    {
+    }
+
     /**
-     * Tampilkan daftar simulasi serangan untuk suatu scan.
+     * Tampilkan daftar skenario simulasi serangan untuk suatu scan.
+     * Memastikan setiap temuan memiliki simulasinya masing-masing.
      */
     public function index(Scan $scan)
     {
         abort_if($scan->user_id !== Auth::id(), 403);
-        
-        $scan->load('simulasiSerangan');
-        
+
+        SimulasiScenarioEnsureService::ensureForScan($scan);
+        $scan->load(['simulasiSerangan.temuan', 'temuan']);
+
         return view('simulasi.index', compact('scan'));
     }
 
     /**
-     * Tampilkan detail simulasi serangan.
+     * Tampilkan workspace simulasi serangan interaktif bertahap (kiri -> kanan).
      */
     public function show(Scan $scan, SimulasiSerangan $simulasi)
     {
         abort_if($scan->user_id !== Auth::id(), 403);
         abort_if($simulasi->scan_id !== $scan->id, 404);
 
-        return view('simulasi.show', compact('scan', 'simulasi'));
+        $simulasi->load(['temuan.evidence']);
+        $stagePlan = SimulasiScenarioEnsureService::buildStagePlan($simulasi, $scan);
+
+        $savedState = is_array($simulasi->tahapan_state) ? $simulasi->tahapan_state : [];
+        $initialBurpState = !empty($savedState['burp_state'])
+            ? $savedState['burp_state']
+            : $this->stepEngine->buildInitialBurpSeed($scan, $simulasi);
+
+        return view('simulasi.show', compact(
+            'scan',
+            'simulasi',
+            'stagePlan',
+            'initialBurpState',
+            'savedState'
+        ));
     }
 
     /**
-     * Jalankan simulasi dengan AI — menghasilkan command output realistis (AJAX).
+     * Jalankan SATU tahap simulasi (1 tahap = 1 request AI khusus agar detail & realistis).
      */
-    public function runAI(Request $request, Scan $scan, SimulasiSerangan $simulasi)
+    public function runStep(Request $request, Scan $scan, SimulasiSerangan $simulasi)
     {
         abort_if($scan->user_id !== Auth::id(), 403);
         abort_if($simulasi->scan_id !== $scan->id, 404);
 
-        try {
-            $geminiService = app(GeminiService::class);
-
-            $rantai = is_array($simulasi->rantai_serangan) ? $simulasi->rantai_serangan : [];
-            $faseAttck = is_array($simulasi->fase_attck) ? implode(', ', $simulasi->fase_attck) : '';
-            $target = $scan->target;
-            $namaTarget = parse_url($target, PHP_URL_HOST) ?? $target;
-
-            $prompt = <<<PROMPT
-Kamu adalah Red Team AI yang membuat simulasi serangan siber EDUKATIF dalam Bahasa Indonesia, berdasarkan BUKTI NYATA dari hasil pemindaian keamanan.
-
-KONTEKS SKENARIO:
-- Nama Skenario: {$simulasi->nama_skenario}
-- Profil Penyerang: {$simulasi->profil_penyerang}
-- Target: {$target}
-- Host Target: {$namaTarget}
-- Narasi Eksekutif: {$simulasi->narasi_eksekutif}
-- Rantai Serangan Berdasarkan Scan: {$this->formatRantai($rantai)}
-- Fase MITRE ATT&CK: {$faseAttck}
-- Skor Kemungkinan: {$simulasi->skor_kemungkinan}/10
-- Skor Dampak: {$simulasi->skor_dampak}/10
-
-INSTRUKSI WAJIB — KEJUJURAN EVIDENCE:
-1. Setiap langkah WAJIB memiliki field "evidence_type":
-   - "verified_raw": langkah yang menampilkan output command yang BENAR-BENAR mencerminkan data scan nyata (DNS lookup, header check, port yang benar-benar ditemukan di scan)
-   - "generated_scenario": langkah yang merupakan skenario hipotetis logis yang DISUSUN AI berdasarkan temuan, tetapi BELUM DIEKSEKUSI atau DIVERIFIKASI secara nyata
-2. DILARANG membuat klaim eksploitasi konkret ("cookie stolen", "payload executed", "akses berhasil") kecuali temuan yang mendasarinya berseverity TINGGI/KRITIS yang sudah terverifikasi. Untuk temuan RENDAH/INFORMASI: batasi narasi ke "potensi risiko" dan "vektor yang mungkin dieksploitasi jika kondisi terpenuhi".
-3. Langkah recon/scan yang menampilkan data nyata dari scan (IP, header, port) → gunakan data yang KONSISTEN dengan informasi target yang ada, bukan data rekaan.
-4. Buat 4-5 langkah simulasi yang logis dan edukatif.
-5. Seluruh narasi dalam BAHASA INDONESIA.
-
-FORMAT JSON (HANYA JSON, tanpa markdown):
-{
-  "langkah_simulasi": [
-    {
-      "nomor": 1,
-      "judul": "Judul Fase (Bahasa Indonesia)",
-      "fase_attck": "Nama Teknik MITRE ATT&CK",
-      "tipe": "recon|scan|exploit|post_exploit|exfil|cleanup",
-      "evidence_type": "verified_raw|generated_scenario",
-      "komentar_operator": "Komentar operator — jika evidence_type=generated_scenario, awali dengan [SKENARIO HIPOTETIS] ...",
-      "baris_terminal": [
-        {
-          "tipe": "prompt|command|output|success|error|warning|info",
-          "teks": "isi baris terminal"
+        if ($guard = $this->ensureUserHasAiConfig()) {
+            return $guard;
         }
-      ],
-      "temuan_kunci": "Apa yang ditemukan/dianalisis pada langkah ini (Bahasa Indonesia)"
-    }
-  ],
-  "ringkasan_simulasi": "Ringkasan edukatif simulasi dalam Bahasa Indonesia (2-3 kalimat). WAJIB menyebut bahwa langkah-langkah bertipe generated_scenario adalah skenario hipotetis.",
-  "analisis_dampak": "Analisis dampak POTENSIAL jika skenario terjadi (Bahasa Indonesia) — gunakan framing 'berpotensi' bukan 'telah terjadi'",
-  "rekomendasi_mitigasi": [
-    "Rekomendasi mitigasi 1 (Bahasa Indonesia)",
-    "Rekomendasi mitigasi 2 (Bahasa Indonesia)"
-  ],
-  "tingkat_kesulitan": "mudah|sedang|sulit|sangat_sulit",
-  "vektor_serangan_utama": "Vektor serangan yang paling relevan berdasarkan temuan nyata (Bahasa Indonesia)"
-}
-PROMPT;
 
-            $responseRaw = $geminiService->generate($prompt, $scan->model_ai ?? null, true, Auth::id());
-            
-            // Bersihkan markdown codeblock jika model membungkus dalam ```json ... ```
-            $cleanJson = trim($responseRaw);
-            if (preg_match('/```(?:json)?\s*([\s\S]*?)\s*```/', $cleanJson, $matches)) {
-                $cleanJson = trim($matches[1]);
-            }
+        $validated = $request->validate([
+            'step'       => 'required|integer|min:1|max:6',
+            'regenerate' => 'nullable|boolean',
+        ]);
 
-            $hasilAI = json_decode($cleanJson, true);
-
-            // Fallback jika json_decode gagal: cari kurung kurawal terluar { ... }
-            if (!is_array($hasilAI) || empty($hasilAI['langkah_simulasi'])) {
-                $start = strpos($cleanJson, '{');
-                $end   = strrpos($cleanJson, '}');
-                if ($start !== false && $end !== false && $end > $start) {
-                    $sub = substr($cleanJson, $start, $end - $start + 1);
-                    $hasilAI = json_decode($sub, true);
-                }
-            }
-
-            if (!is_array($hasilAI) || empty($hasilAI['langkah_simulasi'])) {
-                Log::error('Simulasi AI: Response tidak valid', ['raw' => substr($responseRaw, 0, 1000)]);
-                return response()->json([
-                    'sukses' => false,
-                    'pesan'  => 'AI tidak menghasilkan data simulasi yang valid. Silakan coba lagi.',
-                ], 422);
-            }
+        try {
+            $simulasi->load('temuan.evidence');
+            $result = $this->stepEngine->generateAndPersistStep(
+                $scan,
+                $simulasi,
+                (int) $validated['step'],
+                (int) Auth::id(),
+                (bool) ($validated['regenerate'] ?? false)
+            );
 
             return response()->json([
-                'sukses' => true,
-                'data'   => $hasilAI,
+                'sukses'          => true,
+                'stage'           => $result['stage'],
+                'burp_state'      => $result['burp_state'],
+                'summary'         => $result['summary'],
+                'completed_steps' => $result['completed_steps'],
             ]);
-
-        } catch (\Exception $e) {
-            Log::error('Simulasi AI gagal: ' . $e->getMessage());
-
-            $pesan = 'Gagal menjalankan simulasi AI.';
-            if (str_contains($e->getMessage(), 'belum mengatur Model AI') || str_contains($e->getMessage(), 'belum dikonfigurasi')) {
-                return response()->json([
-                    'sukses'    => false,
-                    'setup_url' => route('profile.ai'),
-                    'pesan'     => 'Anda belum mengatur Model AI pribadi. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu di halaman Model AI (/profil/ai).',
-                ], 422);
-            } elseif (str_contains($e->getMessage(), '429')) {
-                $pesan = 'Batas API AI tercapai (Rate Limit). Silakan tunggu beberapa saat.';
-            } elseif (str_contains($e->getMessage(), '401') || str_contains($e->getMessage(), '403')) {
-                $pesan = 'API Key tidak valid atau tidak memiliki akses. Periksa konfigurasi AI Anda.';
-            }
-
-            return response()->json(['sukses' => false, 'pesan' => $pesan], 500);
+        } catch (\Throwable $e) {
+            return $this->handleAiException($e, 'Gagal menjalankan tahap simulasi AI.');
         }
-    }
-
-    private function formatRantai(array $rantai): string
-    {
-        if (empty($rantai)) return 'Tidak ada data rantai serangan';
-        $lines = [];
-        foreach ($rantai as $idx => $step) {
-            $lines[] = ($idx + 1) . '. ' . $step;
-        }
-        return implode("\n", $lines);
     }
 
     /**
-     * Export hasil simulasi ke PDF custom.
+     * Simulasi pengiriman HTTP Request dari panel Burp Suite Repeater (sandbox AI).
+     */
+    public function repeaterSend(Request $request, Scan $scan, SimulasiSerangan $simulasi)
+    {
+        abort_if($scan->user_id !== Auth::id(), 403);
+        abort_if($simulasi->scan_id !== $scan->id, 404);
+
+        if ($guard = $this->ensureUserHasAiConfig()) {
+            return $guard;
+        }
+
+        $validated = $request->validate([
+            'request_raw' => 'required|string|max:8000',
+            'target_host' => 'nullable|string|max:255',
+        ]);
+
+        try {
+            $simulasi->load('temuan.evidence');
+            $host = $validated['target_host'] ?: (parse_url((string) $scan->target, PHP_URL_HOST) ?: 'target.local');
+            $res = $this->stepEngine->simulateRepeaterSend(
+                $scan,
+                $simulasi,
+                (string) $validated['request_raw'],
+                $host,
+                (int) Auth::id()
+            );
+
+            return response()->json(array_merge(['sukses' => true], $res));
+        } catch (\Throwable $e) {
+            return $this->handleAiException($e, 'Gagal memproses permintaan Repeater.');
+        }
+    }
+
+    /**
+     * Reset seluruh progres tahap simulasi agar pengguna dapat mengulang dari Tahap 1.
+     */
+    public function reset(Scan $scan, SimulasiSerangan $simulasi)
+    {
+        abort_if($scan->user_id !== Auth::id(), 403);
+        abort_if($simulasi->scan_id !== $scan->id, 404);
+
+        $simulasi->load('temuan.evidence');
+        $simulasi->update(['tahapan_state' => null]);
+
+        return response()->json([
+            'sukses'     => true,
+            'burp_state' => $this->stepEngine->buildInitialBurpSeed($scan, $simulasi),
+        ]);
+    }
+
+    /**
+     * Kompatibilitas endpoint lama (/run-ai): menjalankan Tahap 1.
+     */
+    public function runAI(Request $request, Scan $scan, SimulasiSerangan $simulasi)
+    {
+        $request->merge(['step' => 1]);
+        return $this->runStep($request, $scan, $simulasi);
+    }
+
+    /**
+     * Export laporan simulasi berbasis teks murni ke PDF (tanpa UI alat grafis).
      */
     public function exportPDF(Request $request, Scan $scan, SimulasiSerangan $simulasi)
     {
         abort_if($scan->user_id !== Auth::id(), 403);
         abort_if($simulasi->scan_id !== $scan->id, 404);
 
-        $hasilAI = json_decode($request->input('hasilAI'), true);
-        
-        if (!$hasilAI || empty($hasilAI['langkah_simulasi'])) {
-            return back()->with('error', 'Data simulasi tidak valid atau belum dijalankan.');
+        $simulasi->load('temuan');
+        $stagePlan = SimulasiScenarioEnsureService::buildStagePlan($simulasi, $scan);
+
+        $rawPayload = $request->input('hasilAI');
+        $decoded = is_string($rawPayload) && $rawPayload !== '' ? json_decode($rawPayload, true) : null;
+
+        $savedState = is_array($simulasi->tahapan_state) ? $simulasi->tahapan_state : [];
+        $stepsMap = is_array($savedState['steps'] ?? null) ? $savedState['steps'] : [];
+
+        if (is_array($decoded) && !empty($decoded['langkah_simulasi'])) {
+            $langkahList = array_values($decoded['langkah_simulasi']);
+            $summary = [
+                'ringkasan_simulasi'    => $decoded['ringkasan_simulasi'] ?? ($savedState['summary']['ringkasan_simulasi'] ?? null),
+                'analisis_dampak'       => $decoded['analisis_dampak'] ?? ($savedState['summary']['analisis_dampak'] ?? null),
+                'vektor_serangan_utama' => $decoded['vektor_serangan_utama'] ?? ($savedState['summary']['vektor_serangan_utama'] ?? null),
+                'tingkat_kesulitan'     => $decoded['tingkat_kesulitan'] ?? ($savedState['summary']['tingkat_kesulitan'] ?? 'sedang'),
+                'rekomendasi_mitigasi'  => $decoded['rekomendasi_mitigasi'] ?? ($savedState['summary']['rekomendasi_mitigasi'] ?? []),
+            ];
+        } else {
+            ksort($stepsMap);
+            $langkahList = array_values($stepsMap);
+            $summary = $savedState['summary'] ?? $this->stepEngine->buildRunningSummary($simulasi, $stepsMap);
         }
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('simulasi.pdf', compact('scan', 'simulasi', 'hasilAI'));
+        if (empty($langkahList)) {
+            return back()->with('error', 'Jalankan minimal 1 tahap simulasi terlebih dahulu sebelum mengunduh PDF.');
+        }
+
+        $pdf = Pdf::loadView('simulasi.pdf', [
+            'scan'        => $scan,
+            'simulasi'    => $simulasi,
+            'stagePlan'   => $stagePlan,
+            'langkahList' => $langkahList,
+            'summary'     => $summary,
+        ]);
         $pdf->setPaper('a4', 'portrait');
 
-        return $pdf->download("RedSim-Simulasi-" . substr($scan->id, 0, 8) . ".pdf");
+        return $pdf->download('RedSim-Simulasi-' . substr((string) $simulasi->id, 0, 8) . '.pdf');
+    }
+
+    /**
+     * Ensure user has active personal AI configuration before calling AI simulation endpoints.
+     */
+    protected function ensureUserHasAiConfig()
+    {
+        $cfg = UserAiConfig::getActiveForUser((int) Auth::id());
+        if (!$cfg || empty($cfg->getActiveKey())) {
+            return response()->json([
+                'sukses'    => false,
+                'code'      => 'AI_NOT_CONFIGURED',
+                'setup_url' => route('profile.ai'),
+                'pesan'     => 'Anda belum mengatur Model AI pribadi. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu di halaman Model AI (/profil/ai).',
+            ], 422);
+        }
+
+        return null;
+    }
+
+    protected function handleAiException(\Throwable $e, string $fallback)
+    {
+        Log::error('Simulasi AI error: ' . $e->getMessage());
+        $msg = $e->getMessage();
+
+        if (str_contains($msg, 'belum mengatur Model AI') || str_contains($msg, 'belum dikonfigurasi')) {
+            return response()->json([
+                'sukses'    => false,
+                'code'      => 'AI_NOT_CONFIGURED',
+                'setup_url' => route('profile.ai'),
+                'pesan'     => 'Anda belum mengatur Model AI pribadi. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu di halaman Model AI (/profil/ai).',
+            ], 422);
+        }
+
+        $status = 500;
+        $pesan = $fallback;
+
+        if (str_contains($msg, '429') || str_contains($msg, 'RESOURCE_EXHAUSTED') || str_contains($msg, 'quota')) {
+            $pesan = 'Batas kuota API AI tercapai (Rate Limit). Silakan tunggu sebentar sebelum melanjutkan tahap berikutnya.';
+            $status = 429;
+        } elseif (str_contains($msg, '401') || str_contains($msg, '403')) {
+            $pesan = 'API Key atau token AI tidak valid / kedaluwarsa. Periksa pengaturan di halaman Model AI.';
+            $status = 401;
+        } elseif (str_contains($msg, 'tidak menghasilkan data')) {
+            $pesan = $msg;
+            $status = 422;
+        }
+
+        return response()->json(['sukses' => false, 'pesan' => $pesan], $status);
     }
 }

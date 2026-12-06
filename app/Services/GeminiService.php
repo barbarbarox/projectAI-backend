@@ -21,7 +21,7 @@ class GeminiService
      *
      * @param  array{mime_type: string, data: string}|null $image
      */
-    public function generate(string $prompt, ?string $modelOverride = null, bool $isJson = true, ?int $userId = null, ?array $image = null): string
+    public function generate(string $prompt, ?string $modelOverride = null, bool $isJson = true, ?int $userId = null, ?array $image = null, array $options = []): string
     {
         $modelOverride = !empty($modelOverride) ? trim($modelOverride) : null;
 
@@ -49,7 +49,7 @@ class GeminiService
 
         $provider = $userConfig->provider;
         $rawModel = !empty($modelOverride) ? trim($modelOverride) : (trim($userConfig->selected_model ?? '') ?: null);
-        $model = $rawModel ?: (($provider === 'google') ? 'gemini-3.1-flash-lite' : 'openai/gpt-oss-120b');
+        $model = $rawModel ?: (($provider === 'google') ? 'gemini-3.5-flash' : 'openai/gpt-oss-120b');
 
         // Track usage
         $userConfig->increment('total_requests');
@@ -63,7 +63,7 @@ class GeminiService
             'has_image' => !empty($image),
         ]);
 
-        return $this->aiProviderService->generate($provider, $apiKey, $model, $prompt, $isJson, $image);
+        return $this->aiProviderService->generate($provider, $apiKey, $model, $prompt, $isJson, $image, $options);
     }
 
     /**
@@ -98,7 +98,12 @@ Jawab HANYA dalam 1 baris singkat berisi: nama fitur yang terlihat + elemen utam
 PROMPT;
 
         try {
-            $detected = trim($this->generate($detectPrompt, 'gemini-3.1-flash-lite', false, $userId, $image));
+            $detected = trim($this->generate($detectPrompt, 'gemini-3.1-flash-lite', false, $userId, $image, [
+                'thinking_budget'  => 0,
+                'max_tokens'       => 80,
+                'timeout'          => 8,
+                'fallback_timeout' => 8,
+            ]));
             Log::info('[Vision Pre-Detect] Layar terdeteksi dari gambar: ' . $detected);
             return $detected;
         } catch (\Throwable $e) {
@@ -297,8 +302,8 @@ SVG;
         }
 
         $response = Http::asForm()->post('https://auth.openai.com/oauth/token', [
-            'client_id' => env('OPENAI_OAUTH_CLIENT_ID'),
-            'client_secret' => env('OPENAI_OAUTH_CLIENT_SECRET'),
+            'client_id' => config('services.openai_oauth.client_id') ?: env('OPENAI_OAUTH_CLIENT_ID'),
+            'client_secret' => config('services.openai_oauth.client_secret') ?: env('OPENAI_OAUTH_CLIENT_SECRET'),
             'refresh_token' => $config->oauth_refresh_token,
             'grant_type' => 'refresh_token',
         ]);

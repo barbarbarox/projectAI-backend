@@ -303,9 +303,17 @@ class UrlController extends Controller
                 ->with('warning', 'Anda belum mengatur Model AI pribadi. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu untuk menjalankan analisis AI.');
         }
 
+        $scan->update([
+            'status'          => 'memproses',
+            'progress_step'   => 'Menyiapkan Analisis AI & Korelasi RAG...',
+            'progress_persen' => 70,
+            'pipeline_stage'  => 5,
+            'error_message'   => null,
+        ]);
+
         ProsesAIAnalisisURL::dispatch($scan);
 
-        return back()->with('success', 'Analisis AI sedang diproses. Halaman akan diperbarui otomatis.');
+        return redirect()->route('analisis.status', $scan->id);
     }
 
     /**
@@ -325,7 +333,8 @@ class UrlController extends Controller
     {
         abort_if($scan->user_id !== Auth::id(), 403);
 
-        $scan->load(['temuan.evidence', 'simulasiSerangan']);
+        \App\Services\SimulasiScenarioEnsureService::ensureForScan($scan);
+        $scan->load(['temuan.evidence', 'temuan.simulasiSerangan', 'simulasiSerangan.temuan']);
 
         return view('analisis.hasil-url', compact('scan'));
     }

@@ -476,6 +476,22 @@ function redTeamLab() {
         tacticNames:  @json(collect($mitreTactics)->mapWithKeys(fn($t, $k) => [$k => $t['name']])),
 
         init() {
+            const params = new URLSearchParams(window.location.search);
+            const rawVec = params.get('vector');
+            if (rawVec) {
+                const match = rawVec.match(/CVSS:3\.[01]\/AV:([NALP])\/AC:([LH])\/PR:([NLH])\/UI:([NR])\/S:([UC])\/C:([NLH])\/I:([NLH])\/A:([NLH])/i);
+                if (match) {
+                    this.form.AV = match[1].toUpperCase();
+                    this.form.AC = match[2].toUpperCase();
+                    this.form.PR = match[3].toUpperCase();
+                    this.form.UI = match[4].toUpperCase();
+                    this.form.S  = match[5].toUpperCase();
+                    this.form.C  = match[6].toUpperCase();
+                    this.form.I  = match[7].toUpperCase();
+                    this.form.A  = match[8].toUpperCase();
+                    this.updateVectorString();
+                }
+            }
             this.attackChain = [
                 { tactic: 'TA0001', action: 'Eksploitasi SQL Injection di /login' },
                 { tactic: 'TA0006', action: 'Dump credential dari database' },

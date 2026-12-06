@@ -148,8 +148,11 @@ Route::middleware('auth')->group(function () {
         // Red Team Simulation
         Route::get('/simulasi/{scan}', [\App\Http\Controllers\SimulasiController::class, 'index'])->name('simulasi.index');
         Route::get('/simulasi/{scan}/{simulasi}', [\App\Http\Controllers\SimulasiController::class, 'show'])->name('simulasi.show');
+        Route::post('/simulasi/{scan}/{simulasi}/run-step', [\App\Http\Controllers\SimulasiController::class, 'runStep'])->name('simulasi.run-step');
+        Route::post('/simulasi/{scan}/{simulasi}/repeater-send', [\App\Http\Controllers\SimulasiController::class, 'repeaterSend'])->name('simulasi.repeater-send');
+        Route::post('/simulasi/{scan}/{simulasi}/reset', [\App\Http\Controllers\SimulasiController::class, 'reset'])->name('simulasi.reset');
         Route::post('/simulasi/{scan}/{simulasi}/run-ai', [\App\Http\Controllers\SimulasiController::class, 'runAI'])->name('simulasi.run-ai');
-        Route::post('/simulasi/{scan}/{simulasi}/pdf', [\App\Http\Controllers\SimulasiController::class, 'exportPDF'])->name('simulasi.pdf');
+        Route::match(['get', 'post'], '/simulasi/{scan}/{simulasi}/pdf', [\App\Http\Controllers\SimulasiController::class, 'exportPDF'])->name('simulasi.pdf');
         
         // Payload Generator
         Route::post('/payload/generate/{temuan}', [\App\Http\Controllers\PayloadController::class, 'generate'])->name('payload.generate');

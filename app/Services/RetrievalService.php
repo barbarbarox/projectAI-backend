@@ -14,6 +14,27 @@ class RetrievalService
         $this->pineconeService = $pineconeService;
     }
 
+    public function getPineconeService(): PineconeService
+    {
+        return $this->pineconeService;
+    }
+
+    /**
+     * Siapkan spesifikasi request Pinecone untuk RAG #1 agar bisa dipanggil paralel via Http::pool().
+     */
+    public function preparePineconeSearch(string $query, int $topK = 3, ?string $source = null, int $candidateMultiplier = 4): array
+    {
+        $topK = min($topK, 5);
+        $filter = [];
+        if ($source) {
+            $filter = ['source' => ['$eq' => $source]];
+        }
+        $mult         = max(2, min($candidateMultiplier, 4));
+        $pineconeTopK = min($topK * $mult, 20);
+
+        return $this->pineconeService->prepareSearchRequest($query, $pineconeTopK, $filter);
+    }
+
     /**
      * Mengambil knowledge chunks yang paling relevan.
      * Mendukung 2 strategi:
@@ -29,11 +50,36 @@ class RetrievalService
     {
         $topK = min($topK, 5); // Maksimal 5 chunk
 
-        $strategy = strtolower(env('RAG_STRATEGY', 'hybrid'));
-        $semWeight = (float) env('RAG_HYBRID_SEMANTIC_WEIGHT', 0.7);
-        $kwWeight = (float) env('RAG_HYBRID_KEYWORD_WEIGHT', 0.3);
-        $minThreshold = (float) env('RAG_THRESHOLD_MINIMUM', 0.65);
-        $tinggiThreshold = (float) env('RAG_THRESHOLD_TINGGI', 0.78);
+        // STEP 1: Query kandidat ke Pinecone (Integrated Embedding)
+        $filter = [];
+        if ($source) {
+            $filter = ['source' => ['$eq' => $source]];
+        }
+
+        // Ambil kandidat lebih banyak dari Pinecone untuk re-ranking
+        $pineconeTopK = min($topK * 4, 25);
+        $matches = $this->pineconeService->queryText($query, $pineconeTopK, $filter);
+
+        return $this->processMatches($query, $matches, $topK);
+    }
+
+    /**
+     * Lakukan filtering, Hybrid/Dense scoring, deduplikasi, dan ranking atas raw Pinecone matches.
+     */
+    public function processMatches(string $query, array $matches, int $topK = 3): array
+    {
+        $topK = min($topK, 5);
+
+        if (empty($matches)) {
+            Log::warning('Pinecone query returned no matches', ['query' => $query]);
+            return [];
+        }
+
+        $strategy        = strtolower((string) (config('services.rag.strategy') ?: 'hybrid'));
+        $semWeight       = (float) (config('services.rag.hybrid_semantic_weight') ?? 0.7);
+        $kwWeight        = (float) (config('services.rag.hybrid_keyword_weight') ?? 0.3);
+        $minThreshold    = (float) (config('services.rag.threshold_minimum') ?? 0.65);
+        $tinggiThreshold = (float) (config('services.rag.threshold_tinggi') ?? 0.78);
 
         // Normalisasi bobot jika strategi hybrid
         if ($strategy === 'hybrid') {
@@ -45,21 +91,6 @@ class RetrievalService
                 $semWeight = 0.7;
                 $kwWeight = 0.3;
             }
-        }
-
-        // STEP 1: Query kandidat ke Pinecone (Integrated Embedding)
-        $filter = [];
-        if ($source) {
-            $filter = ['source' => ['$eq' => $source]];
-        }
-
-        // Ambil kandidat lebih banyak dari Pinecone untuk re-ranking
-        $pineconeTopK = min($topK * 4, 25);
-        $matches = $this->pineconeService->queryText($query, $pineconeTopK, $filter);
-
-        if (empty($matches)) {
-            Log::warning('Pinecone query returned no matches', ['query' => $query]);
-            return [];
         }
 
         // STEP 2: Filter awal berdasarkan similarity minimum
@@ -273,8 +304,8 @@ class RetrievalService
      */
     public function evaluasiKualitas(array $chunks): array
     {
-        $tinggiThreshold = (float) env('RAG_THRESHOLD_TINGGI', 0.78);
-        $sedangThreshold = (float) env('RAG_THRESHOLD_SEDANG', 0.65);
+        $tinggiThreshold = (float) (config('services.rag.threshold_tinggi') ?? 0.78);
+        $sedangThreshold = (float) (config('services.rag.threshold_sedang') ?? 0.65);
 
         $hasTinggi = false;
         $hasSedang = false;

@@ -24,6 +24,22 @@ class PineconeService
     }
 
     /**
+     * Cek apakah API key dan nama index tersedia.
+     */
+    public function isConfigured(): bool
+    {
+        return trim($this->apiKey) !== '' && trim($this->indexName) !== '';
+    }
+
+    /**
+     * Public accessor untuk host URL Pinecone yang sudah di-cache.
+     */
+    public function resolveBaseUrl(): string
+    {
+        return $this->getBaseUrl();
+    }
+
+    /**
      * Resolve Pinecone host URL dari API.
      */
     protected function getBaseUrl(): string
@@ -41,8 +57,8 @@ class PineconeService
         }
 
         try {
-            $response = Http::timeout(8) // kurangi dari 15s
-                ->retry(1, 0)           // 1 percobaan — gagal langsung skip
+            $response = Http::connectTimeout(8)
+                ->timeout(12)
                 ->withHeaders(['Api-Key' => $this->apiKey])
                 ->get("https://api.pinecone.io/indexes/{$this->indexName}");
 
@@ -135,6 +151,12 @@ class PineconeService
      */
     public function query(array $queryVector, int $topK = 10, array $filter = [], bool $includeMetadata = true): array
     {
+        $cacheKey = 'pinecone_qv_' . md5($this->indexName . '|' . $topK . '|' . (int) $includeMetadata . '|' . json_encode($filter) . '|' . json_encode($queryVector));
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
         $baseUrl = $this->getBaseUrl();
 
         $payload = [
@@ -148,8 +170,8 @@ class PineconeService
         }
 
         try {
-            $response = Http::timeout(20)
-                ->retry(1, 0)
+            $response = Http::connectTimeout(8)
+                ->timeout(14)
                 ->withHeaders([
                     'Api-Key' => $this->apiKey,
                     'Content-Type' => 'application/json',
@@ -157,7 +179,9 @@ class PineconeService
                 ->post("{$baseUrl}/query", $payload);
 
             if ($response->successful()) {
-                return $response->json('matches') ?? [];
+                $matches = $response->json('matches') ?? [];
+                Cache::put($cacheKey, $matches, 300);
+                return $matches;
             }
 
             Log::error("Pinecone query error: {$response->status()} - {$response->body()}");
@@ -215,6 +239,185 @@ class PineconeService
     }
 
     /**
+     * Siapkan spesifikasi request HTTP queryText agar dapat dijalankan baik sinkron maupun paralel via Http::pool().
+     */
+    public function prepareSearchRequest(string $queryText, int $topK = 10, array $filter = [], string $namespace = 'default'): array
+    {
+        $queryText = trim($queryText);
+        if ($queryText === '' || !$this->isConfigured()) {
+            return ['status' => 'cached', 'matches' => []];
+        }
+
+        $qCacheKey = 'pinecone_qt_v2_' . md5($this->indexName . '|' . $namespace . '|' . $topK . '|' . json_encode($filter) . '|' . $queryText);
+        $cached = Cache::get($qCacheKey);
+        if (is_array($cached)) {
+            return ['status' => 'cached', 'matches' => $cached];
+        }
+
+        try {
+            $baseUrl = $this->getBaseUrl();
+        } catch (\Throwable $e) {
+            return ['status' => 'unavailable', 'matches' => []];
+        }
+
+        $modeCacheKey  = "pinecone_rag_query_mode_{$this->indexName}";
+        $preferredMode = Cache::get($modeCacheKey);
+        $defaultMode   = str_contains(strtolower($this->indexName), 'v2') ? 'documents_2026_07' : 'records_2025_01';
+        $mode          = in_array($preferredMode, ['documents_2026_07', 'records_2025_01'], true)
+            ? $preferredMode
+            : $defaultMode;
+
+        $req = $this->buildEndpointRequest($mode, $baseUrl, $queryText, $topK, $filter, $namespace);
+
+        return [
+            'status'         => 'ready',
+            'mode'           => $mode,
+            'mode_cache_key' => $modeCacheKey,
+            'cache_key'      => $qCacheKey,
+            'url'            => $req['url'],
+            'headers'        => $req['headers'],
+            'payload'        => $req['payload'],
+            'base_url'       => $baseUrl,
+            'query_text'     => $queryText,
+            'top_k'          => $topK,
+            'filter'         => $filter,
+            'namespace'      => $namespace,
+        ];
+    }
+
+    protected function buildEndpointRequest(string $mode, string $baseUrl, string $queryText, int $topK, array $filter, string $namespace): array
+    {
+        if ($mode === 'documents_2026_07') {
+            $payload = [
+                'top_k' => $topK,
+                'score_by' => [
+                    [
+                        'type'   => 'embed',
+                        'fields' => ['text'],
+                        'query'  => $queryText,
+                    ],
+                ],
+                'include_fields' => ['*'],
+            ];
+            if (!empty($filter)) {
+                $payload['filter'] = $filter;
+            }
+
+            return [
+                'url'     => "{$baseUrl}/namespaces/{$namespace}/documents/search",
+                'headers' => [
+                    'Api-Key'                => $this->apiKey,
+                    'Content-Type'           => 'application/json',
+                    'X-Pinecone-Api-Version' => '2026-07',
+                ],
+                'payload' => $payload,
+            ];
+        }
+
+        $payload = [
+            'query' => [
+                'inputs' => ['text' => $queryText],
+                'top_k'  => $topK,
+            ],
+            'fields' => ['*'],
+        ];
+        if (!empty($filter)) {
+            $payload['query']['filter'] = $filter;
+        }
+
+        return [
+            'url'     => "{$baseUrl}/records/namespaces/{$namespace}/search",
+            'headers' => [
+                'Api-Key'                => $this->apiKey,
+                'Content-Type'           => 'application/json',
+                'X-Pinecone-Api-Version' => '2025-01',
+            ],
+            'payload' => $payload,
+        ];
+    }
+
+    protected function parseSearchResponse(string $mode, ?array $data): array
+    {
+        if (!is_array($data)) {
+            return [];
+        }
+
+        $matches = [];
+        if ($mode === 'documents_2026_07') {
+            foreach ($data['matches'] ?? [] as $hit) {
+                $matches[] = [
+                    'id'       => $hit['_id'] ?? ($hit['id'] ?? ''),
+                    'score'    => (float) ($hit['_score'] ?? ($hit['score'] ?? 0)),
+                    'metadata' => array_merge(
+                        $hit,
+                        ['content' => $hit['text'] ?? ($hit['content'] ?? '')]
+                    ),
+                ];
+            }
+            return $matches;
+        }
+
+        foreach ($data['result']['hits'] ?? [] as $hit) {
+            $fields = $hit['fields'] ?? [];
+            $matches[] = [
+                'id'       => $hit['_id'] ?? '',
+                'score'    => (float) ($hit['_score'] ?? 0),
+                'metadata' => array_merge(
+                    $fields,
+                    ['content' => $fields['text'] ?? '']
+                ),
+            ];
+        }
+
+        return $matches;
+    }
+
+    /**
+     * Proses respons pencarian Pinecone, cache mode API yang aktif (24 jam) & fallback sekali jika schema berbeda.
+     */
+    public function resolveSearchResult(array $spec, int $status, ?array $json, string $body = ''): array
+    {
+        if ($status >= 200 && $status < 300) {
+            $matches = $this->parseSearchResponse($spec['mode'], $json);
+            Cache::put($spec['mode_cache_key'], $spec['mode'], now()->addHours(24));
+            Cache::put($spec['cache_key'], $matches, 300);
+            return $matches;
+        }
+
+        // Hapus cache mode lama bila gagal, lalu coba mode alternatif tepat 1 kali tanpa retry
+        Cache::forget($spec['mode_cache_key']);
+        $altMode = $spec['mode'] === 'documents_2026_07' ? 'records_2025_01' : 'documents_2026_07';
+        $altReq  = $this->buildEndpointRequest(
+            $altMode,
+            $spec['base_url'],
+            $spec['query_text'],
+            $spec['top_k'],
+            $spec['filter'],
+            $spec['namespace']
+        );
+
+        try {
+            $altResp = Http::connectTimeout(8)
+                ->timeout(14)
+                ->withHeaders($altReq['headers'])
+                ->post($altReq['url'], $altReq['payload']);
+
+            if ($altResp->successful()) {
+                $matches = $this->parseSearchResponse($altMode, $altResp->json());
+                Cache::put($spec['mode_cache_key'], $altMode, now()->addHours(24));
+                Cache::put($spec['cache_key'], $matches, 300);
+                return $matches;
+            }
+
+            Log::error("Pinecone text query error: {$status} / alt {$altResp->status()} - " . substr($body ?: $altResp->body(), 0, 300));
+        } catch (\Exception $e) {
+            Log::error("Pinecone text query fallback failed: " . $e->getMessage());
+        }
+
+        return [];
+    }
+
+    /**
      * Query teks langsung ke Pinecone (Integrated Embeddings).
      *
      * @param string $queryText Teks pencarian
@@ -225,94 +428,23 @@ class PineconeService
      */
     public function queryText(string $queryText, int $topK = 10, array $filter = [], string $namespace = 'default'): array
     {
-        $baseUrl = $this->getBaseUrl();
-
-        // 1. Coba Documents Search API terlebih dahulu (untuk index dengan document schema seperti redsim-rag-v2)
-        $docPayload = [
-            'top_k' => $topK,
-            'score_by' => [
-                [
-                    'type' => 'embed',
-                    'fields' => ['text'],
-                    'query' => $queryText,
-                ],
-            ],
-            'include_fields' => ['*'],
-        ];
-
-        if (!empty($filter)) {
-            $docPayload['filter'] = $filter;
+        $spec = $this->prepareSearchRequest($queryText, $topK, $filter, $namespace);
+        if (($spec['status'] ?? '') !== 'ready') {
+            return $spec['matches'] ?? [];
         }
 
         try {
-            $response = Http::timeout(20)
-                ->retry(1, 0)
-                ->withHeaders([
-                    'Api-Key' => $this->apiKey,
-                    'Content-Type' => 'application/json',
-                    'X-Pinecone-Api-Version' => '2026-07',
-                ])
-                ->post("{$baseUrl}/namespaces/{$namespace}/documents/search", $docPayload);
+            $response = Http::connectTimeout(8)
+                ->timeout(14)
+                ->withHeaders($spec['headers'])
+                ->post($spec['url'], $spec['payload']);
 
-            if ($response->successful()) {
-                $data = $response->json();
-                $matches = [];
-                foreach ($data['matches'] ?? [] as $hit) {
-                    $matches[] = [
-                        'id' => $hit['_id'] ?? ($hit['id'] ?? ''),
-                        'score' => (float) ($hit['_score'] ?? ($hit['score'] ?? 0)),
-                        'metadata' => array_merge(
-                            $hit,
-                            ['content' => $hit['text'] ?? ($hit['content'] ?? '')]
-                        ),
-                    ];
-                }
-                return $matches;
-            }
-
-            // 2. Fallback ke Records Search API jika bukan document schema index
-            $legacyPayload = [
-                'query' => [
-                    'inputs' => ['text' => $queryText],
-                    'top_k' => $topK,
-                ],
-                'fields' => ['*'],
-            ];
-
-            if (!empty($filter)) {
-                $legacyPayload['query']['filter'] = $filter;
-            }
-
-            $legacyResp = Http::timeout(20)
-                ->retry(1, 0)
-                ->withHeaders([
-                    'Api-Key' => $this->apiKey,
-                    'Content-Type' => 'application/json',
-                    'X-Pinecone-Api-Version' => '2025-01',
-                ])
-                ->post("{$baseUrl}/records/namespaces/{$namespace}/search", $legacyPayload);
-
-            if ($legacyResp->successful()) {
-                $data = $legacyResp->json();
-                $hits = $data['result']['hits'] ?? [];
-
-                $matches = [];
-                foreach ($hits as $hit) {
-                    $fields = $hit['fields'] ?? [];
-                    $matches[] = [
-                        'id' => $hit['_id'] ?? '',
-                        'score' => (float) ($hit['_score'] ?? 0),
-                        'metadata' => array_merge(
-                            $fields,
-                            ['content' => $fields['text'] ?? '']
-                        ),
-                    ];
-                }
-                return $matches;
-            }
-
-            Log::error("Pinecone text query error: {$response->status()} - {$response->body()}");
-            return [];
+            return $this->resolveSearchResult(
+                $spec,
+                $response->status(),
+                $response->successful() ? $response->json() : null,
+                $response->body()
+            );
         } catch (\Exception $e) {
             Log::error("Pinecone text query failed: " . $e->getMessage());
             return [];

@@ -5,9 +5,13 @@ namespace App\Jobs;
 use App\Models\AuditLog;
 use App\Models\Scan;
 use App\Models\Temuan;
+use App\Models\TemuanEvidence;
 use App\Models\SimulasiSerangan;
+use App\Jobs\GenerateAiFixTemuan;
 use App\Services\RAGService;
+use App\Services\CvssCalculatorService;
 use App\Services\MLPredictionService;
+use App\Services\SimulasiScenarioEnsureService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -100,14 +104,10 @@ DATA TEKNIS LENGKAP:
 
 INSTRUKSI:
 1. Berikan penilaian keamanan komprehensif berdasarkan data dan fingerprint di atas
-2. Evaluasi kerentanan spesifik yang diindikasikan oleh fingerprint:
-   - Jika runtime PHP terdeteksi: evaluasi celah PHP2Shell (CVE-2026-109618 OOM longjmp RCE, CVE-2026-109619 UAF upload progress RCE) dan PHP CGI Injection (CVE-2024-4577).
-   - Jika Node.js / encoding Brotli terdeteksi: evaluasi celah RCE decoder Brotli (CVE-2020-8927 buffer overflow, CVE-2024-21892 code injection, CVE-2024-22019 request smuggling).
-   - Jika SharePoint / Microsoft-IIS terdeteksi: evaluasi eksploitasi Tool Shell SharePoint (CVE-2023-29357 pre-auth bypass, CVE-2023-24955 ToolShell RCE) dan deserialization (CVE-2024-38094).
-   - Jika Apache HTTP Server terdeteksi: evaluasi Path Traversal & RCE (CVE-2021-41773, CVE-2021-42013).
-   - Jika Next.js terdeteksi: evaluasi Server Actions SSRF/RCE (CVE-2024-34351).
-   - Jika OS Linux/Ubuntu/Debian terdeteksi: periksa kemungkinan celah OpenSSH (CVE-2024-6387 regreSSHion).
-3. Jika banner atau versi mengindikasikan komponen tersebut digunakan, cantumkan cve_id spesifik pada daftar temuan.
+2. ATURAN KEBENARAN DATA & ANTI-HALUSINASI (WAJIB MUTLAK):
+   - DILARANG KERAS mengklaim port jaringan terbuka (seperti FTP/21, SSH/22, Telnet/23, SMB/445) kecuali tertulis eksplisit di daftar Port Terbuka.
+   - Evaluasi CVE HANYA jika versi komponen yang terdeteksi benar-benar berada dalam rentang versi rentan (jangan melaporkan CVE pada versi yang sudah lebih baru/ditambal atau produk yang tidak ada pada target).
+3. Jika banner atau versi benar-benar rentan, cantumkan cve_id spesifik pada daftar temuan.
 4. Jangan membuat temuan kerentanan palsu untuk file standar web (seperti robots.txt atau sitemap.xml) kecuali isi kontennya benar-benar membocorkan path rahasia.
 5. Buat skenario serangan PROPORSIONAL dengan severity temuan nyata
 6. Seluruh respons harus dalam BAHASA INDONESIA
@@ -153,6 +153,9 @@ FORMAT OUTPUT JSON (tanpa markdown):
       "kode_aman": null,
       "cve_id": "<CVE-xxxx-xxxxx atau null jika temuan umum>",
       "cwe_id": "<CWE-xxx>",
+      "cvss_score": <0.0-10.0 sesuai rumus FIRST CVSS v3.1 dari cvss_vector>,
+      "cvss_vector": "<CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:U/C:L/I:N/A:L>",
+      "cvss_penjelasan": "<2-3 kalimat Bahasa Indonesia menjelaskan alasan pemilihan metrik vektor CVSS dan tingkat risikonya>",
       "teknik_attck": "<MITRE ATT&CK ID dan nama teknik>",
       "remediasi": "<langkah perbaikan dalam bahasa Indonesia>",
       "estimasi_usaha": "<mudah|sedang|sulit>",
@@ -161,15 +164,18 @@ FORMAT OUTPUT JSON (tanpa markdown):
   ],
   "simulasi_serangan": [
     {
-      "nama_skenario": "<nama skenario dalam bahasa Indonesia>",
+      "temuan_index": 0,
+      "nama_skenario": "<nama skenario spesifik untuk temuan ke-0 dalam bahasa Indonesia>",
       "profil_penyerang": "<script_kiddie|penyerang_oportunistik|penyerang_tertarget|ancaman_internal>",
-      "narasi_eksekutif": "<dampak bisnis POTENSIAL jika skenario terjadi, 2-3 kalimat bahasa Indonesia>",
+      "narasi_eksekutif": "<dampak bisnis POTENSIAL khusus temuan ini, 2-3 kalimat bahasa Indonesia>",
       "narasi_teknis": "<narasi teknis step-by-step SESUAI temuan nyata, bahasa Indonesia>",
       "skor_kemungkinan": <1-10, dikalibrasi sesuai severity>,
       "skor_dampak": <1-10, dikalibrasi sesuai severity>,
       "rantai_serangan": [
-        "Langkah 1: Rekon — deskripsi dalam bahasa Indonesia",
-        "Langkah 2: Eksploitasi — deskripsi dalam bahasa Indonesia"
+        "Langkah 1: Pengintaian — deskripsi dalam bahasa Indonesia",
+        "Langkah 2: Inspeksi HTTP — analisis parameter/header di Proxy/Terminal",
+        "Langkah 3: Eksploitasi — pengujian payload di Repeater/Browser/CLI",
+        "Langkah 4: Dampak & Mitigasi — evaluasi dampak potensial dan perbaikan"
       ],
       "fase_attck": [
         "TA0001 - Initial Access: T1190 Exploit Public-Facing Application",
@@ -178,6 +184,7 @@ FORMAT OUTPUT JSON (tanpa markdown):
     }
   ]
 }
+CATATAN SIMULASI WAJIB: Buat tepat 1 objek pada array "simulasi_serangan" untuk SETIAP temuan pada array "temuan" di atas, dengan "temuan_index" mulai dari 0, 1, 2, dst!
 TUGAS;
 
             $hasil = $ragService->analisis(
@@ -199,32 +206,34 @@ TUGAS;
                 $teknis = implode("\n", array_map(fn($t) => is_array($t) ? json_encode($t) : (string)$t, $teknis));
             }
 
-            $this->scan->update([
-                'verdict' => $hasil['verdict'] ?? null,
-                'ringkasan_eksekutif' => $eksekutif,
-                'ringkasan_teknis' => $teknis,
-                'confidence_score' => $hasil['confidence_score'] ?? null,
-                'skor_keamanan' => $hasil['skor_keamanan'] ?? $this->scan->skor_keamanan,
-                'rag_references' => $hasil['rag_references'] ?? null,
-            ]);
+            $this->scan->update(['progress_step' => 'Menyimpan Temuan & Prediksi ML...', 'progress_persen' => 94, 'pipeline_stage' => 6]);
 
-            // Bersihkan temuan & simulasi lama sebelum mengisi hasil analisis AI baru
+            // Bersihkan temuan & simulasi lama lalu simpan hasil baru SEBELUM status = 'selesai'
             $this->scan->temuan()->delete();
             $this->scan->simulasiSerangan()->delete();
 
             $validatedTemuan = $this->validateAndReconcileFindings($hasil['temuan'] ?? [], $dataMentah);
+            $createdTemuanIds = [];
+            $createdTemuanModels = [];
 
             foreach ($validatedTemuan as $t) {
-                // Pilar 1: Prediksi ML via Ensemble (Random Forest + XGBoost)
-                $mlResult = $mlService->predict($t);
+                foreach (['deskripsi', 'remediasi', 'lokasi', 'judul', 'teknik_attck', 'cvss_penjelasan'] as $strField) {
+                    if (isset($t[$strField]) && is_array($t[$strField])) {
+                        $t[$strField] = implode("\n", array_map(fn($x) => is_array($x) ? json_encode($x) : (string) $x, $t[$strField]));
+                    }
+                }
 
-                Temuan::create(array_merge(
+                $mlResult = $mlService->predict($t);
+                $cvssData = CvssCalculatorService::resolveFromRawFinding($t);
+
+                $temuan = Temuan::create(array_merge(
                     ['scan_id' => $this->scan->id],
                     array_intersect_key($t, array_flip([
                         'tipe','tingkat_keparahan','judul','deskripsi','lokasi','nomor_baris',
                         'kode_rentan','kode_aman','cve_id','cwe_id','teknik_attck',
                         'remediasi','estimasi_usaha','tingkat_kepercayaan',
                     ])),
+                    $cvssData,
                     [
                         'ml_predicted_severity'   => $mlResult['ml_predicted_severity'] ?? null,
                         'ml_confidence'           => $mlResult['ml_confidence'] ?? null,
@@ -232,13 +241,48 @@ TUGAS;
                         'ml_class_probabilities'  => $mlResult['class_probabilities'] ?? null,
                     ]
                 ));
+
+                $createdTemuanIds[] = $temuan->id;
+                $createdTemuanModels[] = $temuan;
+
+                $evidenceText = trim($t['evidence'] ?? '');
+                if (!empty($evidenceText)) {
+                    TemuanEvidence::create([
+                        'temuan_id'   => $temuan->id,
+                        'scan_id'     => $this->scan->id,
+                        'tipe'        => 'http_response',
+                        'label'       => 'Bukti Otomatis dari Scan AI',
+                        'is_verified' => false,
+                        'meta'        => ['content' => $evidenceText],
+                    ]);
+                }
             }
 
-            foreach ($hasil['simulasi_serangan'] ?? [] as $s) {
-                SimulasiSerangan::create(array_merge(['scan_id' => $this->scan->id], array_intersect_key($s, array_flip([
-                    'nama_skenario','profil_penyerang','narasi_teknis','narasi_eksekutif',
-                    'skor_kemungkinan','skor_dampak','rantai_serangan','fase_attck',
-                ]))));
+            SimulasiScenarioEnsureService::persistFromAiAndEnsure(
+                $this->scan,
+                $createdTemuanModels,
+                $hasil['simulasi_serangan'] ?? [],
+                false
+            );
+
+            $this->scan->update([
+                'status'              => 'selesai',
+                'verdict'             => $hasil['verdict'] ?? null,
+                'ringkasan_eksekutif' => $eksekutif,
+                'ringkasan_teknis'    => $teknis,
+                'confidence_score'    => $hasil['confidence_score'] ?? null,
+                'skor_keamanan'       => $hasil['skor_keamanan'] ?? $this->scan->skor_keamanan,
+                'rag_references'      => $hasil['rag_references'] ?? null,
+                'progress_step'       => 'Selesai!',
+                'progress_persen'     => 100,
+                'pipeline_stage'      => 6,
+                'selesai_at'          => now(),
+            ]);
+
+            foreach ($createdTemuanIds as $idx => $temuanId) {
+                GenerateAiFixTemuan::dispatch($temuanId, $this->scan->user_id)
+                    ->delay(now()->addSeconds(1 + $idx))
+                    ->onQueue('default');
             }
 
             // === AUDIT LOG: AI analysis selesai ===
@@ -254,7 +298,12 @@ TUGAS;
 
         } catch (\Exception $e) {
             Log::error("AI Analisis URL gagal at " . $e->getFile() . ":" . $e->getLine() . ": " . $e->getMessage() . "\n" . $e->getTraceAsString());
-            $this->scan->update(['error_message' => 'Analisis AI gagal: ' . $e->getMessage()]);
+            $this->scan->update([
+                'status'          => 'selesai',
+                'progress_step'   => 'Selesai (Analisis AI gagal)',
+                'progress_persen' => 100,
+                'error_message'   => 'Analisis AI gagal: ' . $e->getMessage(),
+            ]);
             // === AUDIT LOG: AI analysis gagal ===
             AuditLog::create([
                 'user_id'     => $this->scan->user_id,
@@ -348,23 +397,48 @@ TUGAS;
             $summary[] = 'Common Files: ' . implode(', ', $commonFiles);
         }
 
+        if (!empty($data['port_scan']['open_ports'])) {
+            $summary[] = 'Port Terbuka (HANYA ini yang terbuka): ' . implode(', ', $data['port_scan']['open_ports']);
+        }
+        $emailSec = $data['dns_recon']['email_security'] ?? ($data['email_security'] ?? []);
+        if (!empty($emailSec)) {
+            $summary[] = 'Email Anti-Spoofing: SPF=' . (!empty($emailSec['spf']['ada']) ? 'ADA' : 'TIDAK ADA')
+                . ', DKIM=' . (!empty($emailSec['dkim']['ada']) ? 'ADA' : 'TIDAK ADA')
+                . ', DMARC=' . (!empty($emailSec['dmarc']['ada']) ? 'ADA' : 'TIDAK ADA');
+        }
+
         return implode("\n", $summary);
     }
 
     protected function validateAndReconcileFindings(array $temuanList, array $dataMentah): array
     {
         $headersData = $dataMentah['security_headers']['headers_keamanan'] ?? [];
-        $reconciled = [];
+        $openPorts   = array_map('intval', $dataMentah['port_scan']['open_ports'] ?? []);
+        $reconciled  = [];
+
+        $portKeywordMap = [
+            21   => ['port 21', 'layanan ftp', 'ftp terbuka'],
+            22   => ['port 22', 'ssh terbuka'],
+            23   => ['port 23', 'telnet terbuka', 'layanan telnet'],
+            445  => ['port 445', 'smb terbuka', 'layanan smb'],
+            3306 => ['port 3306', 'mysql terbuka'],
+            5432 => ['port 5432', 'postgres terbuka', 'postgresql terbuka'],
+            6379 => ['port 6379', 'redis terbuka'],
+            27017=> ['port 27017', 'mongodb terbuka'],
+        ];
 
         foreach ($temuanList as $t) {
-            $judul = strtolower($t['judul'] ?? '');
-            $deskripsi = strtolower($t['deskripsi'] ?? '');
-            $lokasi = strtolower($t['lokasi'] ?? '');
+            if (!is_array($t) || empty($t['judul'])) {
+                continue;
+            }
+            $judul = strtolower((string) ($t['judul'] ?? ''));
+            $deskripsi = strtolower((string) ($t['deskripsi'] ?? ''));
+            $lokasi = strtolower((string) ($t['lokasi'] ?? ''));
 
             // 1. Cek klaim missing header jika faktanya header ada dan valid
             $isFalseMissingHeader = false;
             foreach ($headersData as $headerName => $info) {
-                $hLower = strtolower($headerName);
+                $hLower = strtolower((string) $headerName);
                 if (
                     (str_contains($judul, $hLower) || str_contains($lokasi, $hLower) || str_contains($deskripsi, $hLower)) &&
                     (str_contains($judul, 'tidak ditemukan') || str_contains($judul, 'missing') || str_contains($deskripsi, 'tidak ada') || str_contains($deskripsi, 'hilang') || str_contains($judul, 'tidak diterapkan'))
@@ -378,21 +452,36 @@ TUGAS;
             }
 
             if ($isFalseMissingHeader) {
-                // Drop temuan halusinasi
                 continue;
             }
 
-            // 2. Kalibrasi keparahan robots.txt / sitemap.xml
+            // 2. Buang halusinasi port terbuka padahal port tersebut tertutup
+            $isFalseOpenPort = false;
+            foreach ($portKeywordMap as $pNum => $kws) {
+                if (!in_array($pNum, $openPorts, true)) {
+                    foreach ($kws as $kw) {
+                        if (str_contains($judul, $kw) || str_contains($lokasi, "port {$pNum}") || str_contains($lokasi, ":{$pNum}")) {
+                            $isFalseOpenPort = true;
+                            break 2;
+                        }
+                    }
+                }
+            }
+            if ($isFalseOpenPort) {
+                continue;
+            }
+
+            // 3. Kalibrasi keparahan robots.txt / sitemap.xml
             if (
                 (str_contains($judul, 'robots.txt') || str_contains($lokasi, 'robots.txt') || str_contains($judul, 'sitemap.xml')) &&
-                in_array(strtolower($t['tingkat_keparahan'] ?? ''), ['kritis', 'tinggi'])
+                in_array(strtolower((string) ($t['tingkat_keparahan'] ?? '')), ['kritis', 'tinggi'], true)
             ) {
                 $t['tingkat_keparahan'] = 'rendah';
-                $t['judul'] = str_replace(['Kritis', 'Tinggi'], 'Informasi', $t['judul']);
+                $t['judul'] = str_replace(['Kritis', 'Tinggi'], 'Informasi', (string) $t['judul']);
                 $t['deskripsi'] .= ' (Catatan RedSim: Dikalibrasi otomatis — file standar web bukan kerentanan kritis kecuali membocorkan token/kredensial eksplisit).';
             }
 
-            // 3. Kalibrasi confidence default
+            // 4. Kalibrasi confidence default
             if (empty($t['tingkat_kepercayaan'])) {
                 $t['tingkat_kepercayaan'] = 'sedang';
             }

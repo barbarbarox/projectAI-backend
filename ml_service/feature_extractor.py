@@ -137,37 +137,40 @@ TIPE_TO_CWE_GROUP = {
 }
 
 # ─────────────────────────────────────────────────────────────────
-# Severity LLM → CVSS vector proxy
-# Mapping dari tingkat_keparahan RedSim (Indonesian) ke fitur CVSS
+# Default CVSS vector & impact berbasis CWE Group (100% independen dari label LLM)
+# Digunakan jika deskripsi temuan tidak menyebut metrik eksplisit,
+# sehingga TIDAK terjadi target/label leakage dari `tingkat_keparahan` LLM.
+# Format vector: (attack_vector, attack_complexity, privileges_required, user_interaction)
 # ─────────────────────────────────────────────────────────────────
-# Format: (attack_vector, attack_complexity, privileges_required, user_interaction)
-SEVERITY_TO_CVSS_VECTOR = {
-    'kritis': ('NETWORK',  'LOW',  'NONE',   'NONE'),
-    'tinggi': ('NETWORK',  'LOW',  'LOW',    'NONE'),
-    'sedang': ('NETWORK',  'HIGH', 'LOW',    'REQUIRED'),
-    'rendah': ('LOCAL',    'HIGH', 'LOW',    'REQUIRED'),
-    'info':   ('LOCAL',    'HIGH', 'HIGH',   'REQUIRED'),
-    # English fallback
-    'critical': ('NETWORK',  'LOW',  'NONE',   'NONE'),
-    'high':     ('NETWORK',  'LOW',  'LOW',    'NONE'),
-    'medium':   ('NETWORK',  'HIGH', 'LOW',    'REQUIRED'),
-    'low':      ('LOCAL',    'HIGH', 'LOW',    'REQUIRED'),
-    'none':     ('LOCAL',    'HIGH', 'HIGH',   'REQUIRED'),
+CWE_GROUP_DEFAULT_VECTOR = {
+    'INJECTION':       ('NETWORK', 'LOW',  'NONE', 'NONE'),
+    'DESERIALIZATION': ('NETWORK', 'LOW',  'NONE', 'NONE'),
+    'MEMORY':          ('NETWORK', 'HIGH', 'NONE', 'NONE'),
+    'AUTH':            ('NETWORK', 'LOW',  'LOW',  'NONE'),
+    'PATH_TRAVERSAL':  ('NETWORK', 'LOW',  'NONE', 'NONE'),
+    'SSRF_CSRF':       ('NETWORK', 'LOW',  'NONE', 'REQUIRED'),
+    'DOS':             ('NETWORK', 'LOW',  'NONE', 'NONE'),
+    'CRYPTO':          ('NETWORK', 'HIGH', 'NONE', 'NONE'),
+    'CONFIG':          ('NETWORK', 'HIGH', 'NONE', 'NONE'),
+    'INFO_DISCLOSURE': ('NETWORK', 'LOW',  'NONE', 'NONE'),
+    'OTHER':           ('NETWORK', 'HIGH', 'LOW',  'REQUIRED'),
+    'UNKNOWN':         ('NETWORK', 'HIGH', 'LOW',  'REQUIRED'),
 }
 
-# Format: (conf_impact, integ_impact, avail_impact)
-SEVERITY_TO_IMPACT = {
-    'kritis':   ('HIGH', 'HIGH', 'HIGH'),
-    'tinggi':   ('HIGH', 'HIGH', 'LOW'),
-    'sedang':   ('LOW',  'HIGH', 'LOW'),
-    'rendah':   ('LOW',  'LOW',  'LOW'),
-    'info':     ('NONE', 'NONE', 'NONE'),
-    # English fallback
-    'critical': ('HIGH', 'HIGH', 'HIGH'),
-    'high':     ('HIGH', 'HIGH', 'LOW'),
-    'medium':   ('LOW',  'HIGH', 'LOW'),
-    'low':      ('LOW',  'LOW',  'LOW'),
-    'none':     ('NONE', 'NONE', 'NONE'),
+# Format impact: (conf_impact, integ_impact, avail_impact)
+CWE_GROUP_DEFAULT_IMPACT = {
+    'INJECTION':       ('HIGH', 'HIGH', 'HIGH'),
+    'DESERIALIZATION': ('HIGH', 'HIGH', 'HIGH'),
+    'MEMORY':          ('HIGH', 'HIGH', 'HIGH'),
+    'AUTH':            ('HIGH', 'HIGH', 'LOW'),
+    'PATH_TRAVERSAL':  ('HIGH', 'LOW',  'NONE'),
+    'SSRF_CSRF':       ('LOW',  'HIGH', 'NONE'),
+    'DOS':             ('NONE', 'NONE', 'HIGH'),
+    'CRYPTO':          ('LOW',  'LOW',  'NONE'),
+    'CONFIG':          ('LOW',  'LOW',  'NONE'),
+    'INFO_DISCLOSURE': ('LOW',  'NONE', 'NONE'),
+    'OTHER':           ('LOW',  'LOW',  'NONE'),
+    'UNKNOWN':         ('LOW',  'LOW',  'NONE'),
 }
 
 
@@ -205,10 +208,11 @@ def _resolve_cwe_group(cwe_id: str, tipe: str, deskripsi: str = '') -> str:
     return TIPE_TO_CWE_GROUP.get(tipe_lower, 'OTHER')
 
 
-def _extract_cvss_vector(deskripsi: str, tipe: str, cwe_id: str, severity_raw: str) -> tuple[str, str, str, str]:
-    """Ekstraksi metrik CVSS (AV, AC, PR, UI) secara independen dari teks temuan."""
+def _extract_cvss_vector(deskripsi: str, tipe: str, cwe_id: str, cwe_group: str) -> tuple[str, str, str, str]:
+    """Ekstraksi metrik CVSS (AV, AC, PR, UI) secara 100% independen dari label LLM."""
     d = (deskripsi or '').lower()
-    t = (tipe or '').lower()
+    cwe_upper = (cwe_id or '').strip().upper()
+    def_av, def_ac, def_pr, def_ui = CWE_GROUP_DEFAULT_VECTOR.get(cwe_group, ('NETWORK', 'HIGH', 'LOW', 'REQUIRED'))
 
     # 1. Attack Vector (AV)
     if any(k in d for k in ['local file', 'privilege escalation', 'local privilege', 'cron', 'kernel', 'root exploit']):
@@ -218,72 +222,73 @@ def _extract_cvss_vector(deskripsi: str, tipe: str, cwe_id: str, severity_raw: s
     elif any(k in d for k in ['physical', 'usb', 'console']):
         av = 'PHYSICAL'
     else:
-        av = 'NETWORK'  # Mayoritas temuan web/URL adalah NETWORK
+        av = def_av
 
     # 2. Attack Complexity (AC)
-    if any(k in d for k in ['race condition', 'timing attack', 'heap spray', 'brute force', 'bypass waf', 'kompleks']):
+    if any(k in d for k in ['race condition', 'timing attack', 'heap spray', 'brute force', 'bypass waf', 'kompleks', 'man-in-the-middle', 'mitm']):
         ac = 'HIGH'
-    elif any(k in d for k in ['missing', 'tidak ada', 'unauthenticated', 'default', 'direct', 'tanpa proteksi', 'langsung']):
+    elif any(k in d for k in ['missing', 'tidak ada', 'unauthenticated', 'default', 'direct', 'tanpa proteksi', 'langsung', 'terekspos', 'terbuka']):
         ac = 'LOW'
     else:
-        ac = 'LOW' if severity_raw in ['kritis', 'tinggi', 'critical', 'high'] else 'HIGH'
+        ac = def_ac
 
     # 3. Privileges Required (PR)
     if any(k in d for k in ['admin', 'root', 'superuser', 'internal network only', 'privilege']):
         pr = 'HIGH'
-    elif any(k in d for k in ['authenticated', 'user login', 'member', 'sesi login']):
+    elif any(k in d for k in ['authenticated', 'user login', 'member', 'sesi login', 'setelah login']):
         pr = 'LOW'
     elif any(k in d for k in ['unauthenticated', 'pre-auth', 'public', 'tanpa autentikasi', 'tanpa login', 'header', 'cookie']):
         pr = 'NONE'
     else:
-        pr = 'NONE' if severity_raw in ['kritis', 'critical'] else 'LOW'
+        pr = def_pr
 
     # 4. User Interaction (UI)
-    if any(k in d for k in ['xss', 'clickjacking', 'csrf', 'phishing', 'social engineering', 'korban', 'klik', 'browser']):
+    if cwe_upper in ('CWE-79', 'CWE-352', 'CWE-1021') or any(k in d for k in ['xss', 'clickjacking', 'csrf', 'phishing', 'social engineering', 'korban', 'klik', 'browser', 'x-frame-options']):
         ui = 'REQUIRED'
-    elif any(k in d for k in ['rce', 'sql injection', 'sqli', 'ssrf', 'unauthenticated remote', 'direct']):
+    elif any(k in d for k in ['rce', 'sql injection', 'sqli', 'ssrf', 'unauthenticated remote', 'direct', 'command injection']):
         ui = 'NONE'
     else:
-        ui = 'NONE' if severity_raw in ['kritis', 'critical'] else 'REQUIRED'
+        ui = def_ui
 
     return av, ac, pr, ui
 
 
-def _extract_impacts(deskripsi: str, tipe: str, severity_raw: str) -> tuple[str, str, str]:
-    """Ekstraksi dampak Conf/Integ/Avail dari semantik deskripsi temuan."""
+def _extract_impacts(deskripsi: str, tipe: str, cwe_id: str, cwe_group: str) -> tuple[str, str, str]:
+    """Ekstraksi dampak Conf/Integ/Avail secara independen dari semantik temuan & CWE."""
     d = (deskripsi or '').lower()
+    cwe_upper = (cwe_id or '').strip().upper()
 
     # RCE / Takeover penuh
-    if any(k in d for k in ['rce', 'remote code execution', 'command execution', 'takeover', 'full control', 'shell']):
+    if any(k in d for k in ['rce', 'remote code execution', 'command execution', 'takeover', 'full control', 'shell', 'webshell']):
         return ('HIGH', 'HIGH', 'HIGH')
 
-    # Data leak / SQL Injection
-    if any(k in d for k in ['sql injection', 'sqli', 'database leak', 'dump', 'credential leak', 'password leak']):
+    # Data leak / SQL Injection / Kredensial terekspos
+    if cwe_upper in ('CWE-89', 'CWE-798') or any(k in d for k in ['sql injection', 'sqli', 'database leak', 'dump', 'credential leak', 'password leak', '.env', 'api key']):
         return ('HIGH', 'HIGH', 'LOW')
 
     # XSS / Defacement / Tampering
-    if any(k in d for k in ['xss', 'deface', 'tamper', 'manipulasi', 'cross-site scripting']):
+    if cwe_upper in ('CWE-79', 'CWE-352') or any(k in d for k in ['xss', 'deface', 'tamper', 'manipulasi', 'cross-site scripting', 'csrf']):
         return ('LOW', 'HIGH', 'NONE')
 
     # DoS / Resource Exhaustion
-    if any(k in d for k in ['dos', 'denial of service', 'crash', 'exhaustion', 'loop']):
+    if any(k in d for k in ['dos', 'denial of service', 'crash', 'exhaustion', 'loop', 'redos']):
         return ('NONE', 'NONE', 'HIGH')
 
-    # Missing Security Header / Informational / Cookie Flags
-    if any(k in d for k in ['missing header', 'header tidak ditemukan', 'httponly', 'samesite', 'hsts', 'csp', 'x-frame-options']):
+    # Missing Security Header / Informational / Cookie Flags / Banner Disclosure
+    if any(k in d for k in ['missing header', 'header tidak ditemukan', 'httponly', 'samesite', 'hsts', 'csp', 'x-frame-options', 'x-powered-by', 'server header', 'robots.txt', 'spf', 'dmarc', 'dkim']):
         return ('LOW', 'LOW', 'NONE')
 
-    # Fallback ke proxy default
-    return SEVERITY_TO_IMPACT.get(severity_raw, ('LOW', 'LOW', 'LOW'))
+    # Fallback independen berbasis CWE Group (tanpa melihat severity LLM)
+    return CWE_GROUP_DEFAULT_IMPACT.get(cwe_group, ('LOW', 'LOW', 'NONE'))
 
 
 def extract_features(temuan: dict, feature_names: list) -> np.ndarray:
     """
-    Konversi data Temuan RedSim ke feature vector untuk Random Forest.
+    Konversi data Temuan RedSim ke feature vector (47 fitur) untuk Ensemble ML
+    secara independen dari label tingkat_keparahan LLM.
 
     Args:
-        temuan: dict dengan keys: tipe, tingkat_keparahan, cwe_id, cve_id,
-                deskripsi, tautan_referensi
+        temuan: dict dengan keys: tipe, cwe_id, cve_id, deskripsi, tautan_referensi
         feature_names: list of 47 feature names dari feature_names.txt
 
     Returns:
@@ -291,7 +296,6 @@ def extract_features(temuan: dict, feature_names: list) -> np.ndarray:
     """
     row = {f: 0.0 for f in feature_names}
 
-    severity_raw = (temuan.get('tingkat_keparahan') or 'sedang').lower().strip()
     cwe_id = (temuan.get('cwe_id') or '').strip()
     tipe = (temuan.get('tipe') or 'lainnya').strip()
     deskripsi = (temuan.get('deskripsi') or '')
@@ -312,8 +316,16 @@ def extract_features(temuan: dict, feature_names: list) -> np.ndarray:
     if 'cat__vuln_status_Analyzed' in row:
         row['cat__vuln_status_Analyzed'] = 1.0
 
-    # ─── Categorical: CVSS vector dari semantik temuan ───────────
-    av, ac, pr, ui = _extract_cvss_vector(deskripsi, tipe, cwe_id, severity_raw)
+    # ─── Categorical: CWE Group (resolusi lebih awal untuk default CVSS independen) ─
+    cwe_group = _resolve_cwe_group(cwe_id, tipe, deskripsi)
+    cwe_group_key = f'cat__cwe_group_{cwe_group}'
+    if cwe_group_key in row:
+        row[cwe_group_key] = 1.0
+    elif 'cat__cwe_group_OTHER' in row:
+        row['cat__cwe_group_OTHER'] = 1.0
+
+    # ─── Categorical: CVSS vector dari semantik temuan (tanpa label LLM) ───
+    av, ac, pr, ui = _extract_cvss_vector(deskripsi, tipe, cwe_id, cwe_group)
 
     av_key = f'cat__attack_vector_{av}'
     if av_key in row:
@@ -331,8 +343,8 @@ def extract_features(temuan: dict, feature_names: list) -> np.ndarray:
     if ui_key in row:
         row[ui_key] = 1.0
 
-    # ─── Categorical: Impact dari semantik temuan ─────────────────
-    conf_impact, integ_impact, avail_impact = _extract_impacts(deskripsi, tipe, severity_raw)
+    # ─── Categorical: Impact dari semantik temuan (tanpa label LLM) ────────
+    conf_impact, integ_impact, avail_impact = _extract_impacts(deskripsi, tipe, cwe_id, cwe_group)
 
     for key, val in [
         (f'cat__conf_impact_{conf_impact}', 1.0),
@@ -341,14 +353,6 @@ def extract_features(temuan: dict, feature_names: list) -> np.ndarray:
     ]:
         if key in row:
             row[key] = val
-
-    # ─── Categorical: CWE Group ──────────────────────────────────
-    cwe_group = _resolve_cwe_group(cwe_id, tipe, deskripsi)
-    cwe_group_key = f'cat__cwe_group_{cwe_group}'
-    if cwe_group_key in row:
-        row[cwe_group_key] = 1.0
-    elif 'cat__cwe_group_OTHER' in row:
-        row['cat__cwe_group_OTHER'] = 1.0
 
     # ─── Boolean features ────────────────────────────────────────
     desc_lower = deskripsi.lower()

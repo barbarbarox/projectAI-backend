@@ -97,9 +97,10 @@ class UserAiConfigController extends Controller
         $request->session()->put('google_ai_csrf', $csrf);
 
         // Gunakan GOOGLE_REDIRECT_URI yang sudah terdaftar di Google Cloud Console
-        $redirectUri = env('GOOGLE_AI_REDIRECT_URI') 
-            ?: config('services.google.redirect') 
-            ?: env('GOOGLE_REDIRECT_URI') 
+        $redirectUri = config('services.google.ai_redirect')
+            ?: config('services.google.redirect')
+            ?: env('GOOGLE_AI_REDIRECT_URI')
+            ?: env('GOOGLE_REDIRECT_URI')
             ?: route('profile.ai.oauth.google.callback');
 
         $state = 'ai_config:' . $csrf;
@@ -138,9 +139,10 @@ class UserAiConfigController extends Controller
         try {
             $clientId = config('services.google.client_id') ?: env('GOOGLE_CLIENT_ID');
             $clientSecret = config('services.google.client_secret') ?: env('GOOGLE_CLIENT_SECRET');
-            $redirectUri = env('GOOGLE_AI_REDIRECT_URI') 
-                ?: config('services.google.redirect') 
-                ?: env('GOOGLE_REDIRECT_URI') 
+            $redirectUri = config('services.google.ai_redirect')
+                ?: config('services.google.redirect')
+                ?: env('GOOGLE_AI_REDIRECT_URI')
+                ?: env('GOOGLE_REDIRECT_URI')
                 ?: route('profile.ai.oauth.google.callback');
 
             // Exchange code for tokens
@@ -174,17 +176,16 @@ class UserAiConfigController extends Controller
                 }
             }
 
-            // Daftar model Gemini stabil yang BENAR-BENAR ada di Google AI API
+            // Daftar model Gemini stabil & aktif di Google AI API
             $fallbackModels = [
-                ['id' => 'gemini-2.0-flash', 'name' => 'Gemini 2.0 Flash (Free Tier / Cepat)'],
-                ['id' => 'gemini-2.5-flash', 'name' => 'Gemini 2.5 Flash (Stabil)'],
-                ['id' => 'gemini-2.5-pro', 'name' => 'Gemini 2.5 Pro (Pro / Akurat)'],
-                ['id' => 'gemini-1.5-flash', 'name' => 'Gemini 1.5 Flash (Free Tier / Stabil)'],
-                ['id' => 'gemini-1.5-pro', 'name' => 'Gemini 1.5 Pro (Pro / Limit Ketat)'],
+                ['id' => 'gemini-3.5-flash', 'name' => 'Gemini 3.5 Flash (Cepat & Stabil)'],
+                ['id' => 'gemini-3.6-flash', 'name' => 'Gemini 3.6 Flash (Terbaru / Stabil)'],
+                ['id' => 'gemini-3.1-flash-lite', 'name' => 'Gemini 3.1 Flash Lite (Ringan / Cepat)'],
+                ['id' => 'gemini-3.5-flash-lite', 'name' => 'Gemini 3.5 Flash Lite (Ultra Cepat)'],
             ];
 
             $availableModels = [];
-            $defaultModel = 'gemini-2.0-flash';
+            $defaultModel = 'gemini-3.5-flash';
 
             if ($modelsResponse && $modelsResponse->successful()) {
                 $modelsData = $modelsResponse->json();
@@ -225,11 +226,12 @@ class UserAiConfigController extends Controller
                     ->toArray();
 
                 if (!empty($availableModels)) {
-                    // Pilih model terbaik: utamakan gemini-3.5-flash-lite, lalu 2.5-flash, 2.0-flash
-                    $preferred = collect($availableModels)->first(fn($m) => str_contains($m['id'], '3.5-flash-lite'))
-                        ?? collect($availableModels)->first(fn($m) => str_contains($m['id'], '2.5-flash'))
-                        ?? collect($availableModels)->first(fn($m) => str_contains($m['id'], '2.0-flash'))
-                        ?? collect($availableModels)->first(fn($m) => str_contains($m['id'], '1.5-flash'))
+                    // Pilih model default cepat & stabil yang aktif
+                    $preferred = collect($availableModels)->first(fn($m) => $m['id'] === 'gemini-3.5-flash')
+                        ?? collect($availableModels)->first(fn($m) => str_contains($m['id'], '3.6-flash'))
+                        ?? collect($availableModels)->first(fn($m) => str_contains($m['id'], '3.5-flash-lite'))
+                        ?? collect($availableModels)->first(fn($m) => str_contains($m['id'], '3.1-flash-lite'))
+                        ?? collect($availableModels)->first(fn($m) => str_contains($m['id'], 'flash'))
                         ?? $availableModels[0];
                     $defaultModel = $preferred['id'];
                 } else {
@@ -423,7 +425,7 @@ class UserAiConfigController extends Controller
      */
     public function redirectOpenAI(Request $request)
     {
-        $clientId = env('OPENAI_OAUTH_CLIENT_ID');
+        $clientId = config('services.openai_oauth.client_id') ?: env('OPENAI_OAUTH_CLIENT_ID');
         
         if (empty($clientId)) {
             return redirect()->route('profile.ai')->with('error', 'OpenAI OAuth belum dikonfigurasi. Silakan gunakan API Key saja — bisa didapat dari platform.openai.com/api-keys');
@@ -457,8 +459,8 @@ class UserAiConfigController extends Controller
 
         try {
             $tokenResponse = Http::asForm()->post('https://auth.openai.com/oauth/token', [
-                'client_id' => env('OPENAI_OAUTH_CLIENT_ID'),
-                'client_secret' => env('OPENAI_OAUTH_CLIENT_SECRET'),
+                'client_id' => config('services.openai_oauth.client_id') ?: env('OPENAI_OAUTH_CLIENT_ID'),
+                'client_secret' => config('services.openai_oauth.client_secret') ?: env('OPENAI_OAUTH_CLIENT_SECRET'),
                 'code' => $request->code,
                 'redirect_uri' => url('/profil/ai/oauth/openai/callback'),
                 'grant_type' => 'authorization_code',
@@ -595,7 +597,7 @@ class UserAiConfigController extends Controller
         // karena OAuth token tidak bisa dipakai sebagai ?key= parameter
         $isGoogleOAuth = ($config->method === 'oauth_google');
         if ($provider === 'google' && $isGoogleOAuth) {
-            $googleApiKey = env('GOOGLE_GEMINI_API_KEY') ?: (str_starts_with((string) env('GEMINI_API_KEY', ''), 'AIza') ? env('GEMINI_API_KEY') : null);
+            $googleApiKey = app(\App\Services\AIProviderService::class)->getGoogleAdminApiKeyPublic();
 
             if (empty($googleApiKey)) {
                 return response()->json([

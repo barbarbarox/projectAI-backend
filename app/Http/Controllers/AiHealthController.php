@@ -83,7 +83,7 @@ class AiHealthController extends Controller
 
             return response()->json([
                 'status'        => $health['status'],
-                'index_name'    => env('PINECONE_NVD_INDEX', 'redsim-nvd-cve'),
+                'index_name'    => config('services.pinecone.nvd_index') ?: 'redsim-nvd-cve',
                 'index_type'    => 'NVD CVE Knowledge Base (2024–2026)',
                 'model'         => 'intfloat/multilingual-e5-base (768-dim)',
                 'vector_count'  => $vectorCount,
@@ -107,7 +107,7 @@ class AiHealthController extends Controller
      */
     public function mlHealth(): JsonResponse
     {
-        $mlUrl = env('ML_SERVICE_URL', 'http://127.0.0.1:5001');
+        $mlUrl = config('services.ml_service.url') ?: 'http://127.0.0.1:5001';
 
         try {
             $start    = microtime(true);

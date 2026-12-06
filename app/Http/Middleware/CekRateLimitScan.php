@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class CekRateLimitScan
@@ -19,18 +20,27 @@ class CekRateLimitScan
     {
         $user = Auth::user();
 
-        // === Per-menit burst throttle ===
-        $minuteKey   = "scan_burst:{$user->id}:" . floor(time() / 60);
-        $burstCount  = (int) Cache::get($minuteKey, 0);
+        // === Per-menit burst throttle (hanya pada aksi submit scan, bukan membuka halaman GET) ===
+        if (!$request->isMethod('GET') && !$request->isMethod('HEAD')) {
+            try {
+                $minuteKey  = "scan_burst:{$user->id}:" . floor(time() / 60);
+                $burstCount = (int) Cache::get($minuteKey, 0);
 
-        if ($burstCount >= self::MAX_PER_MINUTE) {
-            return back()->with('error',
-                'Terlalu cepat! Mohon tunggu beberapa saat sebelum melakukan scan lagi (maks ' . self::MAX_PER_MINUTE . ' scan/menit).'
-            );
+                if ($burstCount >= self::MAX_PER_MINUTE) {
+                    return back()->with('error',
+                        'Terlalu cepat! Mohon tunggu beberapa saat sebelum melakukan scan lagi (maks ' . self::MAX_PER_MINUTE . ' scan/menit).'
+                    );
+                }
+
+                // Increment burst counter (TTL 90 detik untuk jendela yang aman)
+                Cache::put($minuteKey, $burstCount + 1, 90);
+            } catch (\Throwable $e) {
+                Log::warning('CekRateLimitScan: gagal mengakses cache burst limit', [
+                    'user_id' => $user->id,
+                    'error'   => $e->getMessage(),
+                ]);
+            }
         }
-
-        // Increment burst counter (TTL 90 detik untuk jendela yang aman)
-        Cache::put($minuteKey, $burstCount + 1, 90);
 
         // === Daily limit check ===
         // Reset counter jika sudah hari baru

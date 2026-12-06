@@ -808,6 +808,15 @@ $temuanTanpaAiFix = $temuanSorted->filter(fn($t) =>
             'rendah', 'low'      => 'LOW',
             default              => $sev
         }));
+
+        $cvss = $t->cvss_detail;
+        $cvssBadgeClass = match ($cvss['severity']) {
+            'CRITICAL' => 'bk',
+            'HIGH'     => 'bt',
+            'MEDIUM'   => 'bs',
+            'LOW'      => 'bg',
+            default    => 'bl',
+        };
     @endphp
     <div class="{{ $fClass }}">
         {{-- Title Row --}}
@@ -815,6 +824,7 @@ $temuanTanpaAiFix = $temuanSorted->filter(fn($t) =>
             <tr>
                 <td style="vertical-align:top">
                     <span class="{{ $bClass }}" style="margin-right:4px">{{ strtoupper($sev) }}</span>
+                    <span class="{{ $cvssBadgeClass }}" style="margin-right:4px">CVSS {{ $cvss['score_formatted'] }}</span>
                     <strong style="font-size:10.5px;color:#0f172a">{{ $t->judul }}</strong>
                     @if($t->cwe_id)<span style="color:#64748b;font-size:8.5px;margin-left:4px">[{{ $t->cwe_id }}]</span>@endif
                     @if($t->cve_id)<span style="color:#0284c7;font-size:8.5px;margin-left:4px">[{{ $t->cve_id }}]</span>@endif
@@ -848,6 +858,48 @@ $temuanTanpaAiFix = $temuanSorted->filter(fn($t) =>
             @endif
         </div>
         @endif
+
+        {{-- ── PENILAIAN CVSS v3.1 & VECTOR STRING ── --}}
+        <div style="margin-top:6px;padding:7px 9px;background:#f8fafc;border:1px solid #cbd5e1;border-left:3px solid #0f172a;border-radius:4px;page-break-inside:avoid;">
+            <table style="width:100%;border-collapse:collapse;margin-bottom:4px;">
+                <tr>
+                    <td style="vertical-align:middle;width:36%;">
+                        <div style="font-size:7.5px;color:#64748b;font-weight:700;text-transform:uppercase;">Skor CVSS v3.1</div>
+                        <div style="font-size:13px;font-weight:900;color:#0f172a;">
+                            {{ $cvss['score_formatted'] }} <span style="font-size:8.5px;font-weight:400;color:#64748b;">/ 10.0</span>
+                            <span class="{{ $cvssBadgeClass }}" style="margin-left:4px;">{{ strtoupper($cvss['severity_id']) }}</span>
+                        </div>
+                        <div style="font-size:7.5px;color:#64748b;margin-top:1px;">
+                            ESC: {{ number_format($cvss['esc'], 2) }} &middot; ISS: {{ number_format($cvss['iss'], 3) }}
+                        </div>
+                    </td>
+                    <td style="vertical-align:middle;width:64%;padding-left:8px;border-left:1px solid #e2e8f0;">
+                        <div style="font-size:7.5px;color:#64748b;font-weight:700;text-transform:uppercase;margin-bottom:2px;">Vector String (FIRST v3.1)</div>
+                        <div style="font-family:monospace;font-size:8.5px;font-weight:700;color:#0f172a;background:#ffffff;border:1px solid #cbd5e1;padding:3px 6px;border-radius:3px;word-break:break-all;">
+                            {{ $cvss['vector_string'] }}
+                        </div>
+                    </td>
+                </tr>
+            </table>
+
+            <div style="font-size:8.5px;color:#334155;line-height:1.45;margin-bottom:5px;">
+                <strong>Penjelasan Skor:</strong> {{ $cvss['penjelasan'] }}
+            </div>
+
+            <table style="width:100%;border-collapse:collapse;background:#ffffff;border:1px solid #e2e8f0;">
+                @foreach(array_chunk($cvss['components'], 4, true) as $metricRow)
+                <tr>
+                    @foreach($metricRow as $mCode => $mComp)
+                    <td style="width:25%;padding:4px 5px;border:1px solid #e2e8f0;vertical-align:top;">
+                        <div style="font-size:7px;color:#64748b;font-weight:700;">{{ $mComp['name_id'] }} <span style="font-family:monospace;color:#0f172a;">({{ $mCode }}:{{ $mComp['key'] }})</span></div>
+                        <div style="font-size:8px;font-weight:700;color:#0f172a;margin-top:1px;">{{ $mComp['label'] }} ({{ $mComp['label_id'] }})</div>
+                        <div style="font-size:7px;color:#475569;line-height:1.3;margin-top:1px;">{{ $mComp['desc'] }}</div>
+                    </td>
+                    @endforeach
+                </tr>
+                @endforeach
+            </table>
+        </div>
 
         {{-- HYBRID ML VERDICT CARD (PILAR 1) --}}
         @if($mlSev)

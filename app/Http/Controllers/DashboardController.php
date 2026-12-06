@@ -13,7 +13,7 @@ class DashboardController extends Controller
         $user = Auth::user();
         $scans = Scan::where('user_id', $user->id)->latest()->limit(5)->get();
 
-        $batasHarian = $user->tier === 'gratis' ? (int) env('MAX_SCANS_PER_DAY_FREE', 10) : 999;
+        $batasHarian = $user->tier === 'gratis' ? (int) config('services.limits.max_scans_per_day_free', 10) : 999;
 
         // 1 query aggregate — jauh lebih cepat dari 7 query terpisah
         $aggr = DB::table('scans')

@@ -13,7 +13,7 @@ class ProfileController extends Controller
     public function edit()
     {
         $user        = Auth::user();
-        $batasHarian = $user->tier === 'gratis' ? (int) env('MAX_SCANS_PER_DAY_FREE', 10) : 999;
+        $batasHarian = $user->tier === 'gratis' ? (int) config('services.limits.max_scans_per_day_free', 10) : 999;
         $scanHariIni = min($user->scan_count_today ?? 0, $batasHarian);
 
         return view('profile.edit', [

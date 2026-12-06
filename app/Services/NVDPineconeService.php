@@ -19,6 +19,7 @@ class NVDPineconeService
     protected string $apiKey;
     protected string $indexName;
     protected string $baseUrl;
+    protected static bool $embedUnavailable = false;
 
     public function __construct()
     {
@@ -26,6 +27,11 @@ class NVDPineconeService
         $this->apiKey    = config('services.pinecone.nvd_api_key') ?: (config('services.pinecone.api_key') ?: env('PINECONE_NVD_API_KEY', env('PINECONE_API_KEY', '')));
         $this->indexName = config('services.pinecone.nvd_index') ?: env('PINECONE_NVD_INDEX', 'redsim-nvd-cve');
         $this->baseUrl   = '';
+    }
+
+    public function isConfigured(): bool
+    {
+        return trim($this->apiKey) !== '' && trim($this->indexName) !== '';
     }
 
     /**
@@ -47,8 +53,8 @@ class NVDPineconeService
         }
 
         try {
-            $response = Http::timeout(8) // 8s cukup, kurangi dari 15s
-                ->retry(1, 0)           // 1 percobaan saja — gagal langsung skip
+            $response = Http::connectTimeout(8)
+                ->timeout(12)
                 ->withHeaders(['Api-Key' => $this->apiKey])
                 ->get("https://api.pinecone.io/indexes/{$this->indexName}");
 
@@ -135,10 +141,19 @@ class NVDPineconeService
      */
     protected function embedViaMLService(string $text): ?array
     {
+        if (!config('services.ml_service.enabled', true)) {
+            return null;
+        }
+
+        if (self::$embedUnavailable || Cache::get('nvd_ml_embed_unavailable')) {
+            return null;
+        }
+
         $mlServiceUrl = config('services.ml_service.url') ?: env('ML_SERVICE_URL', 'http://127.0.0.1:5001');
 
         try {
-            $response = Http::timeout(15)
+            $response = Http::connectTimeout(1.5)
+                ->timeout(2.5)
                 ->post("{$mlServiceUrl}/embed", [
                     'text'   => $text,
                     'prefix' => 'query',   // "query: " prefix untuk multilingual-e5
@@ -148,12 +163,101 @@ class NVDPineconeService
                 return $response->json('embedding');
             }
 
+            if ($response->status() === 503) {
+                self::$embedUnavailable = true;
+                Cache::put('nvd_ml_embed_unavailable', true, 45);
+            }
             Log::warning("[NVD Pinecone] ML embed error: {$response->status()}");
             return null;
         } catch (\Exception $e) {
+            self::$embedUnavailable = true;
+            Cache::put('nvd_ml_embed_unavailable', true, 45);
             Log::warning("[NVD Pinecone] ML embed failed: " . $e->getMessage());
             return null;
         }
+    }
+
+    /**
+     * Siapkan spesifikasi HTTP request untuk RAG #2 agar bisa dijalankan sinkron ataupun paralel via Http::pool().
+     */
+    public function prepareSearchRequest(string $queryText, int $topK = 10, array $filter = []): array
+    {
+        $queryText = trim($queryText);
+        if ($queryText === '' || !$this->isConfigured()) {
+            return ['status' => 'cached', 'matches' => []];
+        }
+
+        $qCacheKey = 'pinecone_nvd_qt_v2_' . md5($this->indexName . '|' . $topK . '|' . json_encode($filter) . '|' . $queryText);
+        $cached = Cache::get($qCacheKey);
+        if (is_array($cached)) {
+            return ['status' => 'cached', 'matches' => $cached];
+        }
+
+        $vector = $this->embedViaMLService($queryText);
+        if (!$vector) {
+            return ['status' => 'unavailable', 'matches' => []];
+        }
+
+        try {
+            $baseUrl = $this->getBaseUrl();
+        } catch (\Throwable $e) {
+            return ['status' => 'unavailable', 'matches' => []];
+        }
+
+        $payload = [
+            'vector'          => $vector,
+            'topK'            => $topK,
+            'includeMetadata' => true,
+            'namespace'       => 'default',
+        ];
+        if (!empty($filter)) {
+            $payload['filter'] = $filter;
+        }
+
+        return [
+            'status'    => 'ready',
+            'cache_key' => $qCacheKey,
+            'url'       => "{$baseUrl}/query",
+            'headers'   => [
+                'Api-Key'      => $this->apiKey,
+                'Content-Type' => 'application/json',
+            ],
+            'payload'   => $payload,
+        ];
+    }
+
+    public function parseVectorMatches(?array $data): array
+    {
+        if (!is_array($data)) {
+            return [];
+        }
+
+        $matches = $data['matches'] ?? [];
+        return array_map(function ($m) {
+            $meta = $m['metadata'] ?? [];
+            return [
+                'id'       => $m['id'] ?? '',
+                'score'    => $m['score'] ?? 0,
+                'metadata' => array_merge(
+                    $meta,
+                    ['content' => $meta['text'] ?? '']
+                ),
+            ];
+        }, $matches);
+    }
+
+    public function resolvePoolSearchResult(array $spec, int $status, ?array $json, string $body = ''): array
+    {
+        if ($status >= 200 && $status < 300) {
+            $matches = $this->parseVectorMatches($json);
+            if (!empty($spec['cache_key'])) {
+                Cache::put($spec['cache_key'], $matches, 300);
+            }
+            return $matches;
+        }
+
+        Log::error("[NVD Pinecone] Query error: {$status} - " . substr($body, 0, 300));
+        return [];
     }
 
     /**
@@ -166,14 +270,27 @@ class NVDPineconeService
      */
     public function queryText(string $queryText, int $topK = 10, array $filter = []): array
     {
-        // Embed teks via ML service Python
-        $vector = $this->embedViaMLService($queryText);
-        if (!$vector) {
-            Log::error('[NVD Pinecone] Gagal embed query text via ML service.');
-            return [];
+        $spec = $this->prepareSearchRequest($queryText, $topK, $filter);
+        if (($spec['status'] ?? '') !== 'ready') {
+            return $spec['matches'] ?? [];
         }
 
-        return $this->queryVector($vector, $topK, $filter);
+        try {
+            $response = Http::connectTimeout(8)
+                ->timeout(14)
+                ->withHeaders($spec['headers'])
+                ->post($spec['url'], $spec['payload']);
+
+            return $this->resolvePoolSearchResult(
+                $spec,
+                $response->status(),
+                $response->successful() ? $response->json() : null,
+                $response->body()
+            );
+        } catch (\Exception $e) {
+            Log::error("[NVD Pinecone] Query failed: " . $e->getMessage());
+            return [];
+        }
     }
 
     /**
@@ -200,8 +317,8 @@ class NVDPineconeService
         }
 
         try {
-            $response = Http::timeout(20)
-                ->retry(1, 0)
+            $response = Http::connectTimeout(8)
+                ->timeout(14)
                 ->withHeaders([
                     'Api-Key'      => $this->apiKey,
                     'Content-Type' => 'application/json',
@@ -209,19 +326,7 @@ class NVDPineconeService
                 ->post("{$baseUrl}/query", $payload);
 
             if ($response->successful()) {
-                $matches = $response->json('matches') ?? [];
-
-                return array_map(function ($m) {
-                    $meta = $m['metadata'] ?? [];
-                    return [
-                        'id'       => $m['id'] ?? '',
-                        'score'    => $m['score'] ?? 0,
-                        'metadata' => array_merge(
-                            $meta,
-                            ['content' => $meta['text'] ?? '']
-                        ),
-                    ];
-                }, $matches);
+                return $this->parseVectorMatches($response->json());
             }
 
             Log::error("[NVD Pinecone] Query error: {$response->status()} - {$response->body()}");

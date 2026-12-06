@@ -11,10 +11,10 @@
     $hasAI = $scan->verdict !== null;
 @endphp
 
-<div class="space-y-6">
+<div class="space-y-5 sm:space-y-6 min-w-0 max-w-full">
     {{-- Skor Keamanan Overview (Menggunakan util tunggal RsUi::getScoreTone & getStatusTone) --}}
-    <div class="grid md:grid-cols-4 gap-4">
-        <div class="rs-panel p-6 text-center">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <div class="rs-panel p-4 sm:p-6 text-center min-w-0">
             @php
                 $skorAI    = $scan->skor_keamanan ?? null;
                 $skorRep   = $data['skor_reputasi'] ?? 0;
@@ -22,7 +22,7 @@
                 $toneUtama = \App\Support\RsUi::getScoreTone($skorUtama);
                 $toneRep   = \App\Support\RsUi::getScoreTone($skorRep);
             @endphp
-            <div class="text-4xl font-black rs-tabular" style="color: {{ $toneUtama['color'] }}">{{ $skorUtama }}<span class="text-sm font-normal" style="color:var(--rs-text-3)">/100</span></div>
+            <div class="text-3xl sm:text-4xl font-black rs-tabular" style="color: {{ $toneUtama['color'] }}">{{ $skorUtama }}<span class="text-sm font-normal" style="color:var(--rs-text-3)">/100</span></div>
             <div class="mt-1.5">
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded"
                       style="background:{{ $toneUtama['bg'] }};color:{{ $toneUtama['color'] }};border:1px solid {{ $toneUtama['border'] }};">
@@ -35,7 +35,7 @@
                 <p class="text-[10px] mt-0.5" style="color:var(--rs-text-3)">Analisis AI (0–100)</p>
                 @if($skorRep != $skorAI)
                 <div class="mt-2 pt-2" style="border-top:1px solid var(--rs-border)">
-                    <span class="text-sm font-semibold rs-tabular" style="color:{{ $toneRep['color'] }}">{{ $skorRep }}/100 ({{ $toneRep['label'] }})</span>
+                    <span class="text-xs sm:text-sm font-semibold rs-tabular" style="color:{{ $toneRep['color'] }}">{{ $skorRep }}/100 ({{ $toneRep['label'] }})</span>
                     <p class="text-[10px]" style="color:var(--rs-text-3)">Skor Reputasi (VT/URLScan)</p>
                 </div>
                 @endif
@@ -44,36 +44,36 @@
                 <p class="text-[10px] mt-0.5" style="color:var(--rs-text-3)">VirusTotal / URLScan</p>
             @endif
         </div>
-        <div class="rs-panel p-6 text-center flex flex-col items-center justify-center">
+        <div class="rs-panel p-4 sm:p-6 text-center flex flex-col items-center justify-center min-w-0">
             @php
                 $status = $data['status'] ?? 'unknown';
                 $stTone = \App\Support\RsUi::getStatusTone($status);
             @endphp
-            <div class="text-lg font-bold flex items-center justify-center gap-2" style="color: {{ $stTone['color'] }};">
+            <div class="text-base sm:text-lg font-bold flex items-center justify-center gap-1.5 flex-wrap" style="color: {{ $stTone['color'] }};">
                 {!! \App\Support\RsUi::renderIcon($stTone['icon'], 18) !!}
                 <span>{{ $stTone['label'] }}</span>
             </div>
             <p class="text-xs mt-1" style="color:var(--rs-text-3)">Status Keamanan</p>
         </div>
-        <div class="rs-panel p-6 text-center flex flex-col items-center justify-center">
+        <div class="rs-panel p-4 sm:p-6 text-center flex flex-col items-center justify-center min-w-0">
             @php
                 $vtMal = (int) ($data['virustotal']['malicious_count'] ?? 0);
                 $vtTot = (int) ($data['virustotal']['total_engines'] ?? 0);
                 $vtTone = \App\Support\RsUi::getCountTone($vtMal, 'danger');
             @endphp
-            <div class="text-lg font-bold rs-tabular" style="color:{{ $vtTone['color'] }}">{{ $vtMal }}/{{ $vtTot }}</div>
+            <div class="text-base sm:text-lg font-bold rs-tabular" style="color:{{ $vtTone['color'] }}">{{ $vtMal }}/{{ $vtTot }}</div>
             <span class="text-[11px] mt-0.5 inline-flex items-center gap-1" style="color:{{ $vtTone['subColor'] }}">
                 {!! \App\Support\RsUi::renderIcon($vtTone['icon'], 11) !!}
                 <span>{{ $vtMal === 0 ? 'Aman (0 deteksi)' : $vtMal . ' vendor menandai' }}</span>
             </span>
             <p class="text-xs mt-1" style="color:var(--rs-text-3)">Vendor VT Flag</p>
         </div>
-        <div class="rs-panel p-6 text-center flex flex-col items-center justify-center">
+        <div class="rs-panel p-4 sm:p-6 text-center flex flex-col items-center justify-center min-w-0">
             @php
                 $hdrSkor = $data['security_headers']['skor'] ?? 0;
                 $hdrTone = \App\Support\RsUi::getScoreTone($hdrSkor);
             @endphp
-            <div class="text-lg font-bold rs-tabular" style="color:{{ $hdrTone['color'] }}">{{ $hdrSkor }}/100</div>
+            <div class="text-base sm:text-lg font-bold rs-tabular" style="color:{{ $hdrTone['color'] }}">{{ $hdrSkor }}/100</div>
             <span class="text-[11px] mt-0.5 inline-flex items-center gap-1" style="color:{{ $hdrTone['color'] }}">
                 {!! \App\Support\RsUi::renderIcon($hdrTone['icon'], 11) !!}
                 <span>{{ $hdrTone['label'] }}</span>
@@ -84,10 +84,10 @@
 
     {{-- Skor Breakdown (Intens Only) --}}
     @if($isIntens && !empty($data['skor_breakdown']))
-    <div class="rs-panel p-6">
-        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg> Breakdown Skor Keamanan</h3>
+    <div class="rs-panel p-4 sm:p-6 min-w-0">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg> Breakdown Skor Keamanan</h3>
         @php $breakdown = $data['skor_breakdown']; @endphp
-        <div class="grid md:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
             @foreach(['virustotal' => 'VirusTotal', 'headers' => 'Headers', 'ssl' => 'SSL/TLS', 'cookies' => 'Cookies', 'cors' => 'CORS', 'http_methods' => 'HTTP Methods', 'redirects' => 'Redirects'] as $key => $label)
             @if(isset($breakdown[$key]))
             <div class="rs-panel p-3 text-center">
@@ -183,33 +183,33 @@
     </div>
 
     {{-- Security Headers --}}
-    <div class="rs-panel p-6">
-        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg> Security Headers ({{ $isIntens ? '15' : '6' }} Diperiksa)</h3>
+    <div class="rs-panel p-4 sm:p-6 min-w-0">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2" style="color:var(--rs-text)"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg> Security Headers ({{ $isIntens ? '15' : '6' }} Diperiksa)</h3>
         @php $headers = $isIntens ? ($data['security_headers']['headers_keamanan'] ?? []) : ($data['security_headers']['headers'] ?? []); @endphp
         <div class="space-y-2">
             @foreach($headers as $name => $info)
-            <div class="flex items-center justify-between px-4 py-2.5 rounded-lg {{ ($info['ada'] ?? false) ? (($info['status'] ?? '') === 'baik' ? 'bg-green-500/5 border border-green-500/20' : 'bg-yellow-500/5 border border-yellow-500/20') : 'bg-red-500/5 border border-red-500/20' }}">
-                <div class="flex items-center gap-3 flex-1 min-w-0">
+            <div class="flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-2 px-3 sm:px-4 py-2.5 rounded-lg {{ ($info['ada'] ?? false) ? (($info['status'] ?? '') === 'baik' ? 'bg-green-500/5 border border-green-500/20' : 'bg-yellow-500/5 border border-yellow-500/20') : 'bg-red-500/5 border border-red-500/20' }}">
+                <div class="flex items-start sm:items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
                     @if(($info['ada'] ?? false) && ($info['status'] ?? '') === 'baik')
-                        <svg class="w-4 h-4 text-green-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <svg class="w-4 h-4 text-green-400 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                     @elseif(($info['ada'] ?? false) && ($info['status'] ?? '') === 'misconfigured')
-                        <svg class="w-4 h-4 text-yellow-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        <svg class="w-4 h-4 text-yellow-400 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                     @else
-                        <svg class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        <svg class="w-4 h-4 text-red-400 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                     @endif
-                    <div class="min-w-0">
-                        <span class="text-sm font-medium flex items-center gap-2">{{ $name }} @if($info['kritis'] ?? false)<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">Kritis</span>@endif</span>
+                    <div class="min-w-0 flex-1">
+                        <span class="text-sm font-medium flex flex-wrap items-center gap-1.5 break-words">{{ $name }} @if($info['kritis'] ?? false)<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 shrink-0">Kritis</span>@endif</span>
                         @if($isIntens && !empty($info['deskripsi']))
-                        <p class="text-[11px] truncate" style="color:var(--rs-text-3)">{{ $info['deskripsi'] }}</p>
+                        <p class="text-[11px] break-words" style="color:var(--rs-text-3)">{{ $info['deskripsi'] }}</p>
                         @endif
                         @if($isIntens && !empty($info['catatan']))
-                        <p class="text-[11px] text-yellow-400">{{ $info['catatan'] }}</p>
+                        <p class="text-[11px] text-yellow-400 break-words">{{ $info['catatan'] }}</p>
                         @endif
                     </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0 ml-3">
+                <div class="flex items-center gap-2 shrink-0 sm:ml-3 pl-6 sm:pl-0">
                     @if($info['ada'] ?? false)
-                    <span class="text-xs {{ ($info['status'] ?? '') === 'baik' ? 'text-green-400' : 'text-yellow-400' }}">+{{ $info['poin'] ?? 0 }}@if($isIntens)/{{ $info['max_poin'] ?? 0 }}@endif</span>
+                    <span class="text-xs font-mono {{ ($info['status'] ?? '') === 'baik' ? 'text-green-400' : 'text-yellow-400' }}">+{{ $info['poin'] ?? 0 }}@if($isIntens)/{{ $info['max_poin'] ?? 0 }}@endif</span>
                     @else
                     <span class="text-xs text-red-400">Tidak ada</span>
                     @endif
@@ -220,16 +220,16 @@
 
         @if($isIntens && !empty($data['security_headers']['headers_sensitif']))
         <div class="mt-4 pt-4 border-t" style="border-color:var(--rs-border)">
-            <h4 class="text-xs font-semibold text-yellow-400 mb-2 flex items-center gap-1.5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg> Headers yang Expose Informasi</h4>
+            <h4 class="text-xs font-semibold text-yellow-400 mb-2 flex items-center gap-1.5"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg> Headers yang Expose Informasi</h4>
             @foreach($data['security_headers']['headers_sensitif'] as $name => $info)
-            <div class="flex items-center justify-between px-4 py-2 rounded-lg bg-yellow-500/5 border border-yellow-500/20 mb-1">
-                <div>
-                    <span class="text-sm text-yellow-400">{{ $name }}</span>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 px-3 sm:px-4 py-2 rounded-lg bg-yellow-500/5 border border-yellow-500/20 mb-1.5">
+                <div class="min-w-0">
+                    <span class="text-sm text-yellow-400 break-words">{{ $name }}</span>
                     @if(is_array($info))
-                    <p class="text-[11px] " style="color:var(--rs-text-3)">{{ $info['deskripsi'] ?? '' }}</p>
+                    <p class="text-[11px] break-words" style="color:var(--rs-text-3)">{{ $info['deskripsi'] ?? '' }}</p>
                     @endif
                 </div>
-                <span class="text-xs " style="color:var(--rs-text-2)">{{ is_array($info) ? ($info['nilai'] ?? '') : $info }}</span>
+                <span class="text-xs font-mono break-all sm:text-right shrink-0" style="color:var(--rs-text-2)">{{ is_array($info) ? ($info['nilai'] ?? '') : $info }}</span>
             </div>
             @endforeach
         </div>
@@ -333,13 +333,13 @@
                     default => 'bg-green-500/20 text-green-400',
                 };
             @endphp
-            <div class="flex items-center justify-between px-4 py-2.5 rounded-lg {{ $portRisikoColor }} border">
-                <div class="flex items-center gap-3">
+            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 rounded-lg {{ $portRisikoColor }} border">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
                     <span class="text-sm font-mono font-bold" style="color:var(--rs-text)">{{ $port['port'] }}</span>
                     <span class="text-sm font-medium">{{ $port['service'] }}</span>
-                    <span class="text-[11px] " style="color:var(--rs-text-3)">{{ $port['deskripsi'] }}</span>
+                    <span class="text-[11px] break-words" style="color:var(--rs-text-3)">{{ $port['deskripsi'] }}</span>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 shrink-0">
                     <span class="text-[10px] px-2 py-0.5 rounded {{ $portBadgeColor }} uppercase font-semibold">{{ $port['risiko'] }}</span>
                     <span class="text-xs text-green-400 font-medium">OPEN</span>
                 </div>
@@ -369,10 +369,10 @@
 
         <div class="space-y-2">
             @foreach($data['cookie_security']['cookies'] as $cookie)
-            <div class="rs-panel p-4">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-sm font-medium font-mono {{ ($cookie['is_session'] ?? false) ? 'text-yellow-400' : '" style="color:var(--rs-text-2)' }}">{{ $cookie['name'] }} @if($cookie['is_session'] ?? false)<span class="text-[10px] px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300 ml-1">Session</span>@endif</span>
-                    <span class="text-xs {{ ($cookie['skor'] ?? 0) >= 70 ? 'text-green-400' : (($cookie['skor'] ?? 0) >= 40 ? 'text-yellow-400' : 'text-red-400') }}">{{ $cookie['skor'] ?? 0 }}/100</span>
+            <div class="rs-panel p-3.5 sm:p-4 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="text-sm font-medium font-mono break-all {{ ($cookie['is_session'] ?? false) ? 'text-yellow-400' : '' }}" @if(!($cookie['is_session'] ?? false)) style="color:var(--rs-text-2)" @endif>{{ $cookie['name'] }} @if($cookie['is_session'] ?? false)<span class="text-[10px] px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300 ml-1">Session</span>@endif</span>
+                    <span class="text-xs shrink-0 {{ ($cookie['skor'] ?? 0) >= 70 ? 'text-green-400' : (($cookie['skor'] ?? 0) >= 40 ? 'text-yellow-400' : 'text-red-400') }}">{{ $cookie['skor'] ?? 0 }}/100</span>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <span class="text-[10px] px-2 py-0.5 rounded {{ ($cookie['secure'] ?? false) ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20' }}">{{ ($cookie['secure'] ?? false) ? '✓' : '✗' }} Secure</span>
@@ -421,11 +421,11 @@
 
         <div class="space-y-2">
             @foreach($data['cors_config']['tests'] ?? [] as $test)
-            <div class="rs-panel flex items-center justify-between p-3">
-                <div>
-                    <span class="text-xs " style="color:var(--rs-text-3)">Origin:</span> <code class="text-xs " style="color:var(--rs-text-2)">{{ $test['test_origin'] }}</code>
+            <div class="rs-panel flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-3">
+                <div class="min-w-0">
+                    <span class="text-xs" style="color:var(--rs-text-3)">Origin:</span> <code class="text-xs break-all" style="color:var(--rs-text-2)">{{ $test['test_origin'] }}</code>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 shrink-0">
                     <span class="text-xs font-medium {{ ($test['origin_reflected'] ?? false) ? 'text-red-400' : 'text-green-400' }}">{{ ($test['origin_reflected'] ?? false) ? 'Reflected [Risk]' : 'Blocked ✓' }}</span>
                 </div>
             </div>
@@ -487,9 +487,9 @@
 
         <div class="space-y-1">
             @foreach($data['redirect_chain']['chain'] as $i => $step)
-            <div class="flex items-center gap-2">
-                <span class="text-[10px] px-1.5 py-0.5 rounded {{ in_array($step['status'], [301, 302, 303, 307, 308]) ? 'bg-yellow-500/20 text-yellow-400' : ($step['status'] === 200 ? 'bg-green-500/20 text-green-400' : 'rs-tag') }}">{{ $step['status'] }}</span>
-                <code class="text-xs truncate" style="color:var(--rs-text-2)">{{ $step['url'] }}</code>
+            <div class="flex items-start sm:items-center gap-2 min-w-0">
+                <span class="text-[10px] px-1.5 py-0.5 rounded shrink-0 {{ in_array($step['status'], [301, 302, 303, 307, 308]) ? 'bg-yellow-500/20 text-yellow-400' : ($step['status'] === 200 ? 'bg-green-500/20 text-green-400' : 'rs-tag') }}">{{ $step['status'] }}</span>
+                <code class="text-xs break-all min-w-0 flex-1" style="color:var(--rs-text-2)">{{ $step['url'] }}</code>
             </div>
             @if(!$loop->last)
             <div class="flex items-center gap-2 pl-3">
@@ -499,7 +499,7 @@
             @endforeach
         </div>
 
-        <div class="flex gap-2 mt-3">
+        <div class="flex flex-wrap gap-2 mt-3">
             @if($data['redirect_chain']['uses_http_upgrade'] ?? false)
             <span class="text-[10px] px-2 py-1 rounded bg-green-500/10 text-green-400 border border-green-500/20">✓ HTTP→HTTPS Upgrade</span>
             @endif
@@ -598,14 +598,14 @@
             <h4 class="text-xs font-semibold mb-1.5" style="color:var(--rs-text-3)">{{ $kategoriLabels[$kat] ?? ucfirst($kat) }}</h4>
             <div class="space-y-1">
                 @foreach($files as $file)
-                <div class="flex items-center justify-between px-4 py-2 rounded-lg {{ ($file['terekspos'] ?? false) ? 'bg-red-500/5 border border-red-500/20' : 'rs-panel' }}">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <code class="text-xs {{ ($file['terekspos'] ?? false) ? 'text-red-400' : '" style="color:var(--rs-text-2)' }}">{{ $file['path'] }}</code>
+                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 sm:px-4 py-2 rounded-lg {{ ($file['terekspos'] ?? false) ? 'bg-red-500/5 border border-red-500/20' : 'rs-panel' }}">
+                    <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                        <code class="text-xs break-all {{ ($file['terekspos'] ?? false) ? 'text-red-400' : '' }}" @if(!($file['terekspos'] ?? false)) style="color:var(--rs-text-2)" @endif>{{ $file['path'] }}</code>
                         @if($file['terekspos'] ?? false)
                         <span class="text-[10px] px-1.5 py-0.5 rounded bg-{{ $file['risiko'] === 'kritis' ? 'red' : ($file['risiko'] === 'tinggi' ? 'orange' : 'yellow') }}-500/20 text-{{ $file['risiko'] === 'kritis' ? 'red' : ($file['risiko'] === 'tinggi' ? 'orange' : 'yellow') }}-400 uppercase font-semibold shrink-0">{{ $file['risiko'] }}</span>
                         @endif
                     </div>
-                    <span class="text-xs shrink-0 ml-2 {{ ($file['terekspos'] ?? false) ? 'text-red-400 font-semibold' : 'text-green-400' }} flex items-center gap-1">
+                    <span class="text-xs shrink-0 sm:ml-2 {{ ($file['terekspos'] ?? false) ? 'text-red-400 font-semibold' : 'text-green-400' }} flex items-center gap-1">
                         @if($file['terekspos'] ?? false)
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg> TEREKSPOS
                         @else
@@ -624,41 +624,106 @@
 
     {{-- AI Analysis Button / Results --}}
     @if($isIntens || $scan->mode_scan === 'biasa')
-    <div class="rs-panel p-6">
+    <div class="rs-panel p-4 sm:p-6 min-w-0">
         @if($hasAI)
             {{-- AI Results --}}
             <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <h3 class="text-sm font-semibold flex items-center gap-2" style="color:var(--rs-text)">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
                     Analisis AI
                 </h3>
-                <form method="POST" action="{{ route('analisis.url.ai-analisis', $scan->id) }}">
+                <form method="POST" action="{{ route('analisis.url.ai-analisis', $scan->id) }}"
+                      onsubmit="if (window.rsRequireAiConfig && !window.rsRequireAiConfig('Analisis Ulang AI')) { event.preventDefault(); return false; }">
                     @csrf
-                    <button type="submit" class="px-3 py-1.5 bg-[var(--rs-surface-2)] hover:bg-[var(--rs-surface-3)] text-xs font-medium rounded-lg border border-[var(--rs-border)] transition-colors flex items-center gap-1.5" style="color:var(--rs-text-2)">
-                        <svg class="w-3.5 h-3.5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <button type="submit" class="px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 bg-[var(--rs-surface-2)] hover:bg-[var(--rs-surface-3)] text-xs font-medium rounded-lg border border-[var(--rs-border)] transition-colors flex items-center gap-1.5" style="color:var(--rs-text-2)">
+                        <svg class="w-3.5 h-3.5 shrink-0" style="color:var(--rs-text-2)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                         Analisis Ulang AI
                     </button>
                 </form>
             </div>
             @if($scan->ringkasan_eksekutif)
-            <div class="mb-4 p-4 rs-panel">
+            <div class="mb-4 p-4 rs-panel min-w-0">
                 <h4 class="text-xs font-semibold mb-2" style="color:var(--rs-text)">Ringkasan Eksekutif</h4>
-                <p class="text-sm whitespace-pre-line" style="color:var(--rs-text-2)">{{ $scan->ringkasan_eksekutif }}</p>
+                <p class="text-sm whitespace-pre-line break-words leading-relaxed" style="color:var(--rs-text-2);overflow-wrap:anywhere;">{{ $scan->ringkasan_eksekutif }}</p>
             </div>
             @endif
             @if($scan->ringkasan_teknis)
-            <div class="p-4 rs-panel">
+            <div class="p-4 rs-panel min-w-0">
                 <h4 class="text-xs font-semibold mb-2" style="color:var(--rs-text)">Ringkasan Teknis</h4>
-                <p class="text-sm whitespace-pre-line" style="color:var(--rs-text-2)">{{ $scan->ringkasan_teknis }}</p>
+                <p class="text-sm whitespace-pre-line break-words leading-relaxed" style="color:var(--rs-text-2);overflow-wrap:anywhere;">{{ $scan->ringkasan_teknis }}</p>
             </div>
             @endif
 
             {{-- Temuan AI --}}
             @if($scan->temuan->count())
-            <div class="mt-4">
-                <h4 class="text-sm font-semibold mb-3">Temuan ({{ $scan->temuan->count() }})</h4>
+            @php
+                $cvssSummary = \App\Services\CvssCalculatorService::summarizeForFindings($scan->temuan);
+                $sortedTemuans = $scan->temuan->sortByDesc(function ($t) {
+                    $cvssVal = (float) ($t->cvss_detail['score'] ?? 0);
+                    $sevRank = ['kritis'=>5,'tinggi'=>4,'sedang'=>3,'rendah'=>2,'info'=>1][$t->tingkat_keparahan] ?? 0;
+                    return ($cvssVal * 100) + $sevRank;
+                });
+            @endphp
+            <div class="mt-4 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h4 class="text-sm font-semibold" style="color:var(--rs-text)">Temuan ({{ $scan->temuan->count() }})</h4>
+                    <span class="text-xs" style="color:var(--rs-text-3)">Klik setiap temuan untuk melihat detail CVSS v3.1, vector string, dan penjelasannya</span>
+                </div>
+
+                {{-- Ringkasan Skor CVSS v3.1 Terpisah untuk Temuan URL --}}
+                <div class="mb-3.5 p-3.5 sm:p-4 rounded-xl min-w-0" style="background:var(--rs-surface-2);border:1px solid var(--rs-border);">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 min-w-0">
+                        <div class="flex flex-wrap items-center gap-4 sm:gap-6 min-w-0">
+                            <div class="min-w-0">
+                                <span class="block text-xs" style="color:var(--rs-text-3)">CVSS v3.1 Tertinggi</span>
+                                <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                                    <span class="text-xl font-bold rs-tabular" style="color:{{ $cvssSummary['max_tone']['color'] }}">{{ $cvssSummary['max_score'] }}</span>
+                                    <span class="text-xs" style="color:var(--rs-text-3)">/ 10.0</span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold"
+                                          style="background:{{ $cvssSummary['max_tone']['bg'] }};color:{{ $cvssSummary['max_tone']['text'] }};border:1px solid {{ $cvssSummary['max_tone']['border'] }};">
+                                        {!! \App\Support\RsUi::renderIcon($cvssSummary['max_tone']['icon'], 12) !!}
+                                        <span>{{ $cvssSummary['max_tone']['label'] }}</span>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="min-w-0 pl-4 sm:pl-6" style="border-left:1px solid var(--rs-border-subtle);">
+                                <span class="block text-xs" style="color:var(--rs-text-3)">Rata-rata CVSS</span>
+                                <div class="flex items-baseline gap-1 mt-0.5">
+                                    <span class="text-xl font-bold rs-tabular" style="color:var(--rs-text)">{{ $cvssSummary['avg_score'] }}</span>
+                                    <span class="text-xs" style="color:var(--rs-text-3)">/ 10.0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                            @php
+                                $distItems = [
+                                    ['key' => 'critical', 'label' => 'Kritis', 'sev' => 'kritis'],
+                                    ['key' => 'high',     'label' => 'Tinggi', 'sev' => 'tinggi'],
+                                    ['key' => 'medium',   'label' => 'Sedang', 'sev' => 'sedang'],
+                                    ['key' => 'low',      'label' => 'Rendah', 'sev' => 'rendah'],
+                                    ['key' => 'none',     'label' => 'Info',   'sev' => 'info'],
+                                ];
+                            @endphp
+                            @foreach($distItems as $di)
+                                @php
+                                    $cnt = $cvssSummary['counts'][$di['key']] ?? 0;
+                                    $dTone = $cnt > 0
+                                        ? \App\Support\RsUi::getSeverityTone($di['sev'])
+                                        : ['bg' => 'var(--rs-surface-1)', 'text' => 'var(--rs-text-3)', 'border' => 'var(--rs-border-subtle)'];
+                                @endphp
+                                <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs rs-tabular"
+                                      style="background:{{ $dTone['bg'] }};color:{{ $dTone['text'] }};border:1px solid {{ $dTone['border'] }};font-weight:{{ $cnt > 0 ? '600' : '400' }};">
+                                    <span>{{ $cnt }}</span>
+                                    <span>{{ $di['label'] }}</span>
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
                 <div class="space-y-3">
-                    @foreach($scan->temuan->sortByDesc(fn($t) => ['kritis'=>5,'tinggi'=>4,'sedang'=>3,'rendah'=>2,'info'=>1][$t->tingkat_keparahan] ?? 0) as $temuan)
+                    @foreach($sortedTemuans as $temuan)
                         <x-finding-card :temuan="$temuan" />
                     @endforeach
                 </div>
@@ -671,31 +736,31 @@
 
             {{-- Simulasi Serangan (Red Team) --}}
             @if($scan->simulasiSerangan->count())
-            <div class="mt-4">
-                <div class="flex items-center justify-between mb-3">
+            <div class="mt-4 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <h4 class="text-sm font-semibold">Simulasi Serangan (Red Team)</h4>
-                    <a href="{{ route('simulasi.index', $scan->id) }}" class="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-1.5 shadow-[0_0_10px_rgba(220,38,38,0.3)]">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <a href="{{ route('simulasi.index', $scan->id) }}" class="px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg transition-colors inline-flex items-center gap-1.5" style="background:var(--rs-surface-2);border:1px solid var(--rs-border);color:var(--rs-text);">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         Jalankan Simulasi
                     </a>
                 </div>
                 @foreach($scan->simulasiSerangan as $sim)
-                <div class="rs-panel p-4 mb-2">
-                    <h5 class="font-semibold text-red-400 text-sm">{{ $sim->nama_skenario }}</h5>
+                <div class="rs-panel p-4 mb-2 min-w-0">
+                    <h5 class="font-semibold text-sm break-words" style="color:var(--rs-sev-high)">{{ $sim->nama_skenario }}</h5>
                     @if($sim->narasi_teknis)
-                    <p class="text-xs mt-2" style="color:var(--rs-text-2)">{{ $sim->narasi_teknis }}</p>
+                    <p class="text-xs mt-2 break-words leading-relaxed" style="color:var(--rs-text-2);overflow-wrap:anywhere;">{{ $sim->narasi_teknis }}</p>
                     @endif
                 </div>
                 @endforeach
             </div>
             @else
-            <div class="mt-4 rs-panel p-4 flex items-center justify-between flex-wrap gap-3">
-                <div>
+            <div class="mt-4 rs-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
                     <h4 class="text-sm font-semibold" style="color:var(--rs-text)">Simulasi Serangan (Red Team)</h4>
                     <p class="text-xs mt-0.5" style="color:var(--rs-text-3)">Jalankan simulasi skenario serangan berbasis temuan dan data target.</p>
                 </div>
-                <a href="{{ route('simulasi.index', $scan->id) }}" class="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-1.5 shadow-[0_0_10px_rgba(220,38,38,0.3)]">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <a href="{{ route('simulasi.index', $scan->id) }}" class="px-3.5 py-2 min-h-[44px] sm:min-h-0 text-xs font-medium rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 shrink-0" style="background:var(--rs-surface-2);border:1px solid var(--rs-border);color:var(--rs-text);">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     Buka Ruang Simulasi
                 </a>
             </div>
@@ -707,7 +772,8 @@
                 <p class="text-xs mb-4" style="color:var(--rs-text-3)">Gunakan AI + Knowledge Base keamanan untuk analisis mendalam.</p>
                 
                 @if(Auth::user()->aiConfig)
-                <form method="POST" action="{{ route('analisis.url.ai-analisis', $scan->id) }}">
+                <form method="POST" action="{{ route('analisis.url.ai-analisis', $scan->id) }}"
+                      onsubmit="if (window.rsRequireAiConfig && !window.rsRequireAiConfig('Analisis Ulang AI')) { event.preventDefault(); return false; }">
                     @csrf
                     <button type="submit" class="btn-primary flex items-center justify-center gap-2 mx-auto px-6 py-3">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Analisis dengan AI
@@ -736,200 +802,121 @@
         <p class="text-xs text-yellow-400/80">Data reputasi bersumber dari VirusTotal dan URLScan.io. @if($isIntens)Subdomain dari crt.sh Certificate Transparency. DNS reconnaissance menggunakan resolver lokal. Port scan hanya memeriksa port umum dengan timeout 2 detik. @endif @if($hasAI)Analisis AI berbasis knowledge base keamanan publik (NVD, MITRE ATT&CK, OWASP, CWE, CISA KEV). @endif Tidak menggantikan penetration testing profesional.</p>
     </div>
 
-    {{-- Action Buttons --}}
-    <div class="glitch-container mt-4 mb-2">
-        {{-- Tanya AI — inject scan context into chat widget --}}
-        @php
-            $topTemuan = $scan->temuan
-                ->sortByDesc(fn($t) => ['kritis'=>4,'tinggi'=>3,'sedang'=>2,'rendah'=>1,'info'=>0][$t->tingkat_keparahan ?? 'info'] ?? 0)
-                ->take(5)
-                ->values();
-            $ctxLines = [
-                '=== RINGKASAN HASIL PEMINDAIAN REDSIM ===',
-                'Target   : ' . $scan->target,
-                'Mode     : ' . ucfirst($scan->mode_scan),
-                'Tanggal  : ' . $scan->created_at->format('d M Y H:i'),
-            ];
-            if ($scan->skor_keamanan !== null) $ctxLines[] = 'Skor AI  : ' . $scan->skor_keamanan . '/100';
-            if (!empty($data['skor_reputasi'])) $ctxLines[] = 'Skor Reputasi: ' . $data['skor_reputasi'] . '/100';
-            if ($scan->verdict) $ctxLines[] = 'Verdict AI: ' . \Illuminate\Support\Str::limit($scan->verdict, 200);
-            if ($topTemuan->isNotEmpty()) {
-                $ctxLines[] = "\nTemuan Utama:";
-                foreach ($topTemuan as $t) {
-                    $ctxLines[] = '- [' . strtoupper($t->tingkat_keparahan ?? '-') . '] ' . \Illuminate\Support\Str::limit($t->judul ?? $t->title ?? '-', 120);
-                }
+    {{-- Action Buttons (Responsif penuh untuk Mobile/Android hingga Desktop) --}}
+    @php
+        $topTemuan = $scan->temuan
+            ->sortByDesc(fn($t) => ['kritis'=>4,'tinggi'=>3,'sedang'=>2,'rendah'=>1,'info'=>0][$t->tingkat_keparahan ?? 'info'] ?? 0)
+            ->take(5)
+            ->values();
+        $ctxLines = [
+            '=== RINGKASAN HASIL PEMINDAIAN REDSIM ===',
+            'Target   : ' . $scan->target,
+            'Mode     : ' . ucfirst($scan->mode_scan),
+            'Tanggal  : ' . $scan->created_at->format('d M Y H:i'),
+        ];
+        if ($scan->skor_keamanan !== null) $ctxLines[] = 'Skor AI  : ' . $scan->skor_keamanan . '/100';
+        if (!empty($data['skor_reputasi'])) $ctxLines[] = 'Skor Reputasi: ' . $data['skor_reputasi'] . '/100';
+        if ($scan->verdict) $ctxLines[] = 'Verdict AI: ' . \Illuminate\Support\Str::limit($scan->verdict, 200);
+        if ($topTemuan->isNotEmpty()) {
+            $ctxLines[] = "\nTemuan Utama:";
+            foreach ($topTemuan as $t) {
+                $tCvss = $t->cvss_detail;
+                $ctxLines[] = '- [' . strtoupper($t->tingkat_keparahan ?? '-') . ' | CVSS ' . $tCvss['score_formatted'] . ' | ' . $tCvss['vector_string'] . '] ' . \Illuminate\Support\Str::limit($t->judul ?? $t->title ?? '-', 120);
             }
-            $ctxLines[] = '=== AKHIR RINGKASAN ===';
-            $scanCtx = implode("\n", $ctxLines);
-            $preQ = 'Saya baru saja menyelesaikan pemindaian terhadap ' . $scan->target . '. Berdasarkan hasil tersebut, apa langkah mitigasi yang paling penting untuk dilakukan?';
-        @endphp
-        <button
-            onclick="window.dispatchEvent(new CustomEvent('open-ai-chat', { detail: { source: 'scan', title: 'Pemindaian: {{ addslashes($scan->target) }}', content: {{ json_encode($scanCtx) }}, preQuestion: {{ json_encode($preQ) }} } }))"
-            class="glitch-radio-wrapper active bg-transparent border-0 p-0 text-left cursor-pointer" style="outline: none;">
-            <div class="glitch-btn">
-                Tanya AI<span aria-hidden="">_</span>
-                <span class="glitch-btn__glitch" aria-hidden="">_Tanya_AI_</span>
-                <label class="glitch-number">ai</label>
-            </div>
+        }
+        $ctxLines[] = '=== AKHIR RINGKASAN ===';
+        $scanCtx = implode("\n", $ctxLines);
+        $preQ = 'Saya baru saja menyelesaikan pemindaian terhadap ' . $scan->target . '. Berdasarkan hasil tersebut, apa langkah mitigasi yang paling penting untuk dilakukan?';
+    @endphp
+    <div class="rs-report-actions mt-4 mb-4">
+        <button type="button"
+                onclick="window.dispatchEvent(new CustomEvent('open-ai-chat', { detail: { source: 'scan', title: 'Pemindaian: {{ addslashes($scan->target) }}', content: {{ json_encode($scanCtx) }}, preQuestion: {{ json_encode($preQ) }} } }))"
+                class="rs-report-action-btn rs-report-action-primary">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+            </svg>
+            <span>Tanya AI</span>
         </button>
-        <a href="{{ route('laporan.pdf', $scan) }}" class="glitch-radio-wrapper">
-            <div class="glitch-btn">
-                Unduh PDF<span aria-hidden=""></span>
-                <span class="glitch-btn__glitch" aria-hidden="">_PDF_DOC</span>
-                <label class="glitch-number">r2</label>
-            </div>
+
+        <a href="{{ route('laporan.pdf', $scan) }}" class="rs-report-action-btn rs-report-action-secondary">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span>Unduh PDF</span>
         </a>
-        <a href="{{ route('laporan.bandingkan', $scan) }}" class="glitch-radio-wrapper">
-            <div class="glitch-btn">
-                Bandingkan<span aria-hidden=""></span>
-                <span class="glitch-btn__glitch" aria-hidden="">_CMP_DIFF</span>
-                <label class="glitch-number">r3</label>
-            </div>
+
+        <a href="{{ route('laporan.bandingkan', $scan) }}" class="rs-report-action-btn rs-report-action-secondary">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+            </svg>
+            <span>Bandingkan</span>
         </a>
     </div>
 </div>
 
 <style>
-.glitch-container {
-  display: flex;
-  flex-direction: row;
-  gap: 15px;
+.rs-report-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
 }
-
-.glitch-radio-wrapper {
-  position: relative;
-  height: 38px;
-  min-width: 140px;
-  margin: 3px;
-  display: block;
-  text-decoration: none;
+.rs-report-action-primary {
+    grid-column: 1 / -1;
+    background: var(--rs-red-500);
+    color: var(--rs-on-red, #ffffff);
+    border: 1px solid var(--rs-red-500);
 }
-
-.glitch-btn {
-  --primary: #ff184c;
-  --shadow-primary: #fded00;
-  --color: white;
-  --font-size: 9px;
-  --shadow-primary-hue: 180;
-  --shadow-secondary-hue: 60;
-  --shadow-secondary: hsl(var(--shadow-secondary-hue), 90%, 60%);
-  --clip: polygon(11% 0, 95% 0, 100% 25%, 90% 90%, 95% 90%, 85% 90%, 85% 100%, 7% 100%, 0 80%);
-  --border: 5px;
-  --shimmy-distance: 5;
-  --clip-one: polygon(0 2%, 100% 2%, 100% 95%, 95% 95%, 95% 90%, 85% 90%, 85% 95%, 8% 95%, 0 70%);
-  --clip-two: polygon(0 78%, 100% 78%, 100% 100%, 95% 100%, 95% 90%, 85% 90%, 85% 100%, 8% 100%, 0 78%);
-  --clip-three: polygon(0 44%, 100% 44%, 100% 54%, 95% 54%, 95% 54%, 85% 54%, 85% 54%, 8% 54%, 0 54%);
-  --clip-four: polygon(0 0, 100% 0, 100% 0, 95% 0, 95% 0, 85% 0, 85% 0, 8% 0, 0 0);
-  --clip-five: polygon(0 0, 100% 0, 100% 0, 95% 0, 95% 0, 85% 0, 85% 0, 8% 0, 0 0);
-  --clip-six: polygon(0 40%, 100% 40%, 100% 85%, 95% 85%, 95% 85%, 85% 85%, 85% 85%, 8% 85%, 0 70%);
-  --clip-seven: polygon(0 63%, 100% 63%, 100% 80%, 95% 80%, 95% 80%, 85% 80%, 85% 80%, 8% 80%, 0 70%);
-  color: var(--color);
-  text-transform: uppercase;
-  font-size: var(--font-size);
-  letter-spacing: 3px;
-  position: relative;
-  font-weight: 900;
-  width: 100%;
-  height: 100%;
-  line-height: 38px;
-  text-align: center;
-  transition: background 0.2s, 0.3s;
+.rs-report-action-primary:hover {
+    background: var(--rs-red-600);
+    border-color: var(--rs-red-600);
 }
-
-.glitch-radio-wrapper.active .glitch-btn {
-  --primary: #8B00FF;
-  --shadow-primary: #00e572;
+.rs-report-action-secondary {
+    background: var(--rs-surface-2);
+    color: var(--rs-text);
+    border: 1px solid var(--rs-border);
 }
-
-.glitch-radio-wrapper:hover .glitch-btn {
-  --primary: #cc133c;
-  --font-size: 11px;
+.rs-report-action-secondary:hover {
+    background: var(--rs-surface-3);
+    border-color: var(--rs-border-strong);
 }
-
-.glitch-btn:after, .glitch-btn:before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  clip-path: var(--clip);
-  z-index: -1;
+.rs-report-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: var(--rs-r-sm, 8px);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    min-width: 0;
+    box-sizing: border-box;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-
-.glitch-btn:before {
-  background: var(--shadow-primary);
-  transform: translate(var(--border), 0);
+.rs-report-action-btn:focus-visible {
+    outline: 2px solid var(--rs-red-500);
+    outline-offset: 2px;
 }
-
-.glitch-btn:after {
-  background: var(--primary);
-}
-
-.glitch-btn__glitch {
-  position: absolute;
-  top: calc(var(--border) * -1);
-  left: calc(var(--border) * -1);
-  right: calc(var(--border) * -1);
-  bottom: calc(var(--border) * -1);
-  background: var(--shadow-primary);
-  text-shadow: 2px 2px var(--shadow-primary), -2px -2px var(--shadow-secondary);
-  clip-path: var(--clip);
-  animation: glitch-anim 2s infinite;
-  display: none;
-}
-
-.glitch-radio-wrapper:hover .glitch-btn__glitch {
-  display: block;
-}
-
-.glitch-radio-wrapper.active .glitch-btn__glitch {
-  display: block;
-  animation: glitch-anim 5s infinite;
-}
-
-.glitch-btn__glitch:before {
-  content: '';
-  position: absolute;
-  top: calc(var(--border) * 1);
-  right: calc(var(--border) * 1);
-  bottom: calc(var(--border) * 1);
-  left: calc(var(--border) * 1);
-  clip-path: var(--clip);
-  background: var(--primary);
-  z-index: -1;
-}
-
-@keyframes glitch-anim {
-  0% { clip-path: var(--clip-one); }
-  2%, 8% { clip-path: var(--clip-two); transform: translate(calc(var(--shimmy-distance) * -1%), 0); }
-  6% { clip-path: var(--clip-two); transform: translate(calc(var(--shimmy-distance) * 1%), 0); }
-  9% { clip-path: var(--clip-two); transform: translate(0, 0); }
-  10% { clip-path: var(--clip-three); transform: translate(calc(var(--shimmy-distance) * 1%), 0); }
-  13% { clip-path: var(--clip-three); transform: translate(0, 0); }
-  14%, 21% { clip-path: var(--clip-four); transform: translate(calc(var(--shimmy-distance) * 1%), 0); }
-  25% { clip-path: var(--clip-five); transform: translate(calc(var(--shimmy-distance) * 1%), 0); }
-  30% { clip-path: var(--clip-five); transform: translate(calc(var(--shimmy-distance) * -1%), 0); }
-  35%, 45% { clip-path: var(--clip-six); transform: translate(calc(var(--shimmy-distance) * -1%)); }
-  40% { clip-path: var(--clip-six); transform: translate(calc(var(--shimmy-distance) * 1%)); }
-  50% { clip-path: var(--clip-six); transform: translate(0, 0); }
-  55% { clip-path: var(--clip-seven); transform: translate(calc(var(--shimmy-distance) * 1%), 0); }
-  60% { clip-path: var(--clip-seven); transform: translate(0, 0); }
-  31%, 61%, 100% { clip-path: var(--clip-four); }
-}
-
-.glitch-number {
-  background: var(--shadow-primary);
-  color: var(--rs-surface-2);
-  font-size: 5.5px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  position: absolute;
-  width: 15px;
-  height: 6px;
-  top: 0;
-  right: 5%;
-  line-height: 6.2px;
+@media (min-width: 640px) {
+    .rs-report-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+    }
+    .rs-report-action-primary {
+        grid-column: auto;
+    }
+    .rs-report-action-btn {
+        min-height: 40px;
+        padding: 9px 18px;
+    }
 }
 </style>
 @endsection

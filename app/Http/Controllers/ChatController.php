@@ -48,6 +48,7 @@ class ChatController extends Controller
 
     public function chat(Request $request, RAGService $ragService, GeminiService $geminiService)
     {
+        $chatStartAt = microtime(true);
         $userId = \Illuminate\Support\Facades\Auth::id();
         $userConfig = $userId ? \App\Models\UserAiConfig::getActiveForUser($userId) : null;
         if (!$userConfig || empty($userConfig->getActiveKey())) {
@@ -60,132 +61,207 @@ class ChatController extends Controller
         }
 
         $request->validate([
-            'message'        => 'nullable|string|max:8000',
-            'model_ai'       => 'nullable|string|max:150',
-            'image_base64'   => 'nullable|string',
-            'image_mime'     => 'nullable|string|in:image/png,image/jpeg,image/jpg,image/webp,image/gif',
-            'pdf_base64'     => 'nullable|string',
-            'pdf_name'       => 'nullable|string|max:255',
-            'page_context'   => 'nullable|string|max:6000',
-            'history'        => 'nullable|array|max:20',
-            'history.*.role' => 'nullable|string|in:user,ai',
-            'history.*.content' => 'nullable|string|max:2000',
+            'message'            => 'nullable|string|max:8000',
+            'model_ai'           => 'nullable|string|max:150',
+            'image_base64'       => 'nullable|string',
+            'image_mime'         => 'nullable|string|in:image/png,image/jpeg,image/jpg,image/webp,image/gif',
+            'pdf_base64'         => 'nullable|string',
+            'pdf_name'           => 'nullable|string|max:255',
+            'attachments'        => 'nullable|array|max:3',
+            'attachments.*.type' => 'required_with:attachments|string|in:image,pdf',
+            'attachments.*.data' => 'required_with:attachments|string',
+            'attachments.*.mime' => 'nullable|string|max:80',
+            'attachments.*.name' => 'nullable|string|max:255',
+            'page_context'       => 'nullable|string|max:6000',
+            'history'            => 'nullable|array|max:20',
+            'history.*.role'     => 'nullable|string|in:user,ai,assistant',
+            'history.*.content'  => 'nullable|string|max:2000',
+        ], [
+            'attachments.max' => 'Maksimal 3 gambar/berkas per pesan.',
         ]);
 
         $query         = trim((string) $request->input('message', ''));
         $modelOverride = $request->filled('model_ai') ? trim($request->model_ai) : null;
 
-        // Proses lampiran gambar (Multimodal Vision)
-        $imageAttachment = null;
-        if ($request->filled('image_base64')) {
-            $rawBase64 = trim((string) $request->input('image_base64'));
-            $mimeType  = $request->input('image_mime', 'image/png');
-
-            if (preg_match('/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s', $rawBase64, $m)) {
-                $mimeType  = strtolower($m[1]);
-                $rawBase64 = $m[2];
+        // Gabungkan lampiran dari format array baru (`attachments`, maks 3) dan format tunggal lama
+        $rawAttachments = [];
+        if (is_array($request->input('attachments')) && !empty($request->input('attachments'))) {
+            $rawAttachments = array_slice($request->input('attachments'), 0, 3);
+        } else {
+            if ($request->filled('image_base64')) {
+                $rawAttachments[] = [
+                    'type' => 'image',
+                    'data' => (string) $request->input('image_base64'),
+                    'mime' => (string) $request->input('image_mime', 'image/png'),
+                    'name' => 'gambar.png',
+                ];
             }
-            if ($mimeType === 'image/jpg') {
-                $mimeType = 'image/jpeg';
+            if ($request->filled('pdf_base64')) {
+                $rawAttachments[] = [
+                    'type' => 'pdf',
+                    'data' => (string) $request->input('pdf_base64'),
+                    'mime' => 'application/pdf',
+                    'name' => (string) $request->input('pdf_name', 'dokumen.pdf'),
+                ];
             }
-
-            // Validasi ukuran gambar (maks ~5 MB base64)
-            if (strlen($rawBase64) > 7_500_000) {
-                return response()->json([
-                    'status'  => 'error',
-                    'message' => 'Ukuran gambar terlalu besar. Maksimal ukuran gambar adalah 5 MB.',
-                ], 422);
-            }
-
-            $imageAttachment = [
-                'mime_type' => $mimeType,
-                'data'      => $rawBase64,
-            ];
         }
 
-        // Proses lampiran PDF — ekstrak teks dan sisipkan ke konteks query
+        // Proses seluruh lampiran gambar (maks 3) dan PDF (maks 3 total)
+        $imageAttachments = [];
+        $pdfEntries       = [];
+        $allowedImageMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
+
+        foreach ($rawAttachments as $att) {
+            $attType = $att['type'] ?? '';
+            $attData = trim((string) ($att['data'] ?? ''));
+            $attName = trim((string) ($att['name'] ?? 'berkas'));
+            if ($attData === '') {
+                continue;
+            }
+
+            if ($attType === 'image') {
+                $mimeType  = strtolower((string) ($att['mime'] ?? 'image/png'));
+                $rawBase64 = $attData;
+                if (preg_match('/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s', $rawBase64, $m)) {
+                    $mimeType  = strtolower($m[1]);
+                    $rawBase64 = $m[2];
+                }
+                if ($mimeType === 'image/jpg') {
+                    $mimeType = 'image/jpeg';
+                }
+                if (!in_array($mimeType, $allowedImageMimes, true)) {
+                    return response()->json([
+                        'status'  => 'error',
+                        'message' => "Format gambar \"{$attName}\" tidak didukung. Gunakan PNG, JPG, WEBP, atau GIF.",
+                    ], 422);
+                }
+                if (strlen($rawBase64) > 7_500_000) {
+                    return response()->json([
+                        'status'  => 'error',
+                        'message' => "Ukuran gambar \"{$attName}\" terlalu besar (maksimal 5 MB per gambar).",
+                    ], 422);
+                }
+                $imageAttachments[] = [
+                    'mime_type' => $mimeType,
+                    'data'      => $rawBase64,
+                    'name'      => $attName,
+                ];
+            } elseif ($attType === 'pdf') {
+                $rawPdfB64 = $attData;
+                if (preg_match('/^data:application\/pdf;base64,(.+)$/s', $rawPdfB64, $pm)) {
+                    $rawPdfB64 = $pm[1];
+                }
+                if (strlen($rawPdfB64) > 14_000_000) {
+                    return response()->json([
+                        'status'  => 'error',
+                        'message' => "Ukuran PDF \"{$attName}\" terlalu besar (maksimal 10 MB per berkas).",
+                    ], 422);
+                }
+                $pdfEntries[] = [
+                    'base64' => $rawPdfB64,
+                    'name'   => $attName ?: 'dokumen.pdf',
+                ];
+            }
+        }
+
+        // Ekstrak teks dari seluruh lampiran PDF dengan alokasi kuota karakter adaptif
         $pdfTextContext = '';
         $pdfUsed        = false;
-        if ($request->filled('pdf_base64')) {
-            $rawPdfB64 = trim((string) $request->input('pdf_base64'));
-            $pdfName   = trim((string) $request->input('pdf_name', 'dokumen.pdf'));
-
-            // Strip data-URL prefix if present
-            if (preg_match('/^data:application\/pdf;base64,(.+)$/s', $rawPdfB64, $pm)) {
-                $rawPdfB64 = $pm[1];
-            }
-
-            // Size guard (~10 MB base64 ≈ ~7.5 MB binary)
-            if (strlen($rawPdfB64) > 14_000_000) {
-                return response()->json([
-                    'status'  => 'error',
-                    'message' => 'Ukuran PDF terlalu besar. Maksimal ukuran dokumen adalah 10 MB.',
-                ], 422);
-            }
-
-            try {
-                $pdfBinary = base64_decode($rawPdfB64, true);
-                if ($pdfBinary === false) {
-                    throw new \RuntimeException('Gagal mendekode data PDF.');
-                }
-
-                // Write to temp file
-                $tmpPath = tempnam(sys_get_temp_dir(), 'rs_pdf_') . '.pdf';
-                file_put_contents($tmpPath, $pdfBinary);
-
-                if (class_exists(\Smalot\PdfParser\Parser::class)) {
-                    $parser     = new \Smalot\PdfParser\Parser();
-                    $pdf        = $parser->parseFile($tmpPath);
-                    $pdfText    = $pdf->getText();
-                    // Truncate to ~6000 chars to stay within token budget
-                    $pdfText    = mb_substr(trim($pdfText), 0, 6000);
-                    if ($pdfText !== '') {
-                        $pdfTextContext = "=== ISI DOKUMEN PDF: {$pdfName} ===\n{$pdfText}\n=== AKHIR DOKUMEN ===\n\n";
-                        $pdfUsed        = true;
+        $pdfCount       = count($pdfEntries);
+        if ($pdfCount > 0) {
+            $perPdfCharBudget = $pdfCount === 1 ? 6500 : ($pdfCount === 2 ? 4200 : 3000);
+            foreach ($pdfEntries as $idx => $pdfItem) {
+                $pdfNum  = $idx + 1;
+                $pdfName = $pdfItem['name'];
+                try {
+                    $pdfBinary = base64_decode($pdfItem['base64'], true);
+                    if ($pdfBinary === false) {
+                        throw new \RuntimeException('Gagal mendekode data PDF.');
                     }
-                } else {
-                    // Fallback: inform the AI we have a PDF but can't parse it
-                    $pdfTextContext = "=== CATATAN: Pengguna melampirkan dokumen PDF berjudul \"{$pdfName}\". Perpustakaan parsing PDF tidak tersedia di server ini saat ini. Informasikan kepada pengguna bahwa PDF tidak dapat diproses dan minta mereka untuk menyalin teks secara manual. ===\n\n";
+
+                    $tmpPath = tempnam(sys_get_temp_dir(), 'rs_pdf_') . '.pdf';
+                    file_put_contents($tmpPath, $pdfBinary);
+
+                    if (class_exists(\Smalot\PdfParser\Parser::class)) {
+                        $parser  = new \Smalot\PdfParser\Parser();
+                        $pdf     = $parser->parseFile($tmpPath);
+                        $pdfText = mb_substr(trim((string) $pdf->getText()), 0, $perPdfCharBudget);
+                        if ($pdfText !== '') {
+                            $pdfTextContext .= "=== ISI DOKUMEN PDF #{$pdfNum}: {$pdfName} ===\n{$pdfText}\n=== AKHIR DOKUMEN #{$pdfNum} ===\n\n";
+                            $pdfUsed = true;
+                        }
+                    } else {
+                        $pdfTextContext .= "=== CATATAN: Pengguna melampirkan dokumen PDF \"{$pdfName}\" namun pustaka pembaca PDF belum tersedia di server. ===\n\n";
+                    }
+
+                    @unlink($tmpPath);
+                } catch (\Throwable $pdfErr) {
+                    \Illuminate\Support\Facades\Log::warning("[ChatController] PDF #{$pdfNum} parse error: " . $pdfErr->getMessage());
+                    $pdfTextContext .= "=== CATATAN: Dokumen PDF \"{$pdfName}\" gagal dibaca ({$pdfErr->getMessage()}). ===\n\n";
                 }
-
-                @unlink($tmpPath);
-            } catch (\Throwable $pdfErr) {
-                \Illuminate\Support\Facades\Log::warning('[ChatController] PDF parse error: ' . $pdfErr->getMessage());
-                $pdfTextContext = "=== CATATAN: Pengguna melampirkan PDF \"{$pdfName}\" namun gagal dibaca ({$pdfErr->getMessage()}). Informasikan hal ini kepada pengguna. ===\n\n";
-            }
-
-            // If no text message provided, generate a default
-            if ($query === '' || $query === '(Melampirkan berkas untuk dianalisis)') {
-                $query = "Tolong baca dan analisis isi dari dokumen PDF yang saya lampirkan berjudul \"{$pdfName}\". Berikan ringkasan, poin penting, dan jika ada konten keamanan/kerentanan, jelaskan implikasinya.";
             }
         }
 
-        if ($query === '' && $imageAttachment === null && $pdfTextContext === '') {
+        $imageCount = count($imageAttachments);
+
+        if ($query === '' && $imageCount === 0 && $pdfTextContext === '') {
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Silakan ketik pertanyaan atau unggah gambar/PDF untuk dianalisis.',
             ], 422);
         }
 
-        if (($query === '' || $query === '(Melampirkan berkas untuk dianalisis)') && $imageAttachment !== null) {
-            $query = 'Jelaskan secara spesifik tampilan atau fitur yang ada pada gambar ini, fungsi bagian-bagian yang terlihat di layar, dan langkah-langkah cara menggunakannya.';
+        if ($query === '' || $query === '(Melampirkan berkas untuk dianalisis)') {
+            if ($imageCount > 0 && $pdfCount > 0) {
+                $query = "Tolong analisis seluruh lampiran yang saya kirim ({$imageCount} gambar dan {$pdfCount} dokumen PDF). Jelaskan isi, temuan penting, keterkaitannya, serta rekomendasi teknis yang paling relevan.";
+            } elseif ($pdfCount > 1) {
+                $names = implode(', ', array_map(fn($p) => "\"{$p['name']}\"", $pdfEntries));
+                $query = "Tolong baca, analisis, dan bandingkan/rangkum isi dari {$pdfCount} dokumen PDF yang saya lampirkan ({$names}). Jelaskan poin penting, temuan keamanan/kerentanan jika ada, serta rekomendasinya.";
+            } elseif ($pdfCount === 1) {
+                $query = "Tolong baca dan analisis isi dari dokumen PDF yang saya lampirkan berjudul \"{$pdfEntries[0]['name']}\". Berikan ringkasan, poin penting, dan jika ada konten keamanan/kerentanan, jelaskan implikasinya secara detail.";
+            } elseif ($imageCount > 1) {
+                $query = "Tolong analisis semua {$imageCount} gambar yang saya lampirkan secara berurutan (Gambar 1 hingga Gambar {$imageCount}). Jelaskan isi tiap gambar, keterkaitan atau perbedaannya, dan langkah rekomendasi yang tepat.";
+            } else {
+                $query = 'Jelaskan secara spesifik tampilan atau fitur yang ada pada gambar ini, fungsi bagian-bagian yang terlihat di layar, dan langkah-langkah cara menggunakannya.';
+            }
         }
 
-        // Jika ada gambar terlampir, lakukan deteksi cepat (0.5s) topik/halaman di dalam gambar agar RAG Pinecone mengambil panduan fitur spesifik tersebut
+        // Jika ada gambar terlampir, lakukan deteksi cepat topik/halaman pada gambar pertama agar RAG Pinecone mengambil panduan fitur spesifik
+        $tVisionStart        = microtime(true);
         $detectedVisualTopic = '';
         $ragQuery            = $query;
-        if ($imageAttachment !== null) {
-            $detectedVisualTopic = $geminiService->detectVisualFeatureQuery($imageAttachment, \Illuminate\Support\Facades\Auth::id());
+        if ($imageCount > 0) {
+            $detectedVisualTopic = $geminiService->detectVisualFeatureQuery($imageAttachments[0], \Illuminate\Support\Facades\Auth::id());
             if ($detectedVisualTopic !== '') {
                 $ragQuery = $detectedVisualTopic . ' — ' . $query;
             }
         }
+        $visionMs = round((microtime(true) - $tVisionStart) * 1000, 1);
 
-        // Jika pertanyaan terkait penggunaan fitur RedSim (atau gambar layar RedSim), jangan ambil chunk NVD CVE acak yang tidak relevan
-        $isAppFeatureQuestion = ($detectedVisualTopic !== '' && !preg_match('/\bCVE-\d{4}-\d+\b/i', $detectedVisualTopic . ' ' . $query))
-            || (bool) preg_match('/\b(fitur ini|halaman ini|tampilan ini|cara menggunakan|bagaimana menggunakan|cara pakai|menu ini)\b/iu', $query);
+        // Bedakan pertanyaan panduan UI RedSim murni vs pertanyaan keamanan/teknis/hybrid.
+        // Jika pertanyaan menyinggung kerentanan/CVE/kode/remediasi, TETAP aktifkan ketiga RAG agar konteks lengkap & akurat.
+        $hasSecurityTechTerms = (bool) preg_match(
+            '/\b(cve-\d{4}-\d+|cwe-\d+|capec|owasp|mitre|att&ck|cvss|xss|sqli|sql\s*injection|csrf|ssrf|rce|lfi|rfi|idor|xxe|ssti|jwt|ssl|tls|https|hsts|csp|cors|cookie|port|firewall|waf|spf|dkim|dmarc|dns|kerentanan|celah|eksploit|exploit|remediasi|mitigasi|serangan|payload|patch|temuan|kode|script|nginx|apache|php|laravel|mysql|postgres|docker)\b/iu',
+            $detectedVisualTopic . ' ' . $query
+        );
+        $isPureAppGuideQuestion = !$hasSecurityTechTerms && (
+            $detectedVisualTopic !== ''
+            || (bool) preg_match('/\b(redsim|fitur ini|halaman ini|tampilan ini|cara menggunakan|bagaimana menggunakan|cara pakai|menu ini|monitor aktif|hub temuan|skor reputasi|scan intens|scan biasa|leaderboard|hub edukasi|model ai)\b/iu', $query)
+        );
 
-        $ragData = $ragService->getKonteks($ragQuery, 4, includeNvd: !$isAppFeatureQuestion);
+        $tRagStart = microtime(true);
+        $ragData   = $ragService->getKonteks(
+            $ragQuery,
+            4,
+            includeNvd: !$isPureAppGuideQuestion,
+            includeAppDocs: true,
+            includeGeneral: !$isPureAppGuideQuestion,
+            maxGeneralChars: 5500,
+            maxNvdChars: 3000,
+            appDocTopK: 3,
+            candidateMultiplier: 2
+        );
+        $ragMs = round((microtime(true) - $tRagStart) * 1000, 1);
 
         // Jika sudah terdeteksi satu fitur spesifik dari gambar, buang chunk redsim-doc-01 (daftar umum 12 menu) agar AI fokus 100% pada fitur di gambar
         if ($detectedVisualTopic !== '' && !empty($ragData['app_doc_chunks']) && count($ragData['app_doc_chunks']) > 1) {
@@ -209,7 +285,7 @@ class ChatController extends Controller
         $pageContext = trim((string) $request->input('page_context', ''));
         $contextUsed = false;
         if ($pageContext !== '') {
-            $pageContext = mb_substr($pageContext, 0, 5500);
+            $pageContext = mb_substr($pageContext, 0, 4000);
             $konteks = "=== KONTEKS HALAMAN AKTIF PENGGUNA ===\n{$pageContext}\n=== AKHIR KONTEKS HALAMAN ===\n\n" . $konteks;
             $contextUsed = true;
         }
@@ -224,11 +300,11 @@ class ChatController extends Controller
         $historyItems = $request->input('history', []);
         if (is_array($historyItems) && !empty($historyItems)) {
             $lines = [];
-            foreach (array_slice($historyItems, -10) as $item) {
+            foreach (array_slice($historyItems, -6) as $item) {
                 $r = ($item['role'] ?? '') === 'user' ? 'Pengguna' : 'AI Assistant';
                 $c = trim((string) ($item['content'] ?? ''));
                 if ($c !== '') {
-                    $lines[] = "{$r}: " . mb_substr($c, 0, 1000);
+                    $lines[] = "{$r}: " . mb_substr($c, 0, 800);
                 }
             }
             if (!empty($lines)) {
@@ -240,39 +316,39 @@ class ChatController extends Controller
             $generatedImage = null;
             $imageEngine    = null;
 
-            $imageInstruction = $imageAttachment
-                ? "\nATURAN KRUSIAL ANALISIS GAMBAR / SCREENSHOT (WAJIB DIIKUTI):\n"
-                . "1. Pengguna melampirkan sebuah GAMBAR/SCREENSHOT" . ($detectedVisualTopic ? " yang teridentifikasi sebagai: **{$detectedVisualTopic}**" : "") . ".\n"
-                . "2. **FOKUS 100% HANYA PADA SATU FITUR / TAMPILAN SPESIFIK YANG TERLIHAT DI DALAM GAMBAR TERSEBUT!**\n"
-                . "3. **DILARANG KERAS** menjelaskan tutorial daftar seluruh menu/fitur RedSim (1 sampai 12) jika gambar hanya menampilkan satu halaman/fitur tertentu dan pengguna bertanya *'bagaimana menggunakan fitur ini'* atau *'jelaskan gambar ini'*.\n"
-                . "4. Baca teks judul halaman, menu sidebar kiri yang aktif (berwarna merah), kolom input, kartu metrik, tab, atau tombol yang benar-benar tampak pada gambar, lalu jelaskan:\n"
-                . "   - **Nama Fitur & Tujuan Utamanya** (sesuai gambar).\n"
-                . "   - **Penjelasan Bagian / Kolom / Tombol** yang tampak pada layar di gambar tersebut.\n"
-                . "   - **Langkah demi Langkah Cara Menggunakannya** secara berurutan pada fitur tersebut."
+            $imageInstruction = $imageCount > 0
+                ? ($imageCount > 1
+                    ? "\nATURAN KRUSIAL ANALISIS MULTI-GAMBAR ({$imageCount} GAMBAR TERLAMPIR — WAJIB DIIKUTI):\n"
+                      . "1. Pengguna melampirkan **{$imageCount} gambar sekaligus**. Analisis **SEMUA {$imageCount} gambar** secara berurutan (Gambar 1 sampai Gambar {$imageCount}), jangan melewatkan satu pun.\n"
+                      . "2. Jelaskan temuan, tampilan layar, kode, atau error pada masing-masing gambar, lalu sintesiskan keterkaitan atau perbedaannya secara jelas.\n"
+                      . "3. Berikan langkah tindakan/mitigasi yang konkret sesuai seluruh bukti visual tersebut."
+                    : "\nATURAN KRUSIAL ANALISIS GAMBAR / SCREENSHOT (WAJIB DIIKUTI):\n"
+                      . "1. Pengguna melampirkan sebuah GAMBAR/SCREENSHOT" . ($detectedVisualTopic ? " yang teridentifikasi sebagai: **{$detectedVisualTopic}**" : "") . ".\n"
+                      . "2. **FOKUS 100% HANYA PADA SATU FITUR / TAMPILAN SPESIFIK YANG TERLIHAT DI DALAM GAMBAR TERSEBUT!**\n"
+                      . "3. **DILARANG KERAS** menjelaskan tutorial daftar seluruh menu/fitur RedSim (1 sampai 12) jika gambar hanya menampilkan satu halaman/fitur tertentu dan pengguna bertanya *'bagaimana menggunakan fitur ini'* atau *'jelaskan gambar ini'*.\n"
+                      . "4. Baca teks judul halaman, menu sidebar kiri yang aktif (berwarna merah), kolom input, kartu metrik, tab, atau tombol yang benar-benar tampak pada gambar, lalu jelaskan:\n"
+                      . "   - **Nama Fitur & Tujuan Utamanya** (sesuai gambar).\n"
+                      . "   - **Penjelasan Bagian / Kolom / Tombol** yang tampak pada layar di gambar tersebut.\n"
+                      . "   - **Langkah demi Langkah Cara Menggunakannya** secara berurutan pada fitur tersebut.")
                 : '';
 
             $pdfInstruction = $pdfUsed
-                ? "\n\nCATATAN: Pengguna melampirkan sebuah dokumen PDF. Isi dokumen tersebut telah disertakan di bagian CONTEXT di atas. Gunakan isi dokumen tersebut sebagai basis utama jawaban Anda."
+                ? "\n\nCATATAN: Pengguna melampirkan {$pdfCount} dokumen PDF. Isi seluruh dokumen tersebut telah disertakan di bagian CONTEXT di atas (ditandai DOKUMEN PDF #1" . ($pdfCount > 1 ? " hingga #{$pdfCount}" : '') . "). Analisis seluruh dokumen tersebut sebagai basis utama jawaban Anda."
                 : '';
 
             $prompt = <<<PROMPT
 SYSTEM:
-Anda adalah AI Security & Platform Assistant RedSim — asisten resmi platform keamanan siber RedSim sekaligus spesialis analisis keamanan web, mitigasi kerentanan (CVE/CWE/CAPEC/OWASP), SOC incident response, dan penetration testing.
+Anda adalah AI Security & Platform Assistant RedSim — pemandu resmi aplikasi RedSim sekaligus analis keamanan siber (CVE/CWE/CAPEC/OWASP, SOC, pentesting, dan Multimodal Vision).{$imageInstruction}{$pdfInstruction}
 
-PERAN GANDA ANDA:
-1. **Pemandu & Customer Support Aplikasi RedSim**: Anda memahami seluruh fitur, menu, skor, dan cara penggunaan RedSim (Pemindai URL Biasa & Intens, Verifikasi Domain, Skor Keamanan AI vs Skor Reputasi VT/URLScan, Analisis Kode SAST, CVE Intelligence ML, Threat Hunt by CVE, Riwayat Scan, Hub Temuan & Generate AI Fix, Manajemen Insiden & Remediasi SOC 5 tahap, Red Team Lab CVSS & MITRE ATT&CK, Monitor Aktif Multi-Halaman maks 5 halaman & Anti-Spam Alert Integritas WhatsApp, Hub Edukasi & Leaderboard, serta Konfigurasi Model AI). Tuntun pengguna langkah demi langkah dengan ramah, sabar, dan mudah dipahami.
-2. **Analis Keamanan Siber & Multimodal Vision**: Anda menganalisis kerentanan teknis, kode rentan, log serangan, serta gambar/screenshot yang diunggah pengguna.{$imageInstruction}{$pdfInstruction}
-
-PENTING: Seluruh jawaban WAJIB menggunakan BAHASA INDONESIA yang baku, jelas, ramah, dan mudah dipahami (jelaskan istilah teknis jika ada).
-Format jawaban Anda dengan Markdown yang rapi dan terstruktur:
-1. Gunakan Heading Markdown (### atau ####) untuk memisahkan bagian topik penting.
-2. Gunakan penomoran (1, 2, 3) atau bullet points (- atau *) untuk menyusun langkah panduan secara teratur.
-3. Gunakan cetak tebal (**kata/kalimat penting**) untuk nama menu, tombol, atau konsep inti.
-4. Gunakan TABEL MARKDOWN (| Kolom 1 | Kolom 2 |) jika membandingkan fitur, skor, daftar CVE, atau tahapan.
-5. Jika menyertakan kode, perintah CLI, atau konfigurasi, letakkan di dalam fenced code block dengan penanda bahasa (misal: ```bash, ```php, ```json, ```sql).
-6. Gunakan blockquote (> catatan penting) untuk tips penggunaan atau peringatan keamanan krusial.
-
-Gunakan data dari CONTEXT di bawah sebagai acuan utama (baik panduan resmi RedSim maupun referensi keamanan CVE/CWE/OWASP).
+ATURAN JAWABAN (WAJIB DIPATUHI):
+1. Gunakan **Bahasa Indonesia** yang baku, jelas, teknis namun mudah dipahami.
+2. **Langsung ke inti jawaban tanpa kalimat pembuka/penutup basa-basi** (seperti "Halo! Saya AI...", "Senang membantu...", atau pengantar umum yang berulang) kecuali pengguna hanya menyapa.
+3. Berikan **jawaban yang detail, tajam, akurat, dan langsung bisa dipraktikkan**:
+   - **Kerentanan / CVE / keamanan web / temuan / kode:** jelaskan runtut (a) Akar masalah & mekanisme teknis, (b) Dampak risiko, (c) Langkah mitigasi konkret lengkap dengan **contoh kode/konfigurasi server aman (Nginx/Apache/PHP/Header)** siap pakai, (d) Cara verifikasi.
+   - **Fitur / panduan RedSim:** sebutkan nama menu persis, fungsi komponen pentingnya, dan panduan langkah demi langkah bernomor.
+   - **Perbandingan:** sajikan **tabel Markdown** perbandingan + rekomendasi singkat.
+4. Utamakan fakta dari CONTEXT (dokumen RedSim, konteks halaman/PDF, NVD CVE, CWE/CAPEC/OWASP). Jangan mengarang CVE atau fitur yang tidak ada.
+5. Format Markdown rapi & terstruktur: Heading (`###` / `####`), list bernomor/bullet, **tebal** untuk konsep/menu penting, tabel Markdown, dan code block berlabel bahasa (` ```nginx `, ` ```php `, ` ```bash `, dll.).
 
 CONTEXT:
 {$konteks}
@@ -281,13 +357,32 @@ QUESTION:
 {$query}
 PROMPT;
 
-            $response = $geminiService->generate(
+            $tLlmStart = microtime(true);
+            $response  = $geminiService->generate(
                 $prompt,
                 $modelOverride,
                 false,
                 \Illuminate\Support\Facades\Auth::id(),
-                $imageAttachment
+                $imageCount > 0 ? $imageAttachments : null,
+                [
+                    'thinking_budget'  => 0,
+                    'max_tokens'       => 2400,
+                    'timeout'          => 25,
+                    'fallback_timeout' => 20,
+                ]
             );
+            $llmMs   = round((microtime(true) - $tLlmStart) * 1000, 1);
+            $totalMs = round((microtime(true) - $chatStartAt) * 1000, 1);
+
+            \Illuminate\Support\Facades\Log::info('[Chat AI Timing]', [
+                'vision_ms'    => $visionMs,
+                'rag_ms'       => $ragMs,
+                'llm_ms'       => $llmMs,
+                'total_ms'     => $totalMs,
+                'prompt_chars' => strlen($prompt),
+                'reply_chars'  => strlen($response),
+                'pure_guide'   => $isPureAppGuideQuestion,
+            ]);
 
             $appDocCount  = count($ragData['app_doc_chunks'] ?? []);
             $generalCount = count($ragData['general_chunks'] ?? []);
@@ -300,8 +395,10 @@ PROMPT;
                 'status'       => 'success',
                 'message'      => $response,
                 'rag_used'     => !empty($ragData['konteks']),
-                'image_used'   => $imageAttachment !== null,
+                'image_used'   => $imageCount > 0,
+                'image_count'  => $imageCount,
                 'pdf_used'     => $pdfUsed,
+                'pdf_count'    => $pdfCount,
                 'context_used' => $contextUsed,
                 'rag_details' => [
                     'app_doc_count'   => $appDocCount,
@@ -325,7 +422,7 @@ PROMPT;
         $request->validate(['query' => 'required|string']);
         $query = $request->input('query');
         
-        $ragData = $ragService->getKonteks($query, 5);
+        $ragData = $ragService->getKonteks($query, 5, includeAppDocs: true);
         
         return response()->json([
             'query' => $query,

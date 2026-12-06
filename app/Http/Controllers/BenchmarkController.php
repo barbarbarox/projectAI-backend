@@ -4,10 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Models\Scan;
 use App\Models\Temuan;
-use Illuminate\Support\Facades\DB;
 
 class BenchmarkController extends Controller
 {
+    private const SEVERITY_MAP = [
+        'kritis'   => 'CRITICAL', 'critical' => 'CRITICAL',
+        'tinggi'   => 'HIGH',     'high'     => 'HIGH',
+        'sedang'   => 'MEDIUM',   'medium'   => 'MEDIUM',
+        'rendah'   => 'LOW',      'low'      => 'LOW',
+        'info'     => 'NONE',     'none'     => 'NONE',
+    ];
+
+    private function normalizeSeverity(?string $raw): string
+    {
+        $key = strtolower(trim((string) $raw));
+        return self::SEVERITY_MAP[$key] ?? strtoupper($key);
+    }
+
     public function index()
     {
         // ──────────────────────────────────────────────────────────
@@ -18,28 +31,21 @@ class BenchmarkController extends Controller
         $totalScans      = Scan::where('status', 'selesai')->count();
 
         // ──────────────────────────────────────────────────────────
-        // 2. AGREEMENT RATE  (LLM == ML setelah normalisasi)
+        // 2. AGREEMENT RATE (LLM == ML setelah normalisasi bahasa)
         // ──────────────────────────────────────────────────────────
-        $severityMap = [
-            'kritis' => 'CRITICAL', 'critical' => 'CRITICAL',
-            'tinggi' => 'HIGH',     'high'     => 'HIGH',
-            'sedang' => 'MEDIUM',   'medium'   => 'MEDIUM',
-            'rendah' => 'LOW',      'low'      => 'LOW',
-        ];
-
         $temuanDenganML = Temuan::whereNotNull('ml_predicted_severity')
             ->whereNotNull('tingkat_keparahan')
-            ->get(['tingkat_keparahan', 'ml_predicted_severity', 'ml_confidence', 'konsensus_severity']);
+            ->get(['tipe', 'tingkat_keparahan', 'ml_predicted_severity', 'ml_confidence', 'konsensus_severity']);
 
         $agreeCount = 0;
         foreach ($temuanDenganML as $t) {
-            $llmNorm = strtoupper($severityMap[strtolower($t->tingkat_keparahan)] ?? $t->tingkat_keparahan);
-            $mlNorm  = strtoupper($t->ml_predicted_severity);
-            if ($llmNorm === $mlNorm) $agreeCount++;
+            if ($this->normalizeSeverity($t->tingkat_keparahan) === $this->normalizeSeverity($t->ml_predicted_severity)) {
+                $agreeCount++;
+            }
         }
 
-        $totalCompared  = $temuanDenganML->count();
-        $agreementRate  = $totalCompared > 0 ? round(($agreeCount / $totalCompared) * 100, 1) : 0;
+        $totalCompared   = $temuanDenganML->count();
+        $agreementRate   = $totalCompared > 0 ? round(($agreeCount / $totalCompared) * 100, 1) : 0;
         $avgMlConfidence = $totalCompared > 0
             ? round($temuanDenganML->avg('ml_confidence') * 100, 1)
             : 0;
@@ -47,24 +53,20 @@ class BenchmarkController extends Controller
         // ──────────────────────────────────────────────────────────
         // 3. DISTRIBUSI SEVERITY — LLM vs ML
         // ──────────────────────────────────────────────────────────
-        $sevOrder  = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE'];
+        $sevOrder = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE'];
 
-        $llmDist = [];
-        $mlDist  = [];
-        foreach ($sevOrder as $sev) {
-            $llmDist[$sev] = 0;
-            $mlDist[$sev]  = 0;
-        }
+        $llmDist = array_fill_keys($sevOrder, 0);
+        $mlDist  = array_fill_keys($sevOrder, 0);
 
         foreach ($temuanDenganML as $t) {
-            $llm = strtoupper($severityMap[strtolower($t->tingkat_keparahan)] ?? $t->tingkat_keparahan);
-            $ml  = strtoupper($t->ml_predicted_severity);
+            $llm = $this->normalizeSeverity($t->tingkat_keparahan);
+            $ml  = $this->normalizeSeverity($t->ml_predicted_severity);
             if (isset($llmDist[$llm])) $llmDist[$llm]++;
             if (isset($mlDist[$ml]))   $mlDist[$ml]++;
         }
 
         // ──────────────────────────────────────────────────────────
-        // 4. CONFUSION MATRIX (LLM-axis vs ML-axis)
+        // 4. AGREEMENT MATRIX (LLM-axis vs ML-axis) + COHEN'S KAPPA
         // ──────────────────────────────────────────────────────────
         $confusionMatrix = [];
         $labels = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
@@ -73,11 +75,46 @@ class BenchmarkController extends Controller
                 $confusionMatrix[$l][$m] = 0;
             }
         }
+
+        $matrixTotal = 0;
         foreach ($temuanDenganML as $t) {
-            $llm = strtoupper($severityMap[strtolower($t->tingkat_keparahan)] ?? $t->tingkat_keparahan);
-            $ml  = strtoupper($t->ml_predicted_severity);
-            if (in_array($llm, $labels) && in_array($ml, $labels)) {
+            $llm = $this->normalizeSeverity($t->tingkat_keparahan);
+            $ml  = $this->normalizeSeverity($t->ml_predicted_severity);
+            if (in_array($llm, $labels, true) && in_array($ml, $labels, true)) {
                 $confusionMatrix[$llm][$ml]++;
+                $matrixTotal++;
+            }
+        }
+
+        // Hitung Cohen's Kappa (κ) — reliabilitas antar-penilai (inter-rater agreement)
+        $cohenKappa = null;
+        $kappaLabel = 'Belum cukup data';
+        if ($matrixTotal > 0) {
+            $observedAgree = 0;
+            $expectedChance = 0.0;
+            foreach ($labels as $cls) {
+                $observedAgree += $confusionMatrix[$cls][$cls];
+                $rowSum = array_sum($confusionMatrix[$cls]);
+                $colSum = 0;
+                foreach ($labels as $r) {
+                    $colSum += $confusionMatrix[$r][$cls];
+                }
+                $expectedChance += ($rowSum / $matrixTotal) * ($colSum / $matrixTotal);
+            }
+            $po = $observedAgree / $matrixTotal;
+            if ((1.0 - $expectedChance) > 1e-9) {
+                $cohenKappa = round(($po - $expectedChance) / (1.0 - $expectedChance), 3);
+                $kappaLabel = match (true) {
+                    $cohenKappa >= 0.81 => 'Kesepakatan sangat kuat',
+                    $cohenKappa >= 0.61 => 'Kesepakatan kuat',
+                    $cohenKappa >= 0.41 => 'Kesepakatan sedang',
+                    $cohenKappa >= 0.21 => 'Kesepakatan cukup',
+                    $cohenKappa >= 0.0  => 'Kesepakatan lemah',
+                    default             => 'Di bawah kebetulan',
+                };
+            } else {
+                $cohenKappa = 1.0;
+                $kappaLabel = 'Kesepakatan penuh';
             }
         }
 
@@ -97,30 +134,42 @@ class BenchmarkController extends Controller
             $dayTotal = $rows->count();
             $dayAgree = 0;
             foreach ($rows as $t) {
-                $llmN = strtoupper($severityMap[strtolower($t->tingkat_keparahan)] ?? $t->tingkat_keparahan);
-                $mlN  = strtoupper($t->ml_predicted_severity);
-                if ($llmN === $mlN) $dayAgree++;
+                if ($this->normalizeSeverity($t->tingkat_keparahan) === $this->normalizeSeverity($t->ml_predicted_severity)) {
+                    $dayAgree++;
+                }
             }
 
             $trend[] = [
-                'label'     => $label,
-                'total'     => $dayTotal,
-                'agree'     => $dayAgree,
-                'rate'      => $dayTotal > 0 ? round(($dayAgree / $dayTotal) * 100, 1) : null,
+                'label' => $label,
+                'total' => $dayTotal,
+                'agree' => $dayAgree,
+                'rate'  => $dayTotal > 0 ? round(($dayAgree / $dayTotal) * 100, 1) : null,
             ];
         }
 
         // ──────────────────────────────────────────────────────────
-        // 6. TIPE TEMUAN — mana yang paling sering "differ"
+        // 6. TIPE TEMUAN — paling sering "differ" (TERNORMALISASI)
+        //    Sebelumnya query SQL membandingkan label Inggris vs Indonesia
+        //    tanpa pemetaan sehingga 100% temuan terhitung berbeda.
         // ──────────────────────────────────────────────────────────
-        $differByType = Temuan::select('tipe', DB::raw('count(*) as total'))
-            ->whereNotNull('ml_predicted_severity')
-            ->whereNotNull('tingkat_keparahan')
-            ->whereRaw("UPPER(ml_predicted_severity) != UPPER(tingkat_keparahan)")
-            ->groupBy('tipe')
-            ->orderByDesc('total')
-            ->limit(5)
-            ->get();
+        $differCounts = [];
+        $typeTotals   = [];
+        foreach ($temuanDenganML as $t) {
+            $tipe = trim((string) ($t->tipe ?: 'lainnya'));
+            $typeTotals[$tipe] = ($typeTotals[$tipe] ?? 0) + 1;
+            if ($this->normalizeSeverity($t->tingkat_keparahan) !== $this->normalizeSeverity($t->ml_predicted_severity)) {
+                $differCounts[$tipe] = ($differCounts[$tipe] ?? 0) + 1;
+            }
+        }
+        arsort($differCounts);
+        $differByType = collect(array_slice($differCounts, 0, 5, true))
+            ->map(fn ($count, $tipe) => (object) [
+                'tipe'       => $tipe,
+                'total'      => $count,
+                'total_tipe' => $typeTotals[$tipe] ?? $count,
+                'differ_pct' => ($typeTotals[$tipe] ?? 0) > 0 ? round(($count / $typeTotals[$tipe]) * 100, 1) : 0,
+            ])
+            ->values();
 
         // ──────────────────────────────────────────────────────────
         // 7. SCAN TERBARU dengan DATA ML
@@ -129,15 +178,14 @@ class BenchmarkController extends Controller
                 $q->whereNotNull('ml_predicted_severity');
             }])
             ->where('status', 'selesai')
-            ->whereHas('temuan', fn($q) => $q->whereNotNull('ml_predicted_severity'))
+            ->whereHas('temuan', fn ($q) => $q->whereNotNull('ml_predicted_severity'))
             ->latest('selesai_at')
             ->limit(5)
             ->get()
-            ->map(function ($scan) use ($severityMap) {
+            ->map(function ($scan) {
                 $temuanML = $scan->temuan;
-                $agree = $temuanML->filter(function ($t) use ($severityMap) {
-                    $llm = strtoupper($severityMap[strtolower($t->tingkat_keparahan)] ?? $t->tingkat_keparahan);
-                    return $llm === strtoupper($t->ml_predicted_severity);
+                $agree = $temuanML->filter(function ($t) {
+                    return $this->normalizeSeverity($t->tingkat_keparahan) === $this->normalizeSeverity($t->ml_predicted_severity);
                 })->count();
                 $total = $temuanML->count();
                 return [
@@ -151,7 +199,7 @@ class BenchmarkController extends Controller
 
         return view('benchmark.index', compact(
             'totalTemuan', 'totalMlPrediksi', 'totalScans', 'totalCompared',
-            'agreementRate', 'avgMlConfidence',
+            'agreementRate', 'avgMlConfidence', 'cohenKappa', 'kappaLabel',
             'llmDist', 'mlDist', 'sevOrder', 'labels',
             'confusionMatrix', 'trend', 'differByType', 'recentScans'
         ));
@@ -162,13 +210,6 @@ class BenchmarkController extends Controller
      */
     public function exportCsv()
     {
-        $severityMap = [
-            'kritis' => 'CRITICAL', 'critical' => 'CRITICAL',
-            'tinggi' => 'HIGH',     'high'     => 'HIGH',
-            'sedang' => 'MEDIUM',   'medium'   => 'MEDIUM',
-            'rendah' => 'LOW',      'low'      => 'LOW',
-        ];
-
         $rows = Temuan::with('scan:id,target,tipe_scan,selesai_at')
             ->whereNotNull('ml_predicted_severity')
             ->whereNotNull('tingkat_keparahan')
@@ -181,17 +222,17 @@ class BenchmarkController extends Controller
             'Content-Disposition' => 'attachment; filename="redsim_benchmark_' . now()->format('YmdHis') . '.csv"',
         ];
 
-        $callback = function () use ($rows, $severityMap) {
+        $callback = function () use ($rows) {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, [
                 'scan_id', 'target', 'tipe_scan', 'tipe_temuan',
                 'llm_severity', 'llm_severity_normalized',
                 'ml_severity', 'ml_confidence',
-                'konsensus_severity', 'agreement', 'created_at'
+                'konsensus_severity', 'agreement', 'created_at',
             ]);
             foreach ($rows as $t) {
-                $llmNorm = strtoupper($severityMap[strtolower($t->tingkat_keparahan)] ?? $t->tingkat_keparahan);
-                $mlNorm  = strtoupper($t->ml_predicted_severity);
+                $llmNorm = $this->normalizeSeverity($t->tingkat_keparahan);
+                $mlNorm  = $this->normalizeSeverity($t->ml_predicted_severity);
                 fputcsv($handle, [
                     $t->scan_id,
                     $t->scan->target ?? '',

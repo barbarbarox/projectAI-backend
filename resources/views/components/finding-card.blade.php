@@ -23,32 +23,45 @@
         'sedang' => 'Medium',  'rendah' => 'Low', 'info' => 'Info',
         default  => $temuan->tingkat_keparahan ?? '-'
     };
+
+    $cvss     = $temuan->cvss_detail;
+    $cvssTone = $cvss['tone'];
+    $cvssPct  = min(100, max(0, ((float) $cvss['score'] / 10) * 100));
+    $showSummarySeparately = trim((string) $cvss['penjelasan']) !== trim((string) $cvss['summary_id']);
 @endphp
 
-<div style="border-radius:var(--rs-r-lg);background:var(--rs-surface-1);border:1px solid var(--rs-border);overflow:hidden;" x-data="{ buka: false }">
-    <button @click="buka = !buka" class="w-full text-left" style="padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;transition:background 0.15s;" onmouseover="this.style.background='color-mix(in srgb, var(--rs-surface-2) 60%, transparent)'" onmouseout="this.style.background='transparent'">
-        <div style="display:flex;align-items:center;gap:0.75rem;flex:1;min-width:0;">
+<div style="border-radius:var(--rs-r-lg);background:var(--rs-surface-1);border:1px solid var(--rs-border);border-left:3px solid {{ $cvssTone['color'] }};overflow:hidden;" x-data="{ buka: false }">
+    <button @click="buka = !buka" class="w-full text-left" style="padding:0.875rem 1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;transition:background 0.15s;" onmouseover="this.style.background='color-mix(in srgb, var(--rs-surface-2) 60%, transparent)'" onmouseout="this.style.background='transparent'">
+        <div style="display:flex;align-items:center;gap:0.625rem;flex:1 1 200px;min-width:0;">
             <x-rs-severity-chip :severity="$temuan->tingkat_keparahan" />
-            <div style="min-width:0;">
-                <p style="font-size:0.875rem;font-weight:500;color:var(--rs-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $temuan->judul }}</p>
-                <p style="font-size:0.75rem;color:var(--rs-text-3);margin-top:0.125rem;">
-                    @if($temuan->cwe_id) · {{ $temuan->cwe_id }} @endif
+            <div style="min-width:0;flex:1;">
+                <p style="font-size:0.875rem;font-weight:500;color:var(--rs-text);overflow-wrap:anywhere;word-break:break-word;" class="line-clamp-2 sm:truncate">{{ $temuan->judul }}</p>
+                <p style="font-size:0.75rem;color:var(--rs-text-3);margin-top:0.125rem;display:flex;flex-wrap:wrap;gap:0.375rem;align-items:center;">
+                    @if($temuan->cwe_id) <span class="font-mono">{{ $temuan->cwe_id }}</span> @endif
                     @if($temuan->cve_id)
-                        · <a href="{{ route('analisis.cve-intel') }}?cve={{ urlencode($temuan->cve_id) }}"
-                             target="_blank"
-                             @click.stop
-                             style="color:var(--rs-red-400);font-family:var(--rs-font-mono);font-weight:500;display:inline-flex;align-items:center;gap:0.125rem;transition:color 0.15s;text-decoration:none;"
-                             onmouseover="this.style.textDecoration='underline'"
-                             onmouseout="this.style.textDecoration='none'"
-                             title="Buka di CVE Intelligence Dashboard">
-                             {{ $temuan->cve_id }}
-                             <svg style="width:0.625rem;height:0.625rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                           </a>
+                        <a href="{{ route('analisis.cve-intel') }}?cve={{ urlencode($temuan->cve_id) }}"
+                           target="_blank"
+                           @click.stop
+                           style="color:var(--rs-red-400);font-family:var(--rs-font-mono);font-weight:500;display:inline-flex;align-items:center;gap:0.125rem;transition:color 0.15s;text-decoration:none;"
+                           onmouseover="this.style.textDecoration='underline'"
+                           onmouseout="this.style.textDecoration='none'"
+                           title="Buka di CVE Intelligence Dashboard">
+                           {{ $temuan->cve_id }}
+                           <svg style="width:0.625rem;height:0.625rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                         </a>
                     @endif
+                    <span class="hidden md:inline-block font-mono" style="font-size:0.6875rem;color:var(--rs-text-3);padding:0.0625rem 0.375rem;border-radius:var(--rs-r-xs);background:var(--rs-surface-2);border:1px solid var(--rs-border-subtle);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $cvss['vector_string'] }}</span>
                 </p>
             </div>
         </div>
-        <div style="display:flex;align-items:center;gap:0.5rem;flex-shrink:0;margin-left:0.75rem;">
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-shrink:0;margin-left:auto;justify-content:flex-end;">
+            {{-- Badge Skor CVSS v3.1 Terpisah (langsung terlihat pada header temuan) --}}
+            <span class="rs-cvss-pill rs-tabular"
+                  style="background:{{ $cvssTone['bg'] }};color:{{ $cvssTone['text'] }};border:1px solid {{ $cvssTone['border'] }};"
+                  title="Skor CVSS v3.1: {{ $cvss['score_formatted'] }}/10.0 ({{ $cvss['severity_id'] }}) — {{ $cvss['vector_string'] }}">
+                {!! \App\Support\RsUi::renderIcon($cvssTone['icon'], 12) !!}
+                <span>CVSS {{ $cvss['score_formatted'] }}</span>
+            </span>
             {{-- ML Badge kecil di header (hanya jika ML ada) --}}
             @if($temuan->ml_predicted_severity)
                 <x-ml-ensemble-badge :prediction="$temuan->ml_result ?? null" />
@@ -64,7 +77,7 @@
                     </span>
                 @endif
             @endif
-            <svg style="width:1.25rem;height:1.25rem;color:var(--rs-text-3);transition:transform 0.2s;" :style="buka && 'transform:rotate(180deg)'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 9l-7 7-7-7"/></svg>
+            <svg class="w-4 h-4 shrink-0 transition-transform duration-200" width="16" height="16" style="color:var(--rs-text-3);" :class="buka ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 9l-7 7-7-7"/></svg>
         </div>
     </button>
 
@@ -74,7 +87,7 @@
         @if($temuan->deskripsi)
         <div style="padding-top:1rem;">
             <h4 style="font-size:0.75rem;font-weight:600;color:var(--rs-text-2);margin-bottom:0.5rem;">Deskripsi</h4>
-            <p style="font-size:0.875rem;color:var(--rs-text-2);">{{ $temuan->deskripsi }}</p>
+            <p style="font-size:0.875rem;color:var(--rs-text-2);overflow-wrap:anywhere;word-break:break-word;line-height:1.6;">{{ $temuan->deskripsi }}</p>
         </div>
         @endif
 
@@ -103,6 +116,177 @@
         @endif
 
         {{-- ══════════════════════════════════════════════════════
+             PENILAIAN CVSS v3.1 TERPISAH — Skor, Vector String,
+             Keterangan Penjelasan, & Rincian 8 Metrik FIRST v3.1
+             ══════════════════════════════════════════════════════ --}}
+        <div class="rs-cvss-panel"
+             style="border-left:3px solid {{ $cvssTone['color'] }};"
+             x-data="{
+                 copied: false,
+                 copyVector(text) {
+                     if (navigator.clipboard && window.isSecureContext) {
+                         navigator.clipboard.writeText(text).then(() => { this.copied = true; setTimeout(() => this.copied = false, 2000); });
+                     } else {
+                         const ta = document.createElement('textarea');
+                         ta.value = text;
+                         ta.style.position = 'fixed';
+                         ta.style.opacity = '0';
+                         document.body.appendChild(ta);
+                         ta.select();
+                         try { document.execCommand('copy'); this.copied = true; setTimeout(() => this.copied = false, 2000); } catch (e) {}
+                         document.body.removeChild(ta);
+                     }
+                 }
+             }">
+            {{-- Header Panel CVSS --}}
+            <div class="rs-cvss-head">
+                <div style="display:flex;align-items:center;gap:0.5rem;min-width:0;">
+                    <svg style="width:1rem;height:1rem;flex-shrink:0;color:{{ $cvssTone['color'] }};" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                    <h4 style="font-size:0.8125rem;font-weight:600;color:var(--rs-text);margin:0;">Skor CVSS v3.1 &amp; Analisis Vektor</h4>
+                </div>
+                <span style="font-size:0.6875rem;color:var(--rs-text-3);">{{ $cvss['source_label'] }}</span>
+            </div>
+
+            {{-- Strip Utama: Skor Numerik + Vector String --}}
+            <div class="rs-cvss-hero">
+                {{-- Kiri: Angka Skor + Skala Visual + Sub-Skor --}}
+                <div class="rs-cvss-score-box">
+                    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+                        <div style="display:flex;align-items:baseline;gap:0.25rem;">
+                            <span class="rs-tabular" style="font-size:2rem;line-height:1.1;font-weight:700;letter-spacing:-0.01em;color:{{ $cvssTone['color'] }};">{{ $cvss['score_formatted'] }}</span>
+                            <span class="rs-tabular" style="font-size:0.8125rem;color:var(--rs-text-3);">/ 10.0</span>
+                        </div>
+                        <span class="rs-cvss-pill"
+                              style="background:{{ $cvssTone['bg'] }};color:{{ $cvssTone['text'] }};border:1px solid {{ $cvssTone['border'] }};">
+                            {!! \App\Support\RsUi::renderIcon($cvssTone['icon'], 12) !!}
+                            <span>{{ $cvss['severity_id'] }} ({{ $cvss['severity'] }})</span>
+                        </span>
+                    </div>
+
+                    {{-- Bar Skala 0–10 FIRST v3.1 --}}
+                    <div style="margin-top:0.75rem;" aria-label="Posisi skor CVSS {{ $cvss['score_formatted'] }} dari 10">
+                        <div class="rs-cvss-scale-track">
+                            <span style="width:39%;background:color-mix(in srgb,var(--rs-sev-low) 45%,transparent);"></span>
+                            <span style="width:30%;background:color-mix(in srgb,var(--rs-sev-medium) 45%,transparent);"></span>
+                            <span style="width:20%;background:color-mix(in srgb,var(--rs-sev-high) 45%,transparent);"></span>
+                            <span style="width:11%;background:color-mix(in srgb,var(--rs-sev-critical) 55%,transparent);"></span>
+                            <i class="rs-cvss-scale-marker" style="left:calc({{ number_format($cvssPct, 1, '.', '') }}% - 5px);background:{{ $cvssTone['color'] }};"></i>
+                        </div>
+                        <div class="rs-cvss-scale-labels rs-tabular">
+                            <span>0.0</span>
+                            <span>4.0</span>
+                            <span>7.0</span>
+                            <span>9.0</span>
+                            <span>10.0</span>
+                        </div>
+                    </div>
+
+                    {{-- Sub-Skor FIRST v3.1 --}}
+                    <div class="rs-cvss-subscores">
+                        <div>
+                            <span style="color:var(--rs-text-3);">Exploitability (ESC)</span>
+                            <strong class="rs-tabular" style="color:var(--rs-text);">{{ number_format($cvss['esc'], 2) }}</strong>
+                        </div>
+                        <div>
+                            <span style="color:var(--rs-text-3);">Impact (ISS)</span>
+                            <strong class="rs-tabular" style="color:var(--rs-text);">{{ number_format($cvss['iss'], 3) }}</strong>
+                        </div>
+                        <div>
+                            <span style="color:var(--rs-text-3);">Impact Score</span>
+                            <strong class="rs-tabular" style="color:var(--rs-text);">{{ number_format($cvss['impact_score'], 2) }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Kanan: Vector String & Tombol Aksi --}}
+                <div class="rs-cvss-vector-box">
+                    <div style="font-size:0.75rem;font-weight:600;color:var(--rs-text-2);margin-bottom:0.375rem;">
+                        Vector String (CVSS v3.1)
+                    </div>
+                    <div class="rs-cvss-vector-code">{{ $cvss['vector_string'] }}</div>
+
+                    <div class="rs-cvss-actions">
+                        <button type="button"
+                                @click="copyVector({{ json_encode($cvss['vector_string']) }})"
+                                class="rs-cvss-btn">
+                            <svg x-show="!copied" style="width:0.875rem;height:0.875rem;flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                            <svg x-show="copied" style="width:0.875rem;height:0.875rem;flex-shrink:0;color:var(--rs-success);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span x-text="copied ? 'Vector Tersalin' : 'Salin Vector'">Salin Vector</span>
+                        </button>
+                        <a href="{{ route('red-team-lab') }}?vector={{ urlencode($cvss['vector_string']) }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="rs-cvss-btn">
+                            <svg style="width:0.875rem;height:0.875rem;flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                            <span>Buka di Kalkulator CVSS</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Keterangan Penjelasan Skor & Vektor --}}
+            <div class="rs-cvss-explain">
+                <div style="font-size:0.75rem;font-weight:600;color:var(--rs-text);margin-bottom:0.25rem;">
+                    Keterangan Penjelasan Skor &amp; Vektor
+                </div>
+                <p style="font-size:0.8125rem;line-height:1.6;color:var(--rs-text-2);margin:0;overflow-wrap:anywhere;">
+                    {{ $cvss['penjelasan'] }}
+                </p>
+                @if($showSummarySeparately)
+                <p style="font-size:0.75rem;line-height:1.55;color:var(--rs-text-3);margin:0.5rem 0 0 0;padding-top:0.5rem;border-top:1px solid var(--rs-border-subtle);overflow-wrap:anywhere;">
+                    <strong style="color:var(--rs-text-2);">Pembacaan 8 metrik vektor:</strong> {{ $cvss['summary_id'] }}
+                </p>
+                @endif
+            </div>
+
+            {{-- Rincian 8 Metrik Vector String --}}
+            <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.375rem;margin-bottom:0.5rem;">
+                    <span style="font-size:0.75rem;font-weight:600;color:var(--rs-text-2);">Rincian 8 Metrik Vector String</span>
+                    <span style="font-size:0.6875rem;color:var(--rs-text-3);">Eksploitabilitas (AV, AC, PR, UI) · Cakupan (S) · Dampak (C, I, A)</span>
+                </div>
+                <div class="rs-cvss-metrics-grid">
+                    @foreach($cvss['components'] as $code => $comp)
+                    @php
+                        $lvlColor = match ($comp['level'] ?? 'low') {
+                            'high'   => 'var(--rs-sev-high)',
+                            'medium' => 'var(--rs-sev-medium)',
+                            'low'    => 'var(--rs-sev-low)',
+                            default  => 'var(--rs-text-3)',
+                        };
+                    @endphp
+                    <div class="rs-cvss-metric-card">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.375rem;margin-bottom:0.25rem;">
+                            <span style="font-size:0.75rem;font-weight:600;color:var(--rs-text-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ $comp['name'] }} ({{ $comp['name_id'] }})">{{ $comp['name_id'] }}</span>
+                            <span class="font-mono rs-cvss-code-tag" style="color:{{ $lvlColor }};border-color:color-mix(in srgb,{{ $lvlColor }} 38%,transparent);background:color-mix(in srgb,{{ $lvlColor }} 10%,transparent);">{{ $code }}:{{ $comp['key'] }}</span>
+                        </div>
+                        <div style="font-size:0.8125rem;font-weight:600;color:var(--rs-text);line-height:1.35;">
+                            {{ $comp['label'] }}
+                            <span style="font-weight:400;font-size:0.75rem;color:var(--rs-text-3);">({{ $comp['label_id'] }})</span>
+                        </div>
+                        <p style="font-size:0.75rem;line-height:1.45;color:var(--rs-text-3);margin:0.25rem 0 0 0;overflow-wrap:anywhere;">
+                            {{ $comp['desc'] }}
+                        </p>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+
+            {{-- Legenda Skala Singkat FIRST CVSS v3.1 --}}
+            <div class="rs-cvss-legend">
+                <span>Panduan skala CVSS v3.1:</span>
+                <span><b style="color:var(--rs-sev-info);">0.0</b> Info</span>
+                <span><b style="color:var(--rs-sev-low);">0.1–3.9</b> Rendah</span>
+                <span><b style="color:var(--rs-sev-medium);">4.0–6.9</b> Sedang</span>
+                <span><b style="color:var(--rs-sev-high);">7.0–8.9</b> Tinggi</span>
+                <span><b style="color:var(--rs-sev-critical);">9.0–10.0</b> Kritis</span>
+            </div>
+        </div>
+        {{-- ══════════════════════════════ END PENILAIAN CVSS v3.1 ══════════════════════════════ --}}
+
+        {{-- ══════════════════════════════════════════════════════
              ML VERDICT CARD — Pilar 1: LLM vs Ensemble ML
              Hanya muncul jika ML service sudah mengembalikan hasil
              ══════════════════════════════════════════════════════ --}}
@@ -110,18 +294,18 @@
         <div style="border-radius:var(--rs-r-lg);border:1px solid var(--rs-border);background:var(--rs-surface-2);padding:1rem;display:flex;flex-direction:column;gap:0.75rem;">
 
             {{-- Header ML Card --}}
-            <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.375rem;">
                 <div style="display:flex;align-items:center;gap:0.5rem;">
                     <div style="width:1.5rem;height:1.5rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-red-400) 12%,transparent);border:1px solid color-mix(in srgb,var(--rs-red-400) 25%,transparent);display:flex;align-items:center;justify-content:center;">
                         <svg style="width:0.875rem;height:0.875rem;color:var(--rs-red-400);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
                     </div>
                     <span style="font-size:0.75rem;font-weight:600;color:var(--rs-text-2);">Hybrid AI Verdict</span>
                 </div>
-                <span style="font-size:0.625rem;color:var(--rs-text-3);">Ensemble ML (RF+XGB) · 297K CVE samples</span>
+                <span style="font-size:0.625rem;color:var(--rs-text-3);">Ensemble ML (RF+XGB) · 150K NVD CVE</span>
             </div>
 
             {{-- LLM vs ML columns --}}
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.75rem;">
                 {{-- LLM --}}
                 <div style="border-radius:var(--rs-r-md);padding:0.75rem;background:var(--rs-surface-3);border:1px solid var(--rs-border);">
                     <div style="display:flex;align-items:center;gap:0.375rem;margin-bottom:0.375rem;">
@@ -328,13 +512,14 @@
                 <div :style="errorMsg && errorMsg.includes('Kuota') ?
                     'display:flex;align-items:flex-start;gap:0.5rem;padding:0.625rem 0.75rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-warning) 7%,transparent);border:1px solid color-mix(in srgb,var(--rs-warning) 30%,transparent);' :
                     'display:flex;align-items:flex-start;gap:0.5rem;padding:0.625rem 0.75rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-danger) 8%,transparent);border:1px solid color-mix(in srgb,var(--rs-danger) 20%,transparent);'">
-                    <svg style="width:0.875rem;height:0.875rem;flex-shrink:0;margin-top:0.125rem;"
+                    <svg class="w-3.5 h-3.5 shrink-0 mt-0.5"
+                         width="14" height="14"
                          :style="errorMsg && errorMsg.includes('Kuota') ? 'color:var(--rs-warning);' : 'color:var(--rs-danger);'"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
                     <div style="flex:1;">
-                        <p style="font-size:0.6875rem;line-height:1.5;margin:0 0 0.375rem 0;"
+                        <p class="text-[11px] leading-relaxed mt-0 mb-1.5"
                            :style="errorMsg && errorMsg.includes('Kuota') ? 'color:var(--rs-warning);' : 'color:var(--rs-danger);'"
                            x-text="errorMsg.replace('⚠ ', '')"></p>
                         <button x-show="!errorMsg.includes('Kuota')"
@@ -557,7 +742,7 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
                     <span x-show="count === 0" class="ev-empty-hint">Belum ada bukti</span>
-                    <svg class="w-4 h-4" style="color:var(--rs-text-3);transition:transform 0.2s;" :style="open && 'transform:rotate(180deg)'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    <svg class="w-4 h-4 shrink-0 transition-transform duration-200" width="16" height="16" style="color:var(--rs-text-3);" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </div>
             </div>
 
@@ -796,7 +981,24 @@
                 @endif
             </div>
 
-            <div style="display:flex;align-items:center;gap:0.5rem;">
+            <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                @if($temuan->simulasiSerangan)
+                    <a href="{{ route('simulasi.show', [$temuan->scan_id, $temuan->simulasiSerangan->id]) }}"
+                       style="padding:0.25rem 0.625rem;border-radius:var(--rs-r-md);background:var(--rs-surface-2);color:var(--rs-text);border:1px solid var(--rs-border);font-size:0.6875rem;font-weight:600;display:inline-flex;align-items:center;gap:0.375rem;text-decoration:none;transition:border-color 0.15s;"
+                       onmouseover="this.style.borderColor='var(--rs-red-400)'"
+                       onmouseout="this.style.borderColor='var(--rs-border)'"
+                       title="Jalankan Simulasi Serangan Khusus Temuan Ini">
+                        <svg style="width:0.875rem;height:0.875rem;color:var(--rs-red-400);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>Simulasi Serangan</span>
+                    </a>
+                @elseif($temuan->scan_id)
+                    <a href="{{ route('simulasi.index', $temuan->scan_id) }}"
+                       style="padding:0.25rem 0.625rem;border-radius:var(--rs-r-md);background:var(--rs-surface-2);color:var(--rs-text-2);border:1px solid var(--rs-border);font-size:0.6875rem;font-weight:500;display:inline-flex;align-items:center;gap:0.375rem;text-decoration:none;"
+                       title="Buka Ruang Simulasi">
+                        <svg style="width:0.875rem;height:0.875rem;color:var(--rs-red-400);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/></svg>
+                        <span>Ruang Simulasi</span>
+                    </a>
+                @endif
                 @if($temuan->insiden)
                     <a href="{{ route('insiden.show', $temuan->insiden->id) }}"
                        style="padding:0.25rem 0.625rem;border-radius:var(--rs-r-md);background:color-mix(in srgb,var(--rs-warning) 10%,transparent);color:var(--rs-warning);border:1px solid color-mix(in srgb,var(--rs-warning) 30%,transparent);font-size:0.6875rem;font-family:var(--rs-font-mono);display:flex;align-items:center;gap:0.375rem;text-decoration:none;transition:background 0.15s;"
@@ -974,6 +1176,200 @@
 }
 .ev-input:focus { border-color: color-mix(in srgb, var(--rs-red-400) 40%, transparent); }
 .ev-input select, textarea.ev-input { resize: vertical; }
+
+/* ── CVSS v3.1 Dedicated Panel (Theme-aware & Responsive) ── */
+.rs-cvss-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    padding: 0.1875rem 0.5rem;
+    border-radius: var(--rs-r-xs, 4px);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+.rs-cvss-panel {
+    border-radius: var(--rs-r-md, 10px);
+    border: 1px solid var(--rs-border);
+    background: var(--rs-surface-2);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    min-width: 0;
+}
+.rs-cvss-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
+}
+.rs-cvss-hero {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    min-width: 0;
+}
+@media (min-width: 768px) {
+    .rs-cvss-hero {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    }
+}
+.rs-cvss-score-box,
+.rs-cvss-vector-box {
+    border-radius: var(--rs-r-sm, 6px);
+    background: var(--rs-surface-1);
+    border: 1px solid var(--rs-border);
+    padding: 0.875rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.rs-cvss-scale-track {
+    position: relative;
+    display: flex;
+    height: 6px;
+    border-radius: 9999px;
+    overflow: visible;
+    background: var(--rs-surface-3);
+    gap: 2px;
+}
+.rs-cvss-scale-track > span {
+    display: block;
+    height: 100%;
+    border-radius: 9999px;
+}
+.rs-cvss-scale-marker {
+    position: absolute;
+    top: -3px;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    border: 2px solid var(--rs-surface-1);
+    box-shadow: 0 0 0 1px var(--rs-border-strong);
+    pointer-events: none;
+}
+.rs-cvss-scale-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.6875rem;
+    color: var(--rs-text-3);
+    margin-top: 0.375rem;
+}
+.rs-cvss-subscores {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--rs-border-subtle);
+}
+.rs-cvss-subscores > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    font-size: 0.6875rem;
+    min-width: 0;
+}
+.rs-cvss-subscores strong {
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+.rs-cvss-vector-code {
+    font-family: var(--rs-font-mono, ui-monospace, monospace);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--rs-text);
+    background: var(--rs-surface-3);
+    border: 1px solid var(--rs-border);
+    border-radius: var(--rs-r-sm, 6px);
+    padding: 0.625rem 0.75rem;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+}
+.rs-cvss-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.625rem;
+}
+.rs-cvss-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 36px;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--rs-r-sm, 6px);
+    border: 1px solid var(--rs-border);
+    background: var(--rs-surface-2);
+    color: var(--rs-text-2);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.rs-cvss-btn:hover {
+    background: var(--rs-surface-3);
+    border-color: var(--rs-border-strong);
+    color: var(--rs-text);
+}
+@media (pointer: coarse) {
+    .rs-cvss-btn { min-height: 44px; padding: 0.5rem 0.875rem; }
+}
+.rs-cvss-explain {
+    border-radius: var(--rs-r-sm, 6px);
+    background: var(--rs-surface-1);
+    border: 1px solid var(--rs-border);
+    padding: 0.75rem 0.875rem;
+    min-width: 0;
+}
+.rs-cvss-metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    min-width: 0;
+}
+@media (min-width: 560px) {
+    .rs-cvss-metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (min-width: 1024px) {
+    .rs-cvss-metrics-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+.rs-cvss-metric-card {
+    border-radius: var(--rs-r-sm, 6px);
+    background: var(--rs-surface-1);
+    border: 1px solid var(--rs-border-subtle);
+    padding: 0.625rem 0.75rem;
+    min-width: 0;
+}
+.rs-cvss-code-tag {
+    flex-shrink: 0;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    padding: 0.0625rem 0.375rem;
+    border-radius: var(--rs-r-xs, 4px);
+    border: 1px solid;
+    line-height: 1.3;
+}
+.rs-cvss-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.875rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--rs-border-subtle);
+    font-size: 0.75rem;
+    color: var(--rs-text-3);
+}
 
 /* ── Error ── */
 .ev-error { font-size: 11px; color: var(--rs-danger); background: color-mix(in srgb, var(--rs-danger) 8%, transparent); padding: 6px 10px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--rs-danger) 20%, transparent); }

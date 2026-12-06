@@ -111,8 +111,8 @@
     @endif
 
     {{-- Summary --}}
-    <div class="grid md:grid-cols-3 gap-6">
-        <div class="md:col-span-1 rs-panel text-center">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 min-w-0">
+        <div class="md:col-span-1 rs-panel text-center min-w-0">
             <x-security-gauge :skor="$scan->skor_keamanan ?? 0" />
             <p class="mt-3 text-sm font-semibold" style="color:{{ $verdictColor }}">
                 {{ $scan->verdict_label }}
@@ -132,9 +132,9 @@
             </div>
             @endif
             <a href="{{ route('laporan.pdf', $scan) }}"
-               class="btn-secondary inline-flex items-center gap-1.5 mt-4 px-3.5 py-2 text-xs rounded-lg"
+               class="btn-secondary inline-flex flex-wrap items-center justify-center gap-1.5 mt-4 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs rounded-lg max-w-full"
                title="{{ $jumlahBelumAiFix > 0 ? ($jumlahBelumAiFix . ' temuan belum memiliki AI Fix — PDF akan dicetak tanpa panduan perbaikan lengkap untuk temuan tersebut') : 'Semua temuan sudah memiliki AI Fix — PDF akan memuat panduan perbaikan lengkap' }}">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                 <span>Unduh PDF</span>
                 @if($jumlahBelumAiFix > 0)
                 <span style="padding:0.0625rem 0.375rem;border-radius:var(--rs-r-xs);font-size:0.5625rem;font-weight:bold;background:color-mix(in srgb,var(--rs-warning) 20%,transparent);color:var(--rs-warning);border:1px solid color-mix(in srgb,var(--rs-warning) 35%,transparent);">
@@ -148,7 +148,7 @@
             </a>
             {{-- Hint saat ada temuan tanpa AI Fix --}}
             @if($jumlahBelumAiFix > 0 && $jumlahTemuan > 0)
-            <div style="margin-top:0.5rem;padding:0.5rem 0.625rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-warning) 6%,transparent);border:1px solid color-mix(in srgb,var(--rs-warning) 20%,transparent);display:flex;align-items:flex-start;gap:0.375rem;">
+            <div style="margin-top:0.5rem;padding:0.5rem 0.625rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-warning) 6%,transparent);border:1px solid color-mix(in srgb,var(--rs-warning) 20%,transparent);display:flex;align-items:flex-start;gap:0.375rem;text-align:left;">
                 <svg style="width:0.75rem;height:0.75rem;flex-shrink:0;margin-top:0.125rem;color:var(--rs-warning);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <p style="font-size:0.625rem;color:var(--rs-text-2);line-height:1.5;margin:0;">
                     <strong style="color:var(--rs-warning);">PDF belum lengkap:</strong>
@@ -157,17 +157,17 @@
             </div>
             @endif
         </div>
-        <div class="md:col-span-2 space-y-4">
+        <div class="md:col-span-2 space-y-4 min-w-0">
             @if($scan->ringkasan_eksekutif)
-            <div class="rs-panel rs-ai-block">
+            <div class="rs-panel rs-ai-block min-w-0">
                 <h3 class="text-sm font-semibold mb-3" style="color:var(--rs-text)">Ringkasan Eksekutif</h3>
-                <p class="text-sm leading-relaxed whitespace-pre-line" style="color:var(--rs-text-2)">{{ $scan->ringkasan_eksekutif }}</p>
+                <p class="text-sm leading-relaxed whitespace-pre-line break-words" style="color:var(--rs-text-2);overflow-wrap:anywhere;">{{ $scan->ringkasan_eksekutif }}</p>
             </div>
             @endif
             @if($scan->ringkasan_teknis)
-            <div class="rs-panel rs-ai-block">
+            <div class="rs-panel rs-ai-block min-w-0">
                 <h3 class="text-sm font-semibold mb-3" style="color:var(--rs-text)">Ringkasan Teknis</h3>
-                <p class="text-sm leading-relaxed whitespace-pre-line" style="color:var(--rs-text-2)">{{ $scan->ringkasan_teknis }}</p>
+                <p class="text-sm leading-relaxed whitespace-pre-line break-words" style="color:var(--rs-text-2);overflow-wrap:anywhere;">{{ $scan->ringkasan_teknis }}</p>
             </div>
             @endif
         </div>
@@ -175,7 +175,7 @@
 
     {{-- Temuan --}}
     @if($scan->temuan->count())
-    <div>
+    <div class="min-w-0">
         <h3 class="text-lg font-semibold mb-4">Temuan ({{ $scan->temuan->count() }})</h3>
         <div class="space-y-3">
             @foreach($scan->temuan->sortByDesc(fn($t) => ['kritis'=>5,'tinggi'=>4,'sedang'=>3,'rendah'=>2,'info'=>1][$t->tingkat_keparahan] ?? 0) as $temuan)
@@ -191,21 +191,21 @@
 
     {{-- Simulasi Serangan --}}
     @if($scan->simulasiSerangan->count())
-    <div>
-        <div class="flex items-center justify-between mb-4">
+    <div class="min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h3 class="text-lg font-semibold">Simulasi Serangan (Red Team)</h3>
-            <a href="{{ route('simulasi.index', $scan->id) }}" class="btn-primary flex items-center gap-2 px-4 py-2 text-sm">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <a href="{{ route('simulasi.index', $scan->id) }}" class="btn-primary inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 Jalankan Simulasi
             </a>
         </div>
         <div class="space-y-4">
             @foreach($scan->simulasiSerangan as $sim)
-            <div class="rs-panel">
-                <div class="flex items-center justify-between mb-4">
-                    <h4 class="font-semibold" style="color:var(--rs-sev-high)">{{ $sim->nama_skenario }}</h4>
+            <div class="rs-panel min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h4 class="font-semibold break-words min-w-0" style="color:var(--rs-sev-high)">{{ $sim->nama_skenario }}</h4>
                     @if($sim->profil_penyerang)
-                    <span class="rs-tag" style="color:var(--rs-sev-high);border-color:color-mix(in srgb,var(--rs-sev-high) 30%,transparent)">
+                    <span class="rs-tag shrink-0" style="color:var(--rs-sev-high);border-color:color-mix(in srgb,var(--rs-sev-high) 30%,transparent)">
                         {{ str_replace('_', ' ', ucfirst($sim->profil_penyerang)) }}
                     </span>
                     @endif
@@ -215,10 +215,10 @@
                 @endif
                 @if($sim->narasi_teknis)
                 <div class="mt-4 p-4 rounded-lg" style="background:var(--rs-surface-3);border:1px solid var(--rs-border);">
-                    <p class="text-sm" style="color:var(--rs-text-2)">{{ $sim->narasi_teknis }}</p>
+                    <p class="text-sm break-words leading-relaxed" style="color:var(--rs-text-2);overflow-wrap:anywhere;">{{ $sim->narasi_teknis }}</p>
                 </div>
                 @endif
-                <div class="flex gap-4 mt-3 text-xs" style="color:var(--rs-text-3)">
+                <div class="flex flex-wrap gap-4 mt-3 text-xs" style="color:var(--rs-text-3)">
                     @if($sim->skor_kemungkinan)<span>Kemungkinan: <b style="color:var(--rs-warning)">{{ round($sim->skor_kemungkinan * 100) }}%</b></span>@endif
                     @if($sim->skor_dampak)<span>Dampak: <b style="color:var(--rs-sev-high)">{{ round($sim->skor_dampak * 100) }}%</b></span>@endif
                 </div>

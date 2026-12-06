@@ -19,7 +19,7 @@ class TemuanController extends Controller
     {
         $user = Auth::user();
 
-        $query = Temuan::with(['scan', 'insiden', 'resolver']);
+        $query = Temuan::with(['scan', 'insiden', 'resolver', 'simulasiSerangan']);
 
         // Filter berdasarkan user pemilik scan (kecuali admin)
         if ($user->tier !== 'admin') {
@@ -206,6 +206,7 @@ class TemuanController extends Controller
         $userAiConfig = \App\Models\UserAiConfig::getActiveForUser($user->id);
         if (!$userAiConfig || empty($userAiConfig->getActiveKey())) {
             return response()->json([
+                'code'      => 'AI_NOT_CONFIGURED',
                 'error'     => 'Anda belum mengatur Model AI pribadi. Silakan hubungkan API Key atau akun Google AI Anda terlebih dahulu di halaman Model AI (/profil/ai).',
                 'setup_url' => route('profile.ai'),
             ], 422);

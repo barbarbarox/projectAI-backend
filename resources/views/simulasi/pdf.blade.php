@@ -1,180 +1,470 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
 <meta charset="UTF-8">
-<title>Simulasi Red Team - {{ $simulasi->nama_skenario }}</title>
+<title>Laporan Simulasi Serangan (Teks) — {{ $simulasi->nama_skenario }}</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'DejaVu Sans',sans-serif;color:#1a1a2e;font-size:11px;line-height:1.55}
-.rh{background:var(--rs-canvas);color:#fff;padding:22px 28px}
-.rh h1{font-size:19px;font-weight:900;color:#dc2626}
-.rh .meta{font-size:10px;color:var(--rs-text-2);margin-top:5px}
-.rh .meta span{margin-right:16px}
-.sg{background:#f8fafc;border-bottom:3px solid #dc2626}
-.sg table{width:100%;border-collapse:collapse}
-.sg td{text-align:center;padding:14px 8px;border-right:1px solid #e2e8f0}
-.sg td:last-child{border-right:none}
-.sn{font-size:24px;font-weight:900;line-height:1;color:#1a1a2e;}
-.sl{font-size:9px;color:var(--rs-text-3);margin-top:3px;text-transform:uppercase}
-.sec{padding:16px 24px;border-bottom:1px solid #e2e8f0}
-.stl{font-size:13px;font-weight:700;color:var(--rs-canvas);border-left:3px solid #dc2626;padding-left:8px;margin-bottom:10px;text-transform:uppercase}
-.bk{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:700;background:#fca5a5;color:#7f1d1d}
-.bt{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:700;background:#fed7aa;color:#9a3412}
-.bs{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:700;background:#fef08a;color:#854d0e}
-.bl{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:700;background:#bbf7d0;color:#166534}
-.sc{background:#0d1117;color:#e2e8f0;border-radius:5px;padding:10px 14px;margin-top:8px;margin-bottom:12px;font-family:monospace;font-size:9.5px;line-height:1.4}
-.term-cmd{color:#10b981;font-weight:bold;}
-.term-out{color:var(--rs-text-2);}
-.term-err{color:#ef4444;}
-.term-op{color:#3b82f6;font-style:italic;}
-.step-box{border:1px solid #e2e8f0;border-radius:5px;padding:12px 16px;margin-bottom:16px;page-break-inside:avoid;background:#fff}
-.step-title{font-size:11px;font-weight:bold;color:#1a1a2e;margin-bottom:4px}
-.step-meta{font-size:9px;color:var(--rs-text-3);margin-bottom:8px}
-.step-finding{background:#fef2f2;border-left:3px solid #ef4444;padding:6px 10px;font-size:10px;margin-top:8px;color:#7f1d1d}
-.pb{page-break-before:always}
-ul.mitigasi { padding-left: 20px; font-size: 10px; }
-ul.mitigasi li { margin-bottom: 4px; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'DejaVu Sans', sans-serif;
+    color: #111827;
+    background: #ffffff;
+    font-size: 10px;
+    line-height: 1.55;
+    padding: 20px 24px;
+}
+
+/* Header dokumen cetak formal */
+.doc-header {
+    border-bottom: 2px solid #dc2626;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+}
+.doc-kicker {
+    font-size: 8.5px;
+    font-weight: bold;
+    color: #b91c1c;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 3px;
+}
+.doc-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #111827;
+    margin-bottom: 4px;
+}
+.doc-meta {
+    font-size: 9px;
+    color: #4b5563;
+}
+.doc-meta span {
+    margin-right: 14px;
+}
+
+/* Kotak peringatan edukatif */
+.notice-box {
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    border-left: 3px solid #d97706;
+    padding: 8px 10px;
+    margin-bottom: 14px;
+    font-size: 9px;
+    color: #78350f;
+}
+
+/* Ringkasan Tabel */
+.meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 16px;
+}
+.meta-table th, .meta-table td {
+    border: 1px solid #d1d5db;
+    padding: 6px 8px;
+    text-align: left;
+    font-size: 9.5px;
+    vertical-align: top;
+}
+.meta-table th {
+    background: #f3f4f6;
+    color: #374151;
+    font-weight: bold;
+    width: 22%;
+}
+
+/* Judul bagian */
+.sec-title {
+    font-size: 12px;
+    font-weight: bold;
+    color: #111827;
+    border-left: 3px solid #dc2626;
+    padding-left: 8px;
+    margin: 16px 0 8px 0;
+    text-transform: uppercase;
+}
+
+/* Blok tahap berbasis teks */
+.stage-block {
+    border: 1px solid #d1d5db;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    page-break-inside: avoid;
+    background: #ffffff;
+}
+.stage-head {
+    border-bottom: 1px solid #e5e7eb;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+}
+.stage-name {
+    font-size: 11px;
+    font-weight: bold;
+    color: #111827;
+}
+.stage-submeta {
+    font-size: 8.5px;
+    color: #4b5563;
+    margin-top: 2px;
+}
+.badge {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 8px;
+    font-weight: bold;
+    border: 1px solid #d1d5db;
+    background: #f9fafb;
+    color: #374151;
+}
+.badge-verified {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #065f46;
+}
+.badge-scenario {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+}
+
+.label-sm {
+    font-size: 9px;
+    font-weight: bold;
+    color: #374151;
+    margin-top: 7px;
+    margin-bottom: 3px;
+}
+.prose {
+    font-size: 9.5px;
+    color: #1f2937;
+    margin-bottom: 6px;
+}
+
+/* Blok teks teknis polos (pengganti UI grafis) */
+.plain-code {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    padding: 7px 9px;
+    font-family: 'DejaVu Sans Mono', monospace;
+    font-size: 8.5px;
+    line-height: 1.45;
+    color: #0f172a;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-bottom: 6px;
+}
+
+.finding-box {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-left: 3px solid #16a34a;
+    padding: 6px 9px;
+    font-size: 9.5px;
+    color: #14532d;
+    margin-top: 6px;
+}
+
+.impact-box {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 3px solid #dc2626;
+    padding: 8px 10px;
+    font-size: 9.5px;
+    color: #7f1d1d;
+    margin: 8px 0;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0;
+}
+.data-table th, .data-table td {
+    border: 1px solid #d1d5db;
+    padding: 4px 6px;
+    font-size: 8.5px;
+    text-align: left;
+    vertical-align: top;
+}
+.data-table th {
+    background: #f3f4f6;
+    font-weight: bold;
+}
+
+ul.clean-list, ol.clean-list {
+    padding-left: 18px;
+    font-size: 9.5px;
+    margin-top: 4px;
+    margin-bottom: 8px;
+}
+ul.clean-list li, ol.clean-list li {
+    margin-bottom: 3px;
+}
 </style>
 </head>
 <body>
 
-<!-- HEADER -->
-<div class="rh">
-    <h1>REDSIM - ATTACK SIMULATION REPORT</h1>
-    <div class="meta">
-        <span>Target: <strong>{{ $scan->target }}</strong></span>
-        <span>Date: {{ now()->format('d/m/Y H:i') }}</span>
-        <span>ID: {{ substr($simulasi->id, 0, 8) }}</span>
+@php
+    $temuan = $simulasi->temuan;
+    $executedCount = count($langkahList ?? []);
+    $totalPlanned = count($stagePlan ?? []);
+@endphp
+
+<div class="doc-header">
+    <div class="doc-kicker">REDSIM · DOKUMENTASI SIMULASI SERANGAN BERBASIS TEKS</div>
+    <div class="doc-title">{{ $simulasi->nama_skenario }}</div>
+    <div class="doc-meta">
+        <span><strong>Target:</strong> {{ $scan->target ?? $scan->nama_file }}</span>
+        <span><strong>Tanggal:</strong> {{ now()->format('d/m/Y H:i') }} WIB</span>
+        <span><strong>ID Simulasi:</strong> {{ substr((string) $simulasi->id, 0, 8) }}</span>
     </div>
 </div>
 
-<div class="sg">
-    <table>
-        <tr>
-            <td>
-                <div class="sn" style="font-size: 16px;">{{ $simulasi->nama_skenario }}</div>
-                <div class="sl">NAMA SKENARIO</div>
-            </td>
-            <td>
-                <div class="sn" style="font-size: 16px; color:#dc2626">{{ ucfirst(str_replace('_', ' ', $hasilAI['tingkat_kesulitan'] ?? 'Tidak Diketahui')) }}</div>
-                <div class="sl">TINGKAT KESULITAN</div>
-            </td>
-            <td>
-                <div class="sn">{{ $simulasi->skor_kemungkinan }}/10</div>
-                <div class="sl">KEMUNGKINAN</div>
-            </td>
-            <td>
-                <div class="sn">{{ $simulasi->skor_dampak }}/10</div>
-                <div class="sl">DAMPAK</div>
-            </td>
-        </tr>
-    </table>
+<div class="notice-box">
+    <strong>Catatan Edukatif:</strong> Dokumen ini disusun dalam format teks murni berdasarkan data hasil pemindaian target pada platform RedSim. Seluruh skenario simulasi dijalankan secara terisolasi untuk tujuan edukasi keamanan dan analisis mitigasi — bukan merupakan bukti serangan langsung terhadap sistem produksi.
 </div>
 
-<!-- LANGKAH-LANGKAH (LOG EKSEKUSI) -->
-<div class="sec">
-    <div class="stl">Log Eksekusi Serangan</div>
-    
-    @if(!empty($hasilAI['langkah_simulasi']) && is_array($hasilAI['langkah_simulasi']))
-        @foreach($hasilAI['langkah_simulasi'] as $idx => $langkah)
-            <div class="step-box">
-                <div class="step-title">Langkah {{ $langkah['nomor'] ?? ($idx + 1) }}: {{ $langkah['judul'] ?? '-' }}</div>
-                <div class="step-meta">
-                    Fase ATT&CK: <strong>{{ $langkah['fase_attck'] ?? '-' }}</strong> | 
-                    Tipe: <strong>{{ strtoupper($langkah['tipe'] ?? '-') }}</strong>
-                </div>
-                
-                @if(!empty($langkah['komentar_operator']))
-                    <p style="font-size:10px; color:var(--rs-text-4); margin-bottom:8px">
-                        <em>"{{ $langkah['komentar_operator'] }}"</em>
-                    </p>
-                @endif
-                
-                @if(!empty($langkah['baris_terminal']) && is_array($langkah['baris_terminal']))
-                    <div class="sc">
-                        @foreach($langkah['baris_terminal'] as $baris)
-                            @if($baris['tipe'] === 'command')
-                                <div class="term-cmd">$ {{ $baris['teks'] }}</div>
-                            @elseif($baris['tipe'] === 'error')
-                                <div class="term-err">{{ $baris['teks'] }}</div>
-                            @elseif($baris['tipe'] === 'operator' || $baris['tipe'] === 'info')
-                                <div class="term-op"># {{ $baris['teks'] }}</div>
-                            @else
-                                <div class="term-out">{{ $baris['teks'] }}</div>
-                            @endif
-                        @endforeach
-                    </div>
-                @endif
+<table class="meta-table">
+    <tr>
+        <th>Nama Skenario</th>
+        <td>{{ $simulasi->nama_skenario }}</td>
+        <th>Kemungkinan / Dampak</th>
+        <td>{{ $simulasi->skor_kemungkinan }}/10 &nbsp;|&nbsp; {{ $simulasi->skor_dampak }}/10</td>
+    </tr>
+    <tr>
+        <th>Profil Penyerang</th>
+        <td>{{ str_replace('_', ' ', ucfirst($simulasi->profil_penyerang ?? 'Penyerang Oportunistik')) }}</td>
+        <th>Tahap Dijalankan</th>
+        <td>{{ $executedCount }} dari {{ $totalPlanned > 0 ? $totalPlanned : $executedCount }} tahap</td>
+    </tr>
+    @if($temuan)
+    <tr>
+        <th>Temuan Terkait</th>
+        <td><strong>[{{ strtoupper($temuan->tingkat_keparahan) }}]</strong> {{ $temuan->judul }}</td>
+        <th>Referensi &amp; Lokasi</th>
+        <td>{{ $temuan->cwe_id ?: '-' }} {{ $temuan->cve_id ? '· ' . $temuan->cve_id : '' }}<br>{{ $temuan->lokasi ?: '-' }}</td>
+    </tr>
+    @endif
+</table>
 
-                @if(!empty($langkah['temuan_kunci']))
-                    <div class="step-finding">
-                        <strong>Temuan Kunci:</strong> {{ $langkah['temuan_kunci'] }}
-                    </div>
+<div class="sec-title">Narasi Eksekutif Skenario</div>
+<p class="prose">{{ $simulasi->narasi_eksekutif ?: '-' }}</p>
+
+<div class="sec-title">Dokumentasi Eksekusi Simulasi Per Tahap (Teks)</div>
+
+@forelse($langkahList as $idx => $langkah)
+    @php
+        $evType = $langkah['evidence_type'] ?? 'generated_scenario';
+        $burp = is_array($langkah['burp_artifacts'] ?? null) ? $langkah['burp_artifacts'] : [];
+    @endphp
+    <div class="stage-block">
+        <div class="stage-head">
+            <div class="stage-name">
+                Tahap {{ $langkah['nomor'] ?? ($idx + 1) }}: {{ $langkah['judul'] ?? '-' }}
+                &nbsp;
+                @if($evType === 'verified_raw')
+                    <span class="badge badge-verified">Berbasis Data Scan</span>
+                @else
+                    <span class="badge badge-scenario">Skenario Ilustratif AI</span>
                 @endif
             </div>
+            <div class="stage-submeta">
+                <strong>MITRE ATT&amp;CK:</strong> {{ $langkah['fase_attck'] ?? '-' }} &nbsp;|&nbsp;
+                <strong>Tipe Fase:</strong> {{ strtoupper($langkah['tipe'] ?? '-') }}
+                @if(!empty($langkah['executed_at']))
+                    &nbsp;|&nbsp; <strong>Waktu:</strong> {{ $langkah['executed_at'] }}
+                @endif
+            </div>
+        </div>
+
+        @if(!empty($langkah['komentar_operator']))
+            <p class="prose" style="color:#4b5563;font-style:italic;">Catatan Analis: {{ $langkah['komentar_operator'] }}</p>
+        @endif
+
+        @if(!empty($langkah['narasi_tahap']))
+            <div class="label-sm">Penjelasan Teknis Tahap:</div>
+            <p class="prose">{{ $langkah['narasi_tahap'] }}</p>
+        @endif
+
+        {{-- Log perintah CLI dalam teks biasa --}}
+        @if(!empty($langkah['baris_terminal']) && is_array($langkah['baris_terminal']))
+            <div class="label-sm">Log Perintah &amp; Keluaran Pengujian (Teks):</div>
+            <div class="plain-code">@foreach($langkah['baris_terminal'] as $baris){{ ($baris['tipe'] ?? '') === 'command' ? '$ ' : '' }}{{ $baris['teks'] ?? '' }}
+@endforeach</div>
+        @endif
+
+        {{-- Transaksi HTTP (Proxy / Repeater) dalam teks polos --}}
+        @if(!empty($burp['http_items']) && is_array($burp['http_items']))
+            <div class="label-sm">Transaksi HTTP Tercatat:</div>
+            @foreach(array_slice($burp['http_items'], 0, 2) as $httpItem)
+                <p class="prose" style="margin-bottom:2px;">
+                    <strong>{{ $httpItem['method'] ?? 'GET' }} {{ $httpItem['url'] ?? '/' }}</strong> (Status {{ $httpItem['status'] ?? 200 }}) — {{ $httpItem['note'] ?? '' }}
+                </p>
+                @if(!empty($httpItem['request_raw']))
+                    <div class="plain-code">[Permintaan HTTP]
+{{ $httpItem['request_raw'] }}</div>
+                @endif
+                @if(!empty($httpItem['response_raw']))
+                    <div class="plain-code">[Respons HTTP]
+{{ $httpItem['response_raw'] }}</div>
+                @endif
+            @endforeach
+        @endif
+
+        @if(!empty($burp['repeater_item']['request_raw']))
+            <div class="label-sm">Simulasi Modifikasi Permintaan HTTP (Repeater):</div>
+            <p class="prose" style="margin-bottom:2px;">{{ $burp['repeater_item']['note'] ?? '' }}</p>
+            <div class="plain-code">[Permintaan Uji]
+{{ $burp['repeater_item']['request_raw'] }}
+
+[Respons Simulasi ({{ $burp['repeater_item']['status_text'] ?? '200 OK' }})]
+{{ $burp['repeater_item']['response_raw'] ?? '' }}</div>
+        @endif
+
+        {{-- Kasus Fuzzing Payload Intruder --}}
+        @if(!empty($burp['intruder_attack']['cases']) && is_array($burp['intruder_attack']['cases']))
+            <div class="label-sm">Matriks Pengujian Payload ({{ $burp['intruder_attack']['attack_name'] ?? 'Intruder' }}):</div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Payload / Sampel</th>
+                        <th>Status</th>
+                        <th>Panjang</th>
+                        <th>Observasi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($burp['intruder_attack']['cases'] as $c)
+                    <tr>
+                        <td>{{ $c['idx'] ?? '-' }}</td>
+                        <td style="font-family:'DejaVu Sans Mono',monospace;">{{ $c['payload'] ?? '-' }}</td>
+                        <td>{{ $c['status'] ?? '-' }}</td>
+                        <td>{{ $c['length'] ?? '-' }} B</td>
+                        <td>{{ $c['observation'] ?? '-' }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+
+        {{-- Decoder / Comparer / Browser dalam format teks --}}
+        @if(!empty($burp['decoder_sample']['input']))
+            <div class="label-sm">Analisis Encoding / Parameter:</div>
+            <div class="plain-code">Input ({{ $burp['decoder_sample']['encoding_hint'] ?? 'PLAIN' }}): {{ $burp['decoder_sample']['input'] }}
+Hasil Decode: {{ $burp['decoder_sample']['decoded_preview'] ?? '-' }}
+Keterangan: {{ $burp['decoder_sample']['note'] ?? '' }}</div>
+        @endif
+
+        @if(!empty($burp['comparer_pair']['raw_a']) || !empty($burp['comparer_pair']['raw_b']))
+            <div class="label-sm">Perbandingan Baseline vs Hasil Uji:</div>
+            <p class="prose">{{ $burp['comparer_pair']['summary'] ?? '' }}</p>
+            <div class="plain-code">[A: {{ $burp['comparer_pair']['label_a'] ?? 'Baseline' }}]
+{{ $burp['comparer_pair']['raw_a'] ?? '' }}
+
+[B: {{ $burp['comparer_pair']['label_b'] ?? 'Uji' }}]
+{{ $burp['comparer_pair']['raw_b'] ?? '' }}</div>
+        @endif
+
+        @if(!empty($langkah['browser_preview']['injected_payload']) || !empty($langkah['browser_preview']['alert_triggered']))
+            <div class="label-sm">Observasi Perilaku Sisi Klien / Browser (Teks):</div>
+            <div class="prose">
+                URL Uji: <span style="font-family:'DejaVu Sans Mono',monospace;">{{ $langkah['browser_preview']['url'] ?? '-' }}</span><br>
+                @if(!empty($langkah['browser_preview']['injected_payload']))
+                    Payload Input: <span style="font-family:'DejaVu Sans Mono',monospace;">{{ $langkah['browser_preview']['injected_payload'] }}</span><br>
+                @endif
+                Hasil Observasi: {{ $langkah['browser_preview']['response_note'] ?? '-' }}
+            </div>
+        @endif
+
+        @if(!empty($langkah['kode_poc']['code']))
+            <div class="label-sm">Cuplikan Skrip / PoC ({{ $langkah['kode_poc']['filename'] ?? 'poc' }}):</div>
+            <div class="plain-code">{{ $langkah['kode_poc']['code'] }}</div>
+        @endif
+
+        @if(!empty($langkah['temuan_kunci']))
+            <div class="finding-box">
+                <strong>Temuan Kunci Tahap:</strong> {{ $langkah['temuan_kunci'] }}
+                @if(!empty($langkah['mitigasi_tahap']))
+                    <br><strong>Saran Pencegahan Tahap:</strong> {{ $langkah['mitigasi_tahap'] }}
+                @endif
+            </div>
+        @endif
+    </div>
+@empty
+    <p class="prose">Belum ada tahap simulasi yang dijalankan.</p>
+@endforelse
+
+@if($executedCount < $totalPlanned)
+    <div class="notice-box" style="background:#f9fafb;border-color:#d1d5db;border-left-color:#6b7280;color:#374151;">
+        <strong>Catatan Kelengkapan:</strong> Pengguna menghentikan simulasi pada Tahap {{ $executedCount }}. Tahap lanjutan yang belum dijalankan:
+        @php
+            $executedNums = collect($langkahList)->pluck('nomor')->filter()->map(fn($n) => (int) $n)->all();
+            $remaining = collect($stagePlan)->filter(fn($s) => !in_array((int) $s['nomor'], $executedNums, true));
+        @endphp
+        {{ $remaining->map(fn($s) => 'Tahap ' . $s['nomor'] . ' (' . $s['judul'] . ')')->implode(', ') }}.
+    </div>
+@endif
+
+<div class="sec-title">Analisis Dampak &amp; Rekomendasi Mitigasi</div>
+
+<p class="prose"><strong>Ringkasan Hasil Simulasi:</strong><br>{{ $summary['ringkasan_simulasi'] ?? '-' }}</p>
+
+<div class="impact-box">
+    <strong>Analisis Dampak Potensial:</strong><br>{{ $summary['analisis_dampak'] ?? '-' }}
+</div>
+
+<p class="prose">
+    <strong>Vektor Serangan Utama:</strong> {{ $summary['vektor_serangan_utama'] ?? '-' }}<br>
+    <strong>Tingkat Kesulitan Eksploitasi:</strong> {{ ucfirst(str_replace('_', ' ', $summary['tingkat_kesulitan'] ?? 'Sedang')) }}
+</p>
+
+<div class="label-sm">Rekomendasi Mitigasi Prioritas:</div>
+<ul class="clean-list">
+    @if(!empty($summary['rekomendasi_mitigasi']) && is_array($summary['rekomendasi_mitigasi']))
+        @foreach($summary['rekomendasi_mitigasi'] as $mitigasi)
+            <li>{{ $mitigasi }}</li>
         @endforeach
     @else
-        <p>Tidak ada log langkah simulasi yang tersedia.</p>
+        <li>Lakukan hardening konfigurasi sesuai panduan temuan utama.</li>
     @endif
-</div>
+</ul>
 
-<!-- ANALISIS DAMPAK & MITIGASI -->
-<div class="sec">
-    <div class="stl" style="border-left-color: #0ea5e9;">Analisis AI - Hasil Simulasi</div>
-    
-    <p style="margin-bottom:8px"><strong>Ringkasan Simulasi:</strong><br>{{ $hasilAI['ringkasan_simulasi'] ?? '-' }}</p>
-    <p style="margin-bottom:12px; padding: 10px; background: #fff1f2; border-left: 3px solid #ef4444; color: #7f1d1d;">
-        <strong>Analisis Dampak:</strong><br>{{ $hasilAI['analisis_dampak'] ?? '-' }}
-    </p>
-    
-    <p style="margin-bottom:8px"><strong>Vektor Serangan Utama:</strong> {{ $hasilAI['vektor_serangan_utama'] ?? '-' }}</p>
+<div class="sec-title">Narasi Teknis &amp; Pemetaan Standar</div>
+@if($simulasi->narasi_teknis)
+    <p class="prose">{{ $simulasi->narasi_teknis }}</p>
+@endif
 
-    <p style="margin-top: 12px;"><strong>Rekomendasi Mitigasi:</strong></p>
-    <ul class="mitigasi" style="margin-bottom: 16px;">
-        @if(!empty($hasilAI['rekomendasi_mitigasi']) && is_array($hasilAI['rekomendasi_mitigasi']))
-            @foreach($hasilAI['rekomendasi_mitigasi'] as $mitigasi)
-                <li>{{ $mitigasi }}</li>
-            @endforeach
-        @else
-            <li>-</li>
-        @endif
-    </ul>
-    
-    <div class="stl" style="border-left-color: #ef4444; margin-top: 20px;">Narasi Teknis (Post-Mortem)</div>
-    <div style="font-size: 10px; color: var(--rs-text-4); line-height: 1.6; margin-bottom: 16px;">
-        {!! nl2br(e($simulasi->narasi_teknis)) !!}
-    </div>
-    
-    <table style="width: 100%; margin-top: 20px; border-collapse: collapse;">
-        <tr>
-            <td style="width: 50%; vertical-align: top; padding-right: 10px;">
-                <div class="stl" style="border-left-color: #8b5cf6;">MITRE ATT&CK Mapping</div>
-                <ul style="padding-left: 20px; font-size: 10px; color: var(--rs-text-4);">
-                    @if(is_array($simulasi->fase_attck))
-                        @foreach($simulasi->fase_attck as $fase)
-                            <li style="margin-bottom: 4px;">{{ $fase }}</li>
-                        @endforeach
-                    @else
-                        <li>Data fase tidak tersedia</li>
-                    @endif
+<table class="meta-table" style="margin-top:8px;">
+    <tr>
+        <th style="width:50%;">Pemetaan MITRE ATT&amp;CK</th>
+        <th style="width:50%;">Rencana Rantai Serangan</th>
+    </tr>
+    <tr>
+        <td>
+            @if(is_array($simulasi->fase_attck) && count($simulasi->fase_attck) > 0)
+                <ul class="clean-list" style="margin:0;">
+                    @foreach($simulasi->fase_attck as $fase)
+                        <li>{{ $fase }}</li>
+                    @endforeach
                 </ul>
-            </td>
-            <td style="width: 50%; vertical-align: top; padding-left: 10px;">
-                <div class="stl" style="border-left-color: var(--rs-text-3);">Kill Chain</div>
-                <ol style="padding-left: 20px; font-size: 10px; color: var(--rs-text-4);">
-                    @php $rantai = is_array($simulasi->rantai_serangan) ? $simulasi->rantai_serangan : []; @endphp
-                    @if(count($rantai) > 0)
-                        @foreach($rantai as $step)
-                            <li style="margin-bottom: 4px;">{{ $step }}</li>
-                        @endforeach
-                    @else
-                        <li>Data rantai serangan tidak tersedia</li>
-                    @endif
+            @else
+                <span>-</span>
+            @endif
+        </td>
+        <td>
+            @if(is_array($simulasi->rantai_serangan) && count($simulasi->rantai_serangan) > 0)
+                <ol class="clean-list" style="margin:0;">
+                    @foreach($simulasi->rantai_serangan as $r)
+                        <li>{{ $r }}</li>
+                    @endforeach
                 </ol>
-            </td>
-        </tr>
-    </table>
-</div>
+            @else
+                <span>-</span>
+            @endif
+        </td>
+    </tr>
+</table>
 
 </body>
 </html>

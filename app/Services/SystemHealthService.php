@@ -9,15 +9,18 @@ use Illuminate\Support\Facades\Log;
 
 class SystemHealthService
 {
-    protected PineconeService    $pineconeService;
-    protected NVDPineconeService $nvdPineconeService;
+    protected PineconeService        $pineconeService;
+    protected NVDPineconeService     $nvdPineconeService;
+    protected RedSimKnowledgeService $redSimKnowledgeService;
 
     public function __construct(
-        PineconeService    $pineconeService,
-        NVDPineconeService $nvdPineconeService
+        PineconeService        $pineconeService,
+        NVDPineconeService     $nvdPineconeService,
+        RedSimKnowledgeService $redSimKnowledgeService
     ) {
-        $this->pineconeService    = $pineconeService;
-        $this->nvdPineconeService = $nvdPineconeService;
+        $this->pineconeService        = $pineconeService;
+        $this->nvdPineconeService     = $nvdPineconeService;
+        $this->redSimKnowledgeService = $redSimKnowledgeService;
     }
 
     /**
@@ -26,13 +29,14 @@ class SystemHealthService
     public function checkAll(): array
     {
         return [
-            'virustotal'         => $this->checkVirusTotal(),
-            'urlscan'            => $this->checkUrlScan(),
-            'embedding_service'  => $this->checkEmbeddingService(),
-            'vector_database'    => $this->checkPinecone(),
-            'nvd_vector_database'=> $this->checkNVDPinecone(),
-            'ml_service'         => $this->checkMLService(),
-            'ai_provider'        => $this->checkAiProvider(),
+            'virustotal'             => $this->checkVirusTotal(),
+            'urlscan'                => $this->checkUrlScan(),
+            'embedding_service'      => $this->checkEmbeddingService(),
+            'vector_database'        => $this->checkPinecone(),
+            'nvd_vector_database'    => $this->checkNVDPinecone(),
+            'redsim_vector_database' => $this->checkRedSimPinecone(),
+            'ml_service'             => $this->checkMLService(),
+            'ai_provider'            => $this->checkAiProvider(),
         ];
     }
 
@@ -152,7 +156,13 @@ class SystemHealthService
                 ];
             }
 
-            return ['status' => 'error', 'message' => "Embedding Service HTTP {$response->status()}"];
+            $detail = trim((string) ($response->json('detail') ?? ''));
+            $msg    = "Embedding Service HTTP {$response->status()}";
+            if ($detail !== '') {
+                $msg .= " — {$detail}";
+            }
+
+            return ['status' => 'error', 'message' => $msg];
         } catch (\Exception $e) {
             return [
                 'status'  => 'error',
@@ -240,6 +250,14 @@ class SystemHealthService
                 'vector_count'=> 0,
             ];
         }
+    }
+
+    /**
+     * Cek koneksi ke Pinecone RedSim Self-Knowledge index (RAG #3 — redsim-self-knowlage).
+     */
+    protected function checkRedSimPinecone(): array
+    {
+        return $this->redSimKnowledgeService->healthCheck();
     }
 
     /**

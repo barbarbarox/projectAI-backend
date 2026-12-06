@@ -7,7 +7,7 @@
 @section('content')
 @php
     $scanToday   = Auth::user()->scan_count_today ?? 0;
-    $maxScan     = (int) env('MAX_SCANS_PER_DAY_FREE', 10);
+    $maxScan     = (int) config('services.limits.max_scans_per_day_free', 10);
     $scanPercent = min(100, max(0, round(($scanToday / max(1, $maxScan)) * 100)));
     $userAiCfg   = Auth::check() ? \App\Models\UserAiConfig::getActiveForUser(Auth::id()) : null;
     $hasPersonalAi = (bool) ($userAiCfg && !empty($userAiCfg->getActiveKey()));
@@ -889,6 +889,10 @@ function kodeForm(config) {
         },
 
         onSubmit(e) {
+            if (this.modeAi === 'dengan_ai' && window.rsRequireAiConfig && !window.rsRequireAiConfig('Analisis Kode berbasis AI')) {
+                e.preventDefault();
+                return;
+            }
             if (!this.canSubmit) {
                 e.preventDefault();
                 return;

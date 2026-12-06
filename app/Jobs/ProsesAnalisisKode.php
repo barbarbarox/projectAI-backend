@@ -7,7 +7,9 @@ use App\Models\Temuan;
 use App\Models\SimulasiSerangan;
 use App\Jobs\GenerateAiFixTemuan;
 use App\Services\AnalisisKodeService;
+use App\Services\CvssCalculatorService;
 use App\Services\MLPredictionService;
+use App\Services\SimulasiScenarioEnsureService;
 use App\Traits\NotifyScanComplete;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -107,37 +109,27 @@ class ProsesAnalisisKode implements ShouldQueue
         } catch (\Throwable $t) {}
     }
 
-    protected function simpanHasil(array $hasil, MLPredictionService $mlService): void
+    protected function simpanHasil(array $hasil, ?MLPredictionService $mlService = null): void
     {
-        $this->scan->update([
-            'status'             => 'selesai',
-            'skor_keamanan'      => $hasil['skor_keamanan'] ?? null,
-            'verdict'            => $hasil['verdict'] ?? null,
-            'ringkasan_eksekutif'=> $hasil['ringkasan_eksekutif'] ?? null,
-            'ringkasan_teknis'   => $hasil['ringkasan_teknis'] ?? null,
-            'confidence_score'   => $hasil['confidence_score'] ?? null,
-            'rag_references'     => $hasil['rag_references'] ?? null,
-            // Logging eksperimen — dicatat dari metadata RAGService
-            'rag_chunks_used'    => $hasil['_experiment_meta']['rag_chunks_used'] ?? null,
-            'rag_avg_similarity' => $hasil['_experiment_meta']['rag_avg_similarity'] ?? null,
-            'progress_step'      => 'Selesai!',
-            'progress_persen'    => 100,
-            'selesai_at'         => now(),
-        ]);
+        $mlService = $mlService ?? app(MLPredictionService::class);
+        $createdTemuanIds = [];
+        $createdTemuanModels = [];
 
-        $this->notifyScanCompleteViaWa($this->scan);
-
+        // PENTING: Simpan seluruh Temuan & Simulasi TERLEBIH DAHULU sebelum status = 'selesai'
+        // agar pengguna yang dialihkan ke halaman laporan langsung melihat seluruh temuan tanpa perlu refresh!
         foreach ($hasil['temuan'] ?? [] as $t) {
-            // Pilar 1: Prediksi ML via Random Forest
-            $mlResult = $mlService->predict($t);
+            if (!is_array($t)) {
+                continue;
+            }
+
+            $normalized = $this->normalizeTemuanPayload($t);
+            $mlResult   = $mlService->predict($normalized);
+            $cvssData   = CvssCalculatorService::resolveFromRawFinding(array_merge($t, $normalized));
 
             $temuan = Temuan::create(array_merge(
                 ['scan_id' => $this->scan->id],
-                array_intersect_key($t, array_flip([
-                    'tipe','tingkat_keparahan','judul','deskripsi','lokasi','nomor_baris',
-                    'kode_rentan','kode_aman','cve_id','cwe_id','teknik_attck',
-                    'remediasi','estimasi_usaha','tingkat_kepercayaan',
-                ])),
+                $normalized,
+                $cvssData,
                 [
                     'ml_predicted_severity'   => $mlResult['ml_predicted_severity'] ?? null,
                     'ml_confidence'           => $mlResult['ml_confidence'] ?? null,
@@ -146,17 +138,109 @@ class ProsesAnalisisKode implements ShouldQueue
                 ]
             ));
 
-            // Dispatch job AI Fix (analisis mitigasi/perbaikan terpisah)
-            GenerateAiFixTemuan::dispatch($temuan->id, $this->scan->user_id)
-                ->delay(now()->addSeconds(3))
-                ->onQueue('default');
+            $createdTemuanIds[] = $temuan->id;
+            $createdTemuanModels[] = $temuan;
         }
 
-        foreach ($hasil['simulasi_serangan'] ?? [] as $s) {
-            SimulasiSerangan::create(array_merge(['scan_id' => $this->scan->id], array_intersect_key($s, array_flip([
-                'nama_skenario','profil_penyerang','narasi_teknis','narasi_eksekutif',
-                'skor_kemungkinan','skor_dampak','rantai_serangan','fase_attck',
-            ]))));
+        SimulasiScenarioEnsureService::persistFromAiAndEnsure(
+            $this->scan,
+            $createdTemuanModels,
+            is_array($hasil['simulasi_serangan'] ?? null) ? $hasil['simulasi_serangan'] : [],
+            $this->scan->mode_ai === 'tanpa_ai' ? true : false
+        );
+
+        $eksekutif = $this->stringifyField($hasil['ringkasan_eksekutif'] ?? null, "\n");
+        $teknis    = $this->stringifyField($hasil['ringkasan_teknis'] ?? null, "\n");
+        $verdict   = $this->stringifyField($hasil['verdict'] ?? null, ' ');
+
+        $this->scan->update([
+            'status'             => 'selesai',
+            'skor_keamanan'      => is_numeric($hasil['skor_keamanan'] ?? null) ? (int) round((float) $hasil['skor_keamanan']) : null,
+            'verdict'            => $verdict,
+            'ringkasan_eksekutif'=> $eksekutif,
+            'ringkasan_teknis'   => $teknis,
+            'confidence_score'   => is_numeric($hasil['confidence_score'] ?? null) ? (float) $hasil['confidence_score'] : null,
+            'rag_references'     => $hasil['rag_references'] ?? null,
+            'rag_chunks_used'    => $hasil['_experiment_meta']['rag_chunks_used'] ?? null,
+            'rag_avg_similarity' => $hasil['_experiment_meta']['rag_avg_similarity'] ?? null,
+            'progress_step'      => 'Selesai!',
+            'progress_persen'    => 100,
+            'selesai_at'         => now(),
+        ]);
+
+        if ($this->scan->mode_ai !== 'tanpa_ai') {
+            foreach ($createdTemuanIds as $idx => $temuanId) {
+                GenerateAiFixTemuan::dispatch($temuanId, $this->scan->user_id)
+                    ->delay(now()->addSeconds(1 + $idx))
+                    ->onQueue('default');
+            }
         }
+
+        $this->notifyScanCompleteViaWa($this->scan);
+    }
+
+    /**
+     * Normalisasi seluruh field temuan dari AI agar tidak pernah gagal dengan Array to string conversion atau integer cast.
+     */
+    protected function normalizeTemuanPayload(array $t): array
+    {
+        $multilineFields = ['deskripsi', 'kode_rentan', 'kode_aman', 'remediasi'];
+        $inlineFields    = ['tipe', 'tingkat_keparahan', 'judul', 'lokasi', 'cve_id', 'cwe_id', 'teknik_attck', 'estimasi_usaha', 'tingkat_kepercayaan'];
+
+        $data = [];
+        foreach ($multilineFields as $field) {
+            if (array_key_exists($field, $t)) {
+                $data[$field] = $this->stringifyField($t[$field], "\n");
+            }
+        }
+        foreach ($inlineFields as $field) {
+            if (array_key_exists($field, $t)) {
+                $data[$field] = $this->stringifyField($t[$field], ', ');
+            }
+        }
+
+        if (array_key_exists('nomor_baris', $t)) {
+            $rawLine = $t['nomor_baris'];
+            if (is_array($rawLine)) {
+                $rawLine = reset($rawLine);
+            }
+            if (is_numeric($rawLine)) {
+                $data['nomor_baris'] = (int) $rawLine;
+            } elseif (is_string($rawLine) && preg_match('/\d+/', $rawLine, $m)) {
+                $data['nomor_baris'] = (int) $m[0];
+            } else {
+                $data['nomor_baris'] = null;
+            }
+        }
+
+        return $data;
+    }
+
+    protected function stringifyField(mixed $value, string $separator = "\n"): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        if (is_string($value)) {
+            return $value;
+        }
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+        if (is_numeric($value)) {
+            return (string) $value;
+        }
+        if (is_array($value)) {
+            $parts = [];
+            foreach ($value as $item) {
+                $s = $this->stringifyField($item, $separator);
+                if ($s !== null && trim($s) !== '') {
+                    $parts[] = trim($s);
+                }
+            }
+            return !empty($parts) ? implode($separator, $parts) : null;
+        }
+
+        return (string) $value;
     }
 }

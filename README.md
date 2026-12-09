@@ -1,626 +1,651 @@
 <div align="center">
 
----
+# 🔴 RedSim — AI-Powered Red Team Simulation & Web Security Platform
 
-## ✨ Fitur Unggulan
+**Platform Analisis Keamanan Web, Simulasi Serangan, Prediksi Kerentanan Berbasis Machine Learning & Triple RAG, serta Monitoring Integritas Website**
 
-### 🛡️ Analisis Keamanan (AI-Powered)
+[![Laravel](https://img.shields.io/badge/Laravel-13.x-FF2D20?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.3+-777BB4?style=flat-square&logo=php&logoColor=white)](https://php.net)
+[![FastAPI](https://img.shields.io/badge/ML_Service-FastAPI_Ensemble-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com)
+[![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-4.0-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](https://opensource.org/licenses/MIT)
 
-| Fitur                        | Deskripsi                                                                                       |
-| ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Analisis Kode**      | Scan source code untuk kerentanan OWASP Top 10, CWE, dan remediasi actionable                   |
-| **Analisis URL**       | Pemindaian URL/domain untuk phishing, malware, miskonfigurasi. Termasuk verifikasi domain aktif |
-| **Analisis ZIP**       | Upload file ZIP proyek untuk analisis keamanan komprehensif seluruh codebase sekaligus          |
-| **Analisis Log**       | Parsing log file (Nginx, Apache, sistem) untuk deteksi anomali dan intrusi                      |
-| **Scan Intensif**      | Pemindaian mendalam: OSINT, enumerasi port, fingerprinting, analisis kerentanan spesifik        |
-| **Simulasi Serangan**  | Visualisasi skenario serangan berbasis framework MITRE ATT&CK sesuai hasil temuan               |
-| **Ekspor Laporan PDF** | Generate laporan profesional siap audit dalam format PDF                                        |
-| **Skor Keamanan**      | Penilaian skor keamanan 0–100 untuk setiap hasil scan                                          |
+**Production Live:** [https://redsim.my.id](https://redsim.my.id)
 
-### 🤖 Integrasi AI & Knowledge Base
-
-| Komponen                     | Detail                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| **Multi AI Provider**  | Google Gemini, NVIDIA NIM (Llama, Mistral, dll) via`AIProviderService` |
-| **RAG System**         | Retrieval-Augmented Generation dengan Pinecone sebagai vector database   |
-| **AI Chatbot**         | Asisten AI terintegrasi untuk tanya jawab seputar keamanan siber         |
-| **RAG Debugging**      | Panel debugging RAG khusus admin untuk troubleshoot konteks retrieval    |
-| **Knowledge Chunking** | Ingestion otomatis knowledge base ke vector store                        |
-| **Knowledge Base**     | MITRE ATT&CK, NVD (200K+ CVE), OWASP, CISA KEV, CWE (1000+), CAPEC       |
-
-### 🎓 Edukasi & Gamifikasi
-
-| Fitur                           | Deskripsi                                                       |
-| ------------------------------- | --------------------------------------------------------------- |
-| **Tantangan (CTF-Style)** | Kuis dan tantangan interaktif keamanan siber dengan sistem poin |
-| **Ensiklopedia**          | Knowledge base konsep keamanan siber yang dapat dicari          |
-| **Leaderboard**           | Papan peringkat real-time berdasarkan poin tantangan            |
-| **Sistem Poin**           | Reward poin untuk setiap tantangan yang diselesaikan            |
-
-### 🔐 Autentikasi & Keamanan Akun
-
-| Fitur                           | Deskripsi                                                          |
-| ------------------------------- | ------------------------------------------------------------------ |
-| **WhatsApp OTP**          | Login dan reset password via OTP WhatsApp (OpenWA atau Fonnte)     |
-| **Google OAuth**          | Single Sign-On (SSO) via akun Google menggunakan Laravel Socialite |
-| **Notifikasi Login WA**   | Notifikasi WhatsApp otomatis saat akun berhasil login              |
-| **Reset Password via WA** | Link reset password dikirim langsung ke nomor WhatsApp pengguna    |
-| **User Approval System**  | Verifikasi manual oleh admin untuk pengguna baru                   |
-
-### 📊 Admin Dashboard
-
-| Fitur                             | Deskripsi                                                       |
-| --------------------------------- | --------------------------------------------------------------- |
-| **System Health Monitor**   | Pemantauan status layanan: database, queue, AI provider, OpenWA |
-| **Audit Logs**              | Catatan aktivitas pengguna dan event sistem secara lengkap      |
-| **AI Configuration**        | Kelola API key, model, dan parameter AI dari panel admin        |
-| **Manajemen User**          | Approve/reject pendaftaran, kelola role dan data pengguna       |
-| **Manajemen Konten**        | CRUD tantangan, ensiklopedia, dan knowledge base                |
-| **WhatsApp Gateway Config** | Konfigurasi OpenWA/Fonnte langsung dari panel admin             |
+</div>
 
 ---
 
-## 🛠️ Tech Stack
+## 📑 Daftar Isi
 
-### Backend
-
-- **Framework:** [Laravel 13](https://laravel.com/) (PHP 8.3+)
-- **Queue:** Laravel Queue (database driver) — untuk pemrosesan scan AI asinkron
-- **PDF:** [barryvdh/laravel-dompdf](https://github.com/barryvdh/laravel-dompdf) v3.1
-- **HTTP Client:** GuzzleHTTP v7.x
-- **OAuth:** Laravel Socialite v5.x
-
-### Frontend
-
-- **CSS Framework:** Tailwind CSS via Vite
-- **Animasi:** GSAP 3.x, WebGL custom shader (GridScan effect)
-- **Font:** Inter, JetBrains Mono, Montserrat (Google Fonts)
-- **Build Tool:** Vite
-
-### Database
-
-- **Utama:** MySQL 8.x / PostgreSQL 15+ / SQLite (development)
-- **Vector DB:** [Pinecone](https://www.pinecone.io/) (RAG & embedding)
-
-### Integrasi Eksternal
-
-| Layanan           | Fungsi               | Env Key                                        |
-| ----------------- | -------------------- | ---------------------------------------------- |
-| Google Gemini API | Model AI utama       | `GEMINI_API_KEY`                             |
-| NVIDIA NIM API    | Model AI alternatif  | `NVIDIA_API_KEY`                             |
-| Pinecone          | Vector database RAG  | `PINECONE_API_KEY`                           |
-| VirusTotal        | Reputasi URL/IP      | `VIRUSTOTAL_API_KEY`                         |
-| URLScan.io        | Scan URL lanjutan    | `URLSCAN_API_KEY`                            |
-| OpenWA            | WhatsApp self-hosted | `OPENWA_BASE_URL`, `OPENWA_API_KEY`        |
-| Fonnte            | WhatsApp cloud API   | `FONNTE_TOKEN`                               |
-| Google OAuth      | SSO login            | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+1. [Ringkasan Sistem & Fitur Unggulan](#-ringkasan-sistem--fitur-unggulan)
+2. [Arsitektur Sistem & Tech Stack](#-arsitektur-sistem--tech-stack)
+3. [Prasyarat & Instalasi Awal](#-prasyarat--instalasi-awal)
+4. [Konfigurasi `.env` Lengkap](#-konfigurasi-env-lengkap)
+5. [Command Lengkap Menjalankan Sistem (Local Development)](#-command-lengkap-menjalankan-sistem-local-development)
+6. [Setup & Menjalankan ML Prediction Service (FastAPI)](#-setup--menjalankan-ml-prediction-service-fastapi)
+7. [Setup & Menjalankan WhatsApp Gateway (OpenWA & Fonnte)](#-setup--menjalankan-whatsapp-gateway-openwa--fonnte)
+8. [Command Ingestion Triple RAG & Utilitas Artisan](#-command-ingestion-triple-rag--utilitas-artisan)
+9. [Deployment & Operasional VPS Production (Docker + Cloudflare)](#-deployment--operasional-vps-production-docker--cloudflare)
+10. [Struktur Database & Lapisan Keamanan](#-struktur-database--lapisan-keamanan)
+11. [Troubleshooting](#-troubleshooting)
 
 ---
 
-## ⚙️ Instalasi Lokal (Development)
+## ✨ Ringkasan Sistem & Fitur Unggulan
 
-### Prasyarat
+**RedSim** adalah platform analisis keamanan web berbasis **LLM + Machine Learning + Triple RAG** yang dirancang untuk pelajar keamanan siber, analis, pentester, dan administrator sistem.
 
-- PHP 8.3+
-- Composer 2.x
-- Node.js 20+ & NPM
-- MySQL 8+ atau SQLite (untuk dev)
-- Git
+### 🛡️ Analisis Keamanan & Threat Intelligence
+| Fitur | Route | Deskripsi |
+| :--- | :--- | :--- |
+| **Pemindai URL** | `/analisis/url` | Pemindaian URL/domain (mode biasa & intensif), enumerasi subdomain, fingerprinting tech stack, korelasi kerentanan, reputasi VirusTotal & URLScan.io, serta verifikasi kepemilikan domain. |
+| **Analisis Kode & ZIP** | `/analisis/kode` | Pemindaian source code maupun arsip proyek untuk deteksi kerentanan OWASP Top 10, CWE, dan rekomendasi remediasi berbasis AI. |
+| **CVE Intelligence (ML)** | `/analisis/cve-intel` | Analisis kerentanan CVE berbasis data NVD dengan validasi severity otomatis dari ML Ensemble Service (Random Forest + XGBoost). |
+| **Threat Hunt by CVE** | `/threat-hunt` | Perburuan ancaman (*threat hunting*) berbasis CVE untuk memetakan eksposur target. |
+| **Hub Temuan & AI Remediasi** | `/temuan` | Sentralisasi seluruh temuan kerentanan, pelacakan status (*open/resolved*), pengumpulan *evidence* (screenshot/URL/upload), dan generator remediasi AI. |
+| **Riwayat Scan & Ekspor PDF** | `/laporan` | Perbandingan antar-scan, skor keamanan 0–100, *retry AI*, dan ekspor laporan profesional PDF (`laravel-dompdf`). |
 
-### Langkah Instalasi
+### 🎯 Red Team Lab, Simulasi & SOC Operations
+| Fitur | Route | Deskripsi |
+| :--- | :--- | :--- |
+| **Simulasi Serangan** | `/simulasi/{scan}` | Simulasi langkah-demi-langkah (*Step Engine*) berbasis MITRE ATT&CK, HTTP Repeater bawaan, Payload Generator, dan ekspor laporan simulasi PDF. |
+| **Red Team Lab** | `/red-team-lab` | Kalkulator skor **CVSS v3.1**, pemetaan *Attack Path*, dan referensi teknik MITRE ATT&CK. |
+| **Insiden & Respons (SOC)** | `/insiden` | Manajemen insiden keamanan & remediasi dari temuan scan maupun indikasi *takeover*. |
+| **Website Integrity & Defacement Monitor** | `/monitoring` | Pemantauan integritas & deteksi defacement multi-halaman (auto-discover via sitemap & crawler), penyimpanan baseline, *quick check*, dan **Alert Integritas** (`/monitoring/alerts/semua`) yang berjalan otomatis lewat Laravel Scheduler. |
 
-**1. Clone repository**
+### 🤖 Multi-Provider AI, Triple RAG & Machine Learning
+| Komponen | Detail |
+| :--- | :--- |
+| **BYOK Multi-Provider AI** (`/profil/ai`) | Mendukung **Google Gemini**, **OpenAI**, **Anthropic Claude**, **Groq**, **NVIDIA NIM**, dan **OpenRouter** (deteksi provider otomatis via `AIProviderService`, ditambah dukungan Google & OpenAI OAuth). |
+| **Triple RAG (Pinecone)** | 1) **General Security KB** (`redsim-rag`: MITRE ATT&CK, OWASP, CISA KEV, CWE, CAPEC), 2) **NVD CVE Vector Index** (`redsim-nvd-cve`), dan 3) **RedSim Self-Knowledge** (`redsim-self-knowlage`) dengan strategi *hybrid retrieval* (semantik 70% + keyword 30%). |
+| **ML Prediction Service v2.0** | Microservice **FastAPI** (`port 5001`) menggunakan **Soft Voting Ensemble: Random Forest (w=0.40) + XGBoost (w=0.60)** yang dilatih dari **150.444 sampel NVD CVE (2022–2026) + SMOTE** untuk memvalidasi severity hasil LLM. |
+| **Chat AI Keamanan Siber** | Asisten interaktif di `/chat-ai` yang terhubung dengan konteks RAG RedSim. |
+
+### 🎓 Edukasi, Gamifikasi, Autentikasi & Panel Admin
+- **Edukasi (`/edukasi`):** Ensiklopedia keamanan siber (dengan generator materi AI), tantangan kuis pilihan ganda & CTF-style, sistem poin, dan **Leaderboard** (`/edukasi/leaderboard`).
+- **Autentikasi & Akun (`/masuk`, `/daftar`, `/otp`):** Login/verifikasi/reset password via **WhatsApp OTP** (OpenWA / Fonnte), **Google OAuth SSO**, Google **reCAPTCHA v3**, verifikasi persetujuan admin, dan `ThrottleLogin` (blokir bertingkat 2 → 5 → 15 → 30 menit).
+- **Panel Admin (`/admin`):** Dashboard Admin, **Benchmark LLM vs ML** (`/admin/benchmark` + ekspor CSV), Manajemen Pengguna (`/admin/pengguna`), Konfigurasi WhatsApp (`/admin/wa-settings`), Manajemen Soal & Ensiklopedia AI, Kesehatan Sistem (`/admin/kesehatan-sistem`), dan Audit Log (`/admin/audit-log`).
+
+---
+
+## 🏗️ Arsitektur Sistem & Tech Stack
+
+### Arsitektur Production (VPS Cloud + Docker + Cloudflare)
+
+```text
+Pengunjung Internet (HTTPS :443)
+        │
+        ▼
+Cloudflare Edge (SSL/TLS 1.3 + HSTS Preload + Anti-DDoS + WAF)
+        │  Cloudflare Tunnel (cloudflared — outbound terenkripsi)
+        ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│ VPS Ubuntu 24.04 LTS                                                 │
+│                                                                      │
+│  ┌────────────────────────────────────────────────────────────────┐  │
+│  │ Docker Compose — Isolated Bridge Network (172.31.0.0/24)       │  │
+│  │                                                                │  │
+│  │  [redsim_prod_proxy]            [redsim_prod_app]              │  │
+│  │   nginx:alpine (:8181→80) ───▶   php:8.3-fpm-alpine (:9000)    │  │
+│  │   • Rate Limit (HTTP 429) FastCGI • Laravel 13 + OPcache       │  │
+│  │   • 7 Security Headers           • .env mount Read-Only (:ro)  │  │
+│  │   • Blokir .env/.sql/.git (404)  • CSRF (419) & ThrottleLogin  │  │
+│  └──────────────────────────────────────┬─────────────────────────┘  │
+│                                         │ host.docker.internal       │
+│        ┌────────────────────────────────┼────────────────────┐       │
+│        ▼                                ▼                    ▼       │
+│  [ML Service — systemd]       [OpenWA — Docker]      [Queue & Cron]  │
+│   FastAPI + Uvicorn            openwa-api (NestJS)    queue:work &   │
+│   127.0.0.1:5001               127.0.0.1:2785         schedule:run   │
+└────────┬─────────────────────────────────────────────────────────────┘
+         │  TLS / HTTPS
+         ▼
+Layanan Cloud Eksternal:
+• Supabase PostgreSQL (Database Utama)
+• Pinecone (Triple Vector DB: General KB, NVD CVE, Self-Knowledge)
+• AI Providers (Gemini / OpenAI / Anthropic / Groq / NVIDIA NIM / OpenRouter)
+• VirusTotal, URLScan.io, NVD API, Google OAuth, reCAPTCHA v3
+```
+
+### Tech Stack Utama
+- **Backend Web:** Laravel 13.8+, PHP 8.3+, GuzzleHTTP 7.10, Laravel Socialite 5.27, DomPDF 3.1, Smalot PDFParser 2.14.
+- **Frontend:** Tailwind CSS 4.0, Vite 8.0, Blade Templates.
+- **ML Microservice:** Python 3.10+, FastAPI 0.111, Uvicorn 0.30, Scikit-Learn 1.6, XGBoost 2.0+, NumPy, Pandas.
+- **WhatsApp Gateway:** OpenWA v0.23.7 (NestJS + Baileys / whatsapp-web.js, Docker / Node.js 22.19+) atau Fonnte Cloud API.
+- **Database & Vector Store:** PostgreSQL (Supabase) / MySQL 8+ / SQLite (dev), Pinecone Vector Database.
+
+---
+
+## ⚙️ Prasyarat & Instalasi Awal
+
+### Prasyarat Minimum
+- **PHP** `>= 8.3` dengan ekstensi: `pdo`, `pdo_pgsql` (atau `pdo_mysql`/`pdo_sqlite`), `mbstring`, `xml`, `gd`, `zip`, `bcmath`, `intl`, `curl`, `opcache`.
+- **Composer** `2.x`
+- **Node.js** `>= 20.x` (untuk Vite frontend; **Node.js `>= 22.19`** jika menjalankan OpenWA secara native tanpa Docker)
+- **Python** `>= 3.10` + `python3-venv` (untuk ML Prediction Service)
+- **Docker Engine** + **Docker Compose Plugin v2** (untuk OpenWA Docker & deployment container production)
+
+### Instalasi Pertama Kali (Clone & Setup Dasar)
 
 ```bash
+# 1. Clone repository
 git clone https://github.com/barbarbarox/redsim.git
 cd redsim/backend
-```
 
-**2. Install PHP & Node dependencies**
-
-```bash
+# 2. Install dependensi PHP & frontend
 composer install
 npm install
-```
 
-**3. Konfigurasi environment**
-
-```bash
+# 3. Salin environment & generate app key
 cp .env.example .env
 php artisan key:generate
-```
 
-**4. Setup database**
-
-```bash
-# Buat file SQLite (development)
+# 4. Jalankan migrasi database (pastikan koneksi DB di .env sudah diisi)
+# Jika memakai SQLite untuk dev cepat:
 touch database/database.sqlite
-
-# Atau untuk MySQL, edit .env terlebih dahulu
-# DB_CONNECTION=mysql
-# DB_DATABASE=redsim
-# DB_USERNAME=root
-# DB_PASSWORD=
-
 php artisan migrate
-php artisan db:seed   # opsional
+
+# 5. Build aset produksi (opsional saat dev, wajib untuk production)
+npm run build
 ```
 
-**5. Jalankan semua service (recommended)**
-
-```bash
-composer run dev
-```
-
-Perintah ini menjalankan secara paralel:
-
-- `php artisan serve` — web server `http://localhost:8000`
-- `php artisan queue:listen` — worker queue untuk proses AI
-- `php artisan pail` — log viewer
-- `npm run dev` — Vite HMR
-
-> ⚠️ **Queue worker wajib dijalankan.** Semua proses scan AI berjalan secara asinkron melalui queue.
+> **Shortcut satu perintah** dari `composer.json`: `composer run setup` akan menjalankan `composer install`, copy `.env`, `key:generate`, `migrate --force`, `npm install`, dan `npm run build` secara berurutan.
 
 ---
 
-## 🔧 Konfigurasi `.env`
+## 🔧 Konfigurasi `.env` Lengkap
+
+Letakkan di `backend/.env` dan sesuaikan nilai kredensial Anda:
 
 ```env
 # ===== APLIKASI =====
 APP_NAME="RedSim"
-APP_ENV=production
-APP_URL=https://domain-anda.com
-APP_DEBUG=false
+APP_ENV=local                     # Ubah ke 'production' di VPS
+APP_KEY=base64:...
+APP_DEBUG=true                    # WAJIB 'false' di production!
+APP_URL=http://localhost:8000     # Di VPS: https://redsim.my.id
+APP_TIMEZONE=Asia/Jakarta
 
-# ===== DATABASE =====
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=redsim
-DB_USERNAME=redsim_user
+# ===== DATABASE (Pilih: pgsql Supabase / mysql / sqlite) =====
+DB_CONNECTION=pgsql
+DB_HOST=db.xxxx.supabase.co
+DB_PORT=5432
+DB_DATABASE=postgres
+DB_USERNAME=postgres
 DB_PASSWORD=your_strong_password
 
-# ===== QUEUE =====
+# ===== SESSION, CACHE & QUEUE =====
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
 QUEUE_CONNECTION=database
+CACHE_STORE=database
 
-# ===== GOOGLE OAUTH =====
-GOOGLE_CLIENT_ID=your_client_id.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=your_client_secret
-GOOGLE_REDIRECT_URI=https://domain-anda.com/auth/google/callback
+# ===== GOOGLE OAUTH & reCAPTCHA v3 =====
+GOOGLE_CLIENT_ID=your_google_client_id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+GOOGLE_REDIRECT_URI=https://redsim.my.id/oauth/google/callback
+GOOGLE_AI_REDIRECT_URI=https://redsim.my.id/profil/ai/oauth/google/callback
+OPENAI_OAUTH_CLIENT_ID=
+OPENAI_OAUTH_CLIENT_SECRET=
+RECAPTCHA_SITE_KEY=your_recaptcha_site_key
+RECAPTCHA_SECRET_KEY=your_recaptcha_secret_key
 
-# ===== AI PROVIDERS =====
-GEMINI_API_KEY=your_gemini_api_key
-NVIDIA_API_KEY=your_nvidia_api_key
+# ===== AI PROVIDERS & PARAMETER =====
+AI_MAX_TOKENS=16384
+GOOGLE_GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.1-flash-lite
+HUGGINGFACE_API_TOKEN=your_hf_token
+HUGGINGFACE_MODEL=intfloat/multilingual-e5-base
+MAX_SCANS_PER_DAY_FREE=10
 
-# ===== VECTOR DATABASE (RAG) =====
+# ===== ML PREDICTION SERVICE (FastAPI — Port 5001) =====
+ML_SERVICE_URL=http://127.0.0.1:5001          # Jika Laravel di dalam Docker: http://host.docker.internal:5001
+ML_SERVICE_ENABLED=true
+ML_SERVICE_TIMEOUT=5
+
+# ===== PINECONE TRIPLE RAG =====
+# RAG #1 — General Security Knowledge Base
 PINECONE_API_KEY=your_pinecone_api_key
-PINECONE_INDEX=redsim-knowledge
-PINECONE_ENVIRONMENT=us-east-1-aws
+PINECONE_INDEX=redsim-rag
+PINECONE_ENVIRONMENT=us-east-1
 
-# ===== WHATSAPP GATEWAY (OpenWA - self-hosted) =====
-OPENWA_BASE_URL=http://localhost:2785
-OPENWA_API_KEY=your_openwa_api_key
-OPENWA_SESSION_ID=default
-OPENWA_SENDER_NUMBER=628xxxxxxxxxx
+# RAG #2 — NVD CVE Vector Index
+PINECONE_NVD_API_KEY=your_pinecone_nvd_api_key
+PINECONE_NVD_INDEX=redsim-nvd-cve
 
-# ===== WHATSAPP GATEWAY (Fonnte - cloud, alternatif) =====
-FONNTE_TOKEN=your_fonnte_token
+# RAG #3 — RedSim Self-Knowledge
+PINECONE_REDSIM_API_KEY=your_pinecone_redsim_api_key
+PINECONE_REDSIM_INDEX=redsim-self-knowlage
+PINECONE_REDSIM_HOST=https://your-index-host.svc.pinecone.io
+PINECONE_REDSIM_NAMESPACE=default
 
-# ===== SECURITY TOOLS =====
+# Strategi & Threshold RAG
+RAG_STRATEGY=hybrid
+RAG_HYBRID_SEMANTIC_WEIGHT=0.7
+RAG_HYBRID_KEYWORD_WEIGHT=0.3
+RAG_THRESHOLD_MINIMUM=0.65
+RAG_THRESHOLD_TINGGI=0.78
+RAG_THRESHOLD_SEDANG=0.65
+NVD_RAG_TOP_K=5
+NVD_RAG_THRESHOLD_TECH=0.70
+NVD_RAG_THRESHOLD=0.60
+
+# ===== THREAT INTELLIGENCE APIS =====
+NVD_API_KEY=your_nvd_api_key
 VIRUSTOTAL_API_KEY=your_virustotal_api_key
 URLSCAN_API_KEY=your_urlscan_api_key
+
+# ===== WHATSAPP GATEWAY =====
+# OpenWA (bisa juga dikonfigurasi langsung via Admin Panel /admin/wa-settings)
+OPENWA_BASE_URL=http://127.0.0.1:2785         # Jika Laravel di dalam Docker: http://host.docker.internal:2785
+OPENWA_API_KEY=your_openwa_api_key
+OPENWA_SESSION_ID=redsim
+OPENWA_SENDER_NUMBER=628xxxxxxxxxx
+
+# Alternatif Cloud: Fonnte
+FONNTE_TOKEN=your_fonnte_token
 ```
 
 ---
 
-## 🚀 Deployment ke Ubuntu Server
+## 💻 Command Lengkap Menjalankan Sistem (Local Development)
 
-Project sudah dilengkapi script deployment otomatis untuk Ubuntu 22.04/24.04:
+Untuk menjalankan seluruh ekosistem RedSim secara penuh di komputer lokal, buka **4 terminal terpisah** (masing-masing untuk satu subsistem):
+
+### Terminal 1 — Laravel Web Server, Queue Worker, Logs & Vite (Wajib)
+```bash
+cd backend
+composer run dev
+```
+Perintah `composer run dev` otomatis menjalankan 4 proses paralel via `concurrently`:
+- `php artisan serve` → Web server di `http://127.0.0.1:8000`
+- `php artisan queue:listen --tries=1 --timeout=0` → Memproses job scan AI/URL/Kode/Monitoring secara asinkron
+- `php artisan pail --timeout=0` → Live log viewer
+- `npm run dev` → Vite HMR untuk Tailwind CSS & JS
+
+*(Jika ingin menjalankan satu per satu secara manual tanpa `composer run dev`)*:
+```bash
+php artisan serve --host=127.0.0.1 --port=8000
+php artisan queue:work --tries=3 --timeout=300
+npm run dev
+```
+
+### Terminal 2 — Laravel Scheduler (Untuk Website Integrity Monitoring)
+```bash
+cd backend
+php artisan schedule:work
+```
+Menjalankan jadwal otomatis dari `routes/console.php`:
+- `monitor:dispatch` → setiap menit (menjadwalkan cek defacement untuk monitor yang jatuh tempo)
+- `monitor:cleanup` → setiap hari pukul `03:00` (membersihkan baseline & screenshot usang)
+
+*(Untuk mengetes dispatch monitoring secara manual satu kali)*:
+```bash
+php artisan monitor:dispatch
+php artisan monitor:cleanup
+```
+
+### Terminal 3 — ML Prediction Service (FastAPI Ensemble, Port `5001`)
+```bash
+cd backend
+bash ml_service/run.sh
+```
+Service akan aktif di `http://127.0.0.1:5001` (Swagger docs: `http://127.0.0.1:5001/docs`).
+
+### Terminal 4 — WhatsApp Gateway OpenWA (Port `2785`)
+```bash
+# Cara 1 (Direkomendasikan — via Docker Compose)
+cd openwa
+docker compose up -d
+
+# Cara 2 (Native Node.js >= 22.19 tanpa Docker)
+cd openwa
+npm install
+npm run dev
+```
+Dashboard & API OpenWA aktif di `http://127.0.0.1:2785`.
+
+### Menjalankan Pengujian Otomatis (PHPUnit)
+```bash
+cd backend
+composer run test
+# atau
+php artisan test
+```
+
+---
+
+## 🧠 Setup & Menjalankan ML Prediction Service (FastAPI)
+
+Microservice ML berada di `backend/ml_service/` menggunakan **Dual-Model Soft Voting Ensemble**:
+- **Random Forest** (`models/random_forest_model.pkl`, bobot `0.40`, Macro F1 `0.9320`)
+- **XGBoost** (`models/xgboost_model.pkl`, bobot `0.60`, Macro F1 `0.9595`)
+
+### Menjalankan Secara Manual (Virtual Environment)
+```bash
+cd backend/ml_service
+
+# 1. Buat dan aktifkan virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 2. Install dependensi Python
+pip install -r requirements.txt
+
+# 3. Jalankan server FastAPI
+# Development (dengan auto-reload):
+uvicorn main:app --host 127.0.0.1 --port 5001 --reload
+
+# Production:
+uvicorn main:app --host 127.0.0.1 --port 5001 --workers 1 --log-level info
+```
+
+### Endpoint & Verifikasi ML Service
+```bash
+# Cek status kesehatan kedua model (RF & XGBoost)
+curl -s http://127.0.0.1:5001/health
+
+# Lihat info detail bobot ensemble & fitur
+curl -s http://127.0.0.1:5001/info
+curl -s http://127.0.0.1:5001/models
+
+# Uji prediksi contoh via cURL
+curl -s -X POST http://127.0.0.1:5001/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tipe": "injeksi",
+    "tingkat_keparahan": "tinggi",
+    "cwe_id": "CWE-89",
+    "cve_id": "CVE-2024-1234",
+    "deskripsi": "SQL Injection pada parameter pencarian tanpa prepared statement"
+  }'
+
+# Uji unit ensemble & retraining model (jika dataset diperbarui)
+source .venv/bin/activate
+python test_ensemble.py
+python trainer.py
+```
+
+### Menjalankan ML Service sebagai `systemd` Service di VPS
+File unit sudah tersedia di `backend/ml_service/redsim-ml.service`:
+```bash
+sudo cp /var/www/redsim/ml_service/redsim-ml.service /etc/systemd/system/redsim-ml.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now redsim-ml
+
+# Cek status, restart, dan pantau log real-time
+sudo systemctl status redsim-ml
+sudo systemctl restart redsim-ml
+sudo journalctl -u redsim-ml -f
+```
+
+---
+
+## 📱 Setup & Menjalankan WhatsApp Gateway (OpenWA & Fonnte)
+
+RedSim menggunakan **OpenWA v0.23.7** (folder `../openwa/`) untuk OTP login, verifikasi akun, reset password, dan notifikasi alert monitoring.
+
+### Opsi 1 — Menjalankan OpenWA via Docker Compose (Direkomendasikan)
+
+`openwa/docker-compose.yml` sudah dilengkapi container hardening (`read_only: true`, `no-new-privileges`, `mem_limit: 2g`, `pids_limit: 2048`, serta `docker-socket-proxy`) dan membundel dashboard SPA langsung pada port `2785`.
 
 ```bash
-chmod +x setup-ubuntu-server.sh
-sudo ./setup-ubuntu-server.sh
+cd openwa
+
+# 1. Jalankan container OpenWA di background
+docker compose up -d
+
+# 2. Cek status container & healthcheck
+docker ps --filter "name=openwa"
+curl -s http://127.0.0.1:2785/api/health/ready
+
+# 3. Ambil API Key yang otomatis digenerate oleh OpenWA
+docker exec openwa-api cat /app/data/.api-key
+
+# 4. Pantau log real-time
+docker logs -f openwa-api
+
+# 5. Menghentikan / restart OpenWA
+docker compose restart
+docker compose down
 ```
 
-Script otomatis menginstall dan mengkonfigurasi:
-
-- PHP 8.3-FPM + Nginx
-- Node.js 20 LTS + Composer
-- Cloudflare Tunnel (HTTPS publik)
-- Semua dependency Laravel
-
-### Stack Deployment Rekomendasi
-
-```
-Internet → Cloudflare Tunnel → Nginx → PHP-FPM → Laravel
-                                             └→ Queue Worker (systemd)
-                                             └→ OpenWA (Node.js, systemd)
-```
-
----
-
-## 📱 Setup OpenWA sebagai WhatsApp API Gateway
-
-RedSim menggunakan **OpenWA** (open-source WhatsApp Web API) untuk fitur OTP WhatsApp, notifikasi login, dan notifikasi hasil scan.
-
-> 📁 Folder OpenWA tersedia di: `../openwa/` (satu level di atas folder `backend/`)
-
-### Prasyarat OpenWA
-
-- Node.js 18+ (direkomendasikan: 20 LTS)
-- Google Chrome / Chromium (untuk headless browser Puppeteer)
-- RAM minimal **1 GB free**
-- **1 nomor WhatsApp aktif** sebagai sender bot
-
----
-
-### 📦 Langkah 1 — Install Dependencies
-
+### Opsi 2 — Menjalankan OpenWA secara Native (Node.js `>= 22.19`)
 ```bash
 cd openwa
 npm install
 
-# Verifikasi
-node --version    # v18+ atau v20+
-npm --version
+# Development (API + Dashboard watch mode):
+npm run dev
+
+# Production build & start:
+npm run build:all
+npm run start:prod
 ```
 
-Jika di Ubuntu server, install Chromium terlebih dahulu:
-
+### Setup Cepat OpenWA ke VPS Otomatis
+Dari root direktori proyek (`projectAI/`), jalankan:
 ```bash
-sudo apt update
-sudo apt install -y chromium-browser
-
-# Verifikasi
-chromium-browser --version
+bash setup_vps_openwa.sh
 ```
+Script otomatis menyinkronkan folder `openwa/` ke `/var/www/openwa`, menjalankan `docker compose up -d`, membaca API key dari container `openwa-api`, lalu menyimpannya ke tabel `app_settings` RedSim.
 
----
-
-### 🔑 Langkah 2 — Konfigurasi Environment OpenWA
-
-```bash
-cp .env.minimal .env
-nano .env
-```
-
-Isi `.env` OpenWA:
-
-```env
-# Server
-PORT=2785
-NODE_ENV=production
-
-# Database
-DATABASE_TYPE=sqlite
-DATABASE_NAME=./data/openwa.sqlite
-DATABASE_SYNCHRONIZE=true
-DATABASE_LOGGING=false
-
-# WhatsApp Engine
-ENGINE_TYPE=whatsapp-web.js
-SESSION_DATA_PATH=./data/sessions
-PUPPETEER_HEADLESS=true
-PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage
-
-# API Security (WAJIB untuk production - min 32 karakter)
-API_MASTER_KEY=gunakan_random_string_panjang_minimal_32_karakter_ini
-
-# Auto-start sesi saat server restart
-AUTO_START_SESSIONS=true
-
-# Webhook (opsional)
-WEBHOOK_TIMEOUT=10000
-WEBHOOK_RETRY_DELAY=5000
-
-# Storage
-STORAGE_TYPE=local
-STORAGE_LOCAL_PATH=./data/media
-
-# Redis & Queue (nonaktif untuk setup sederhana)
-REDIS_ENABLED=false
-QUEUE_ENABLED=false
-CACHE_ENABLED=false
-```
-
-Buat folder data:
-
-```bash
-mkdir -p data/sessions data/media
-```
-
----
-
-### 📲 Langkah 3 — Jalankan & Scan QR Code
-
-```bash
-# Jalankan OpenWA
-npm start
-```
-
-Output yang diharapkan:
-
-```
-[OpenWA] Server running on port 2785
-[OpenWA] Dashboard: http://localhost:2785
-```
-
-**Buka Dashboard di browser:** `http://localhost:2785`*(Jika server remote, gunakan SSH tunneling: `ssh -L 2785:localhost:2785 user@server`)*
-
-1. Masuk dengan `API_MASTER_KEY` yang Anda set
-2. Klik **Sessions** → **New Session**
-3. Session ID: `default` (harus sama dengan `OPENWA_SESSION_ID` di `.env` Laravel)
-4. Klik **Start Session** → **QR Code akan muncul**
-5. Buka WhatsApp di HP → **Linked Devices** → **Link a Device**
-6. Scan QR Code
-7. Tunggu status: `CONNECTED` ✅
-
----
-
-### 🔐 Langkah 4 — Mendapatkan API Key OpenWA
-
-#### Cara A — Via Dashboard (Direkomendasikan)
-
-1. Login di `http://localhost:2785`
-2. Menu **Settings** → **API Keys**
-3. Klik **Generate New API Key**
-4. Salin API key yang dihasilkan
-5. Simpan dengan aman — key hanya tampil sekali
-
-#### Cara B — Gunakan Master Key Langsung
-
-`API_MASTER_KEY` dari `.env` OpenWA bisa digunakan langsung sebagai API key untuk testing:
-
-```bash
-# Test kirim pesan
-curl -X POST http://localhost:2785/api/sessions/default/messages/send-text \
-  -H "X-Api-Key: API_MASTER_KEY_ANDA" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "chatId": "628123456789@c.us",
-    "text": "Halo dari RedSim! 🔴"
-  }'
-```
-
-Response sukses:
-
-```json
-{
-  "status": true,
-  "message": "Message sent",
-  "id": "ABCD12345"
-}
-```
-
-> **Format `chatId`:** `628xxxxxxxxxx@c.us` — awali dengan kode negara `62` (Indonesia), tanpa `+`, tanpa `0` di depan.
-
----
-
-### ⚙️ Langkah 5 — Hubungkan dengan Laravel (RedSim)
-
-Edit `.env` di folder `backend/`:
-
-```env
-OPENWA_BASE_URL=http://localhost:2785
-OPENWA_API_KEY=api_key_dari_langkah_4
-OPENWA_SESSION_ID=default
-OPENWA_SENDER_NUMBER=628xxxxxxxxxx
-```
-
-Verifikasi dari Admin Panel RedSim:
-
-1. Login sebagai admin
-2. **Admin** → **App Settings** → bagian **WhatsApp Gateway**
-3. Klik **Test Koneksi**
-4. Status harus: `CONNECTED ✅`
-
----
-
-### 🔄 Langkah 6 — Jalankan OpenWA sebagai systemd Service
-
-```bash
-sudo nano /etc/systemd/system/openwa.service
-```
-
-```ini
-[Unit]
-Description=OpenWA WhatsApp API Gateway
-After=network.target
-
-[Service]
-Type=simple
-User=www-data
-WorkingDirectory=/var/www/openwa
-ExecStart=/usr/bin/node src/main.js
-Restart=always
-RestartSec=10
-StandardOutput=journal
-StandardError=journal
-SyslogIdentifier=openwa
-Environment=NODE_ENV=production
-
-[Install]
-WantedBy=multi-user.target
-```
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable openwa
-sudo systemctl start openwa
-
-# Cek status
-sudo systemctl status openwa
-
-# Lihat log real-time
-sudo journalctl -u openwa -f
-```
-
----
-
-### 🌐 Langkah 7 — Nginx Reverse Proxy untuk OpenWA (Opsional)
-
-Jika OpenWA perlu diakses dari URL publik:
-
-```nginx
-server {
-    listen 80;
-    server_name wa.domain-anda.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:2785;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_cache_bypass $http_upgrade;
-    }
-}
-```
-
-```bash
-sudo ln -s /etc/nginx/sites-available/openwa /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-
-# Pasang SSL dengan Certbot
-sudo certbot --nginx -d wa.domain-anda.com
-```
-
-> ⚠️ **Jika OpenWA diakses publik:** Wajib HTTPS + `API_MASTER_KEY` minimal 32 karakter acak. Pertimbangkan membatasi akses hanya ke IP server backend.
-
----
-
-### 🔄 Alternatif: Fonnte (Cloud WhatsApp Gateway)
-
-Jika tidak ingin self-host OpenWA, gunakan **[Fonnte](https://fonnte.com)**:
-
-**Setup Fonnte:**
-
-1. Daftar di [fonnte.com](https://fonnte.com)
-2. Tambahkan device → scan QR Code dengan WhatsApp
-3. Salin **Token** dari dashboard
-4. Set di `.env` backend:
-   ```env
-   FONNTE_TOKEN=token_dari_dashboard_fonnte
+### Pairing QR Code & Sinkronisasi ke RedSim
+1. Buka halaman Admin RedSim: `https://redsim.my.id/admin/wa-settings` *(atau dashboard OpenWA langsung di `http://127.0.0.1:2785`, gunakan SSH tunnel `ssh -p 20197 -L 2785:127.0.0.1:2785 root@103.119.237.37` jika dari remote)*.
+2. Masukkan **Base URL** (`http://127.0.0.1:2785` atau `http://host.docker.internal:2785` bila Laravel berjalan di dalam Docker), **API Key**, dan **Session ID** (`redsim` atau `default`).
+3. Klik **Start Session**, scan **QR Code** dari WhatsApp HP (*Linked Devices → Link a Device*), tunggu status `CONNECTED`.
+4. Uji kirim pesan lewat tombol **Test Koneksi** di `/admin/wa-settings` atau via `curl`:
+   ```bash
+   curl -X POST http://127.0.0.1:2785/api/sessions/redsim/messages/send-text \
+     -H "X-Api-Key: API_KEY_ANDA" \
+     -H "Content-Type: application/json" \
+     -d '{"chatId": "628123456789@c.us", "text": "Tes koneksi dari RedSim"}'
    ```
-5. Admin Panel → App Settings → WhatsApp Provider: pilih `fonnte`
 
-**Perbandingan:**
-
-|             | OpenWA (Self-host)       | Fonnte (Cloud)   |
-| ----------- | ------------------------ | ---------------- |
-| Biaya       | Gratis                   | ~Rp 50.000/bulan |
-| Kontrol     | Penuh                    | Terbatas         |
-| Setup       | Lebih kompleks           | Sangat mudah     |
-| Uptime      | Tergantung server        | 99.9%            |
-| Cocok untuk | Dev + Production managed | Production cepat |
+### Opsi 3 — Alternatif Cloud Gateway: Fonnte
+Jika tidak ingin self-host OpenWA, daftar di [fonnte.com](https://fonnte.com), scan QR device, lalu isi `FONNTE_TOKEN` di `backend/.env` dan pilih provider **Fonnte** di `/admin/wa-settings`.
 
 ---
 
-## 🗄️ Struktur Database
+## 📚 Command Ingestion Triple RAG & Utilitas Artisan
 
-| Tabel                    | Fungsi                                              |
-| ------------------------ | --------------------------------------------------- |
-| `users`                | Data pengguna, nomor WA, role, status approval      |
-| `scans`                | Hasil scan keamanan (kode, URL, ZIP, log, intensif) |
-| `temuan`               | Detail temuan/kerentanan dari setiap scan           |
-| `simulasi_serangan`    | Data simulasi serangan MITRE ATT&CK                 |
-| `tantangan`            | Data soal/tantangan edukasi                         |
-| `poin_users`           | Poin gamifikasi pengguna                            |
-| `ai_configurations`    | Konfigurasi AI provider (API key, model, parameter) |
-| `app_settings`         | Konfigurasi aplikasi (WA gateway, dll)              |
-| `audit_logs`           | Log aktivitas pengguna                              |
-| `knowledge_chunks`     | Potongan knowledge base untuk RAG                   |
-| `domain_verifications` | Cache verifikasi domain aktif                       |
+Seluruh perintah Artisan kustom yang tersedia di `backend/app/Console/Commands/`:
+
+```bash
+cd backend
+
+# 1. Ingestion Knowledge Base (RAG #1: General Security KB)
+php artisan redsim:ingest                          # Ingest seluruh sumber
+php artisan redsim:ingest --source=cisa-kev        # Sumber spesifik: cisa-kev | attck | cwe | capec | owasp-cheatsheet | nvd-cve
+
+# 2. Ingestion NVD CVE ke Pinecone (RAG #2)
+php artisan nvd:ingest                             # Ambil langsung dari NVD API
+php artisan nvd:ingest-local                       # Ingest dari dataset NVD lokal
+# Alternatif pipeline Python (di backend/ml_service/):
+# python download_nvd_2026.py && python create_nvd_index.py && python ingest_nvd_to_pinecone.py
+
+# 3. Ingestion Dokumentasi Internal RedSim (RAG #3: Self-Knowledge)
+php artisan redsim:ingest-docs
+
+# 4. Ingestion Dataset dari HuggingFace
+php artisan ingest:hf <nama_dataset> --limit=100 --batch=10
+
+# 5. Ekspor & Impor Snapshot Database (JSON)
+php artisan db:export-json
+php artisan db:import-json
+
+# 6. Website Monitoring Manual
+php artisan monitor:dispatch
+php artisan monitor:cleanup
+```
+
+*(Jika Laravel berjalan di dalam container Docker production, tambahkan prefix `docker exec redsim_prod_app` di depan setiap perintah `php artisan ...`.)*
 
 ---
 
-## 🧩 Arsitektur Layanan
+## 🚀 Deployment & Operasional VPS Production (Docker + Cloudflare)
 
+### 1. Deploy Kode dari Lokal ke VPS (Otomatis)
+Dari root proyek (`projectAI/`), gunakan `deploy.sh` yang otomatis melakukan `npm run build`, `rsync` ke `/var/www/redsim`, `composer install --no-dev`, sinkronisasi `.env`, `php artisan migrate --force`, cache ulang, sinkronisasi OpenWA, fix permission, dan restart worker/ML:
+
+```bash
+bash deploy.sh
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                       RedSim Platform                        │
-├──────────────┬─────────────────────┬────────────────────────┤
-│  Web Layer   │   Service Layer     │   External Services    │
-│              │                     │                        │
-│  Controllers │ AIProviderService   │ Google Gemini API      │
-│  Blade Views │ RAGService          │ NVIDIA NIM API         │
-│  Vite Assets │ ScanBiasaService    │ Pinecone Vector DB     │
-│              │ ScanIntensService   │ VirusTotal API         │
-│              │ AnalisisKodeService │ URLScan.io API         │
-│              │ AnalisisURLService  │ OpenWA (WhatsApp)      │
-│              │ WhatsappService     │ Fonnte (WhatsApp alt)  │
-│              │ GeminiService       │ Google OAuth           │
-│              │ EmbeddingService    │                        │
-│              │ PineconeService     │                        │
-│              │ SystemHealthService │                        │
-└──────────────┴─────────────────────┴────────────────────────┘
-                        │
-             ┌──────────▼──────────┐
-             │   Laravel Queue     │
-             │  (async AI scan)    │
-             └─────────────────────┘
+
+*(Untuk instalasi VPS Ubuntu baru dari nol, tersedia juga `setup-ubuntu-server.sh` dan `setup-ubuntu-supabase.sh` di folder `backend/`.)*
+
+### 2. Mengelola Container Production RedSim (`/root/redsim-docker`)
+Produksi `https://redsim.my.id` berjalan di atas **Docker Compose** (port host `8181`) yang menerima trafik dari **Cloudflare Tunnel**:
+
+```bash
+cd /root/redsim-docker
+
+# Jalankan / rebuild / restart container
+docker compose up -d
+docker compose build --no-cache && docker compose up -d
+docker compose restart
+
+# Cek status, penggunaan CPU/RAM, dan log real-time
+docker ps
+docker stats --no-stream
+docker logs -f redsim_prod_proxy       # Access & error log Nginx (rate limit 429, blokir 404)
+docker logs -f redsim_prod_app         # Log PHP-FPM
+
+# Jalankan perintah Artisan di dalam container PHP
+docker exec redsim_prod_app php artisan migrate --force
+docker exec redsim_prod_app php artisan optimize:clear
+docker exec redsim_prod_app php artisan config:cache
+docker exec redsim_prod_app php artisan route:cache
+docker exec redsim_prod_app php artisan view:cache
+
+# Bersihkan build cache Docker jika disk mulai penuh
+docker system prune -f && docker builder prune -af
 ```
+
+### 3. Mengelola Cloudflare Tunnel (`cloudflared`)
+```bash
+# Cek target tunnel (harus mengarah ke http://localhost:8181)
+grep -E "(hostname|service):" /etc/cloudflared/config.yml
+
+# Cek status & restart tunnel
+systemctl status cloudflared
+systemctl restart cloudflared
+journalctl -u cloudflared -n 50
+```
+
+### 4. Queue Worker & Cron Scheduler di Production
+Pastikan **Queue Worker** (Supervisor / systemd) dan **Cron Scheduler** selalu aktif agar scan AI dan monitoring website berjalan otomatis:
+
+```bash
+# Cek / restart worker di Supervisor
+sudo supervisorctl status
+sudo supervisorctl restart all
+
+# Pastikan crontab scheduler terpasang (crontab -e):
+# * * * * * docker exec redsim_prod_app php artisan schedule:run >> /dev/null 2>&1
+# (atau jika memakai PHP host: * * * * * cd /var/www/redsim && php artisan schedule:run >> /dev/null 2>&1)
+```
+
+### 5. Quick Health Check Semua Layanan VPS (Satu Blok)
+Salin-tempel di terminal SSH VPS untuk mengecek seluruh subsistem sekaligus:
+
+```bash
+echo "=== 1. Docker Containers (RedSim & OpenWA) ==="
+docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+
+echo "=== 2. Resource Container ==="
+docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}"
+
+echo "=== 3. Cloudflare Tunnel & ML Service ==="
+systemctl is-active cloudflared redsim-ml
+
+echo "=== 4. Endpoint Health Checks ==="
+echo -n "Docker Web (:8181)  : "; curl -s -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:8181
+echo -n "ML Service (:5001)  : "; curl -s http://127.0.0.1:5001/health; echo ""
+echo -n "OpenWA     (:2785)  : "; curl -s -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:2785/api/health/ready
+echo -n "Public Web (HTTPS)  : "; curl -s -o /dev/null -w "HTTP %{http_code}\n" https://redsim.my.id
+
+echo "=== 5. Disk & Memory Host ==="
+df -h / && free -h
+```
+
+---
+
+## 🗄️ Struktur Database & Lapisan Keamanan
+
+### Tabel Utama Database
+| Kelompok | Tabel |
+| :--- | :--- |
+| **Autentikasi & Pengaturan** | `users`, `sessions`, `password_resets_wa`, `user_ai_configs`, `app_settings`, `audit_logs` |
+| **Scan, Temuan & Bukti** | `scans`, `temuan`, `temuan_evidence`, `domain_verifications`, `asset_subdomains`, `simulasi_serangan`, `insiden` |
+| **Website Monitoring** | `website_monitors`, `website_baselines`, `website_integrity_alerts` |
+| **Edukasi & RAG** | `tantangan`, `poin_users`, `ensiklopedia_materi`, `knowledge_chunks`, `jobs`, `cache` |
+
+### Lapisan Keamanan (*Defense-in-Depth*) yang Aktif
+1. **Cloudflare Edge & Tunnel:** TLS 1.3, HSTS Preload (`max-age=31536000; includeSubDomains; preload`), Anti-DDoS, penyembunyian IP origin VPS tanpa membuka port 443 langsung.
+2. **Nginx Reverse Proxy (Docker):** Rate limiting (`login_limit` 5 req/mnt & `api_limit` 30 req/mnt → `HTTP 429`), 7 OWASP Security Headers (`X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, dll.), `server_tokens off`, serta blokir file sensitif (`.env`, `.git`, `.sql`, `.log`, `.sh`, `.bak`, `.conf` → `HTTP 404`).
+3. **Isolasi Kontainer Docker:** Bridge network privat (`172.31.0.0/24`), mount `.env` **Read-Only (`:ro`)**, batas memori keras (`mem_limit`), serta `restart: unless-stopped`.
+4. **Aplikasi Laravel 13:** Proteksi CSRF (`HTTP 419`), `ThrottleLogin` (blokir bertingkat 2 → 5 → 15 → 30 menit dengan penyimpanan timestamp aman untuk Laravel 13), `SecurityHeaders` (termasuk `Content-Security-Policy-Report-Only`), `SSRFProtectionService` untuk pemindaian URL, `scan.owner` (otorisasi berbasis UUID), Google reCAPTCHA v3, dan cookie sesi berbendera `HttpOnly; Secure; SameSite=Lax`.
 
 ---
 
 ## ❓ Troubleshooting
 
-### OpenWA: QR Code tidak muncul
-
+### 1. Error `tempnam(): file created in the system's temporary directory` di Docker
+Izin tulis folder `storage/` atau `bootstrap/cache/` belum terbuka untuk user PHP-FPM container:
 ```bash
-# Pastikan Chromium terinstall
-which chromium-browser || which google-chrome
-sudo apt install -y chromium-browser
-
-# Cek log
-sudo journalctl -u openwa -n 100
+mkdir -p /var/www/redsim/storage/framework/{cache/data,sessions,views} /var/www/redsim/storage/logs /var/www/redsim/bootstrap/cache
+chmod -R 775 /var/www/redsim/storage /var/www/redsim/bootstrap/cache
+chmod -R 777 /var/www/redsim/storage/framework/views /var/www/redsim/storage/framework/cache
+docker exec redsim_prod_app php artisan optimize:clear
 ```
 
-### Scan AI stuck di "pending" / tidak diproses
-
+### 2. Scan AI stuck di status `pending` / tidak berjalan
+Pastikan Queue Worker sedang berjalan:
 ```bash
-# Pastikan queue worker aktif
-php artisan queue:work --tries=3
-
-# Cek failed jobs
-php artisan queue:failed
-
-# Retry semua
-php artisan queue:retry all
-
-# Clear dan restart queue
-php artisan queue:clear
-php artisan queue:work
+php artisan queue:work --tries=3 --timeout=300
+php artisan queue:failed       # Cek job gagal
+php artisan queue:retry all    # Ulangi semua job gagal
 ```
 
-### OpenWA disconnect setelah beberapa waktu
+### 3. ML Service gagal terhubung dari dalam container Docker
+- Pastikan `redsim-ml` aktif di host: `systemctl status redsim-ml` dan `curl http://127.0.0.1:5001/health`.
+- Jika Laravel berjalan di dalam Docker, pastikan di `backend/.env` diset:
+  ```env
+  ML_SERVICE_URL=http://host.docker.internal:5001
+  ```
+  lalu jalankan `docker exec redsim_prod_app php artisan config:clear`.
 
-- WhatsApp membatasi sesi web — re-scan QR Code jika expired
-- Set `AUTO_START_SESSIONS=true` di `.env` OpenWA
-- Cek stabilitas koneksi internet server
-
-### Error 403 / Unauthorized di OpenWA API
-
+### 4. OpenWA disconnect atau QR Code tidak muncul
 ```bash
-# Pastikan API key benar
-curl -H "X-Api-Key: API_KEY_ANDA" http://localhost:2785/api/sessions
+# Cek log container OpenWA
+docker logs openwa-api --tail 100
+
+# Pastikan API Key cocok antara OpenWA & RedSim
+docker exec openwa-api cat /app/data/.api-key
+curl -H "X-Api-Key: API_KEY_ANDA" http://127.0.0.1:2785/api/sessions
+
+# Restart container OpenWA jika sesi hang
+cd /var/www/openwa && docker compose restart
+```
+> Jika Laravel berjalan di dalam Docker dan memanggil OpenWA di host, gunakan `http://host.docker.internal:2785` (dan pastikan OpenWA bisa dijangkau dari bridge Docker atau hubungkan ke network Docker bersama).
+
+### 5. Koneksi Pinecone Triple RAG bermasalah
+```bash
+php artisan tinker --execute='dump(app(\App\Services\PineconeService::class)->testConnection());'
 ```
 
-### Pinecone connection error
-
+### 6. Disk VPS hampir penuh setelah build Docker
 ```bash
-php artisan tinker
->>> app(\App\Services\PineconeService::class)->testConnection();
+docker system prune -f
+docker builder prune -af
+df -h /
 ```
 
 ---
 
 ## 📝 Lisensi
 
-Project ini dilisensikan di bawah [MIT License](https://opensource.org/licenses/MIT).
-
----
-
-<div align="center">
+Proyek ini dilisensikan di bawah [MIT License](https://opensource.org/licenses/MIT).

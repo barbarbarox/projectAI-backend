@@ -28,10 +28,20 @@ class ThrottleLogin
             $attemptsKey = $key . ':attempts';
 
             // Cek apakah sedang diblokir
-            $lockedUntil = Cache::get($lockKey);
-            if ($lockedUntil && now()->lt($lockedUntil)) {
-                $sisaDetik = now()->diffInSeconds($lockedUntil);
-                $sisaMenit = ceil($sisaDetik / 60);
+            $lockedUntilRaw = Cache::get($lockKey);
+            $lockedUntilTs = match (true) {
+                is_numeric($lockedUntilRaw) => (int) $lockedUntilRaw,
+                $lockedUntilRaw instanceof \DateTimeInterface => $lockedUntilRaw->getTimestamp(),
+                default => null,
+            };
+
+            if ($lockedUntilRaw !== null && $lockedUntilTs === null) {
+                // Bersihkan objek Carbon ter-serialize lama (__PHP_Incomplete_Class di Laravel 13)
+                Cache::forget($lockKey);
+            }
+
+            if ($lockedUntilTs !== null && now()->timestamp < $lockedUntilTs) {
+                $sisaDetik = max(1, $lockedUntilTs - now()->timestamp);
                 $sisaFormatted = $this->formatSisa($sisaDetik);
 
                 Log::warning("Login throttled for IP: {$request->ip()}, email: {$request->input('email')}");
@@ -69,7 +79,7 @@ class ThrottleLogin
                 $blockDuration = $this->getBlockDuration($attempts);
                 if ($blockDuration > 0) {
                     $lockedUntil = now()->addMinutes($blockDuration);
-                    Cache::put($lockKey, $lockedUntil, $lockedUntil);
+                    Cache::put($lockKey, $lockedUntil->timestamp, $lockedUntil);
 
                     Log::warning("Login blocked: IP={$request->ip()}, Email={$request->input('email')}, Attempts={$attempts}, BlockMinutes={$blockDuration}");
 

@@ -13,7 +13,6 @@ use App\Services\ScanBiasaService;
 use App\Services\ScanIntensService;
 use App\Services\AnalisisURLService;
 use App\Services\CvssCalculatorService;
-use App\Services\MLPredictionService;
 use App\Services\SimulasiScenarioEnsureService;
 use App\Traits\NotifyScanComplete;
 use Illuminate\Bus\Queueable;
@@ -108,11 +107,12 @@ class ProsesAnalisisURL implements ShouldQueue
                     'selesai_at' => now(),
                 ]);
                 $this->notifyScanCompleteViaWa($this->scan);
+            $this->notifyCriticalFindingsViaWa($this->scan, $this->scan->temuan()->get());
                 return;
             }
 
             // Stage 5: Threat Intelligence
-            $this->scan->update(['progress_step' => 'Threat Intelligence — Korelasi CVE & ML Prediction...', 'progress_persen' => 68, 'pipeline_stage' => 5]);
+            $this->scan->update(['progress_step' => 'Threat Intelligence — Korelasi CVE & Dual-RAG...', 'progress_persen' => 68, 'pipeline_stage' => 5]);
 
             // Ekstraksi Fingerprint Layanan & Korelasi CVE NVD
             $correlator    = app(\App\Services\UrlVulnerabilityCorrelator::class);
@@ -277,7 +277,7 @@ TUGAS;
                 $customChunks
             );
 
-            $this->scan->update(['progress_step' => 'Menyimpan Temuan & Prediksi ML...', 'progress_persen' => 95, 'pipeline_stage' => 6]);
+            $this->scan->update(['progress_step' => 'Menyimpan Temuan & Kalkulasi CVSS v3.1...', 'progress_persen' => 95, 'pipeline_stage' => 6]);
 
             $eksekutif = $hasilAi['ringkasan_eksekutif'] ?? null;
             $teknis = $hasilAi['ringkasan_teknis'] ?? null;
@@ -293,7 +293,6 @@ TUGAS;
 
             // PENTING: Simpan SELURUH Temuan, Evidence, Simulasi, & Subdomain TERLEBIH DAHULU
             // sebelum status diubah ke 'selesai', agar halaman hasil & PDF langsung lengkap tanpa perlu refresh!
-            $mlService = app(MLPredictionService::class);
             $createdTemuanIds = [];
             $createdTemuanModels = [];
 
@@ -304,23 +303,16 @@ TUGAS;
                     }
                 }
 
-                $mlResult = $mlService->predict($t);
                 $cvssData = CvssCalculatorService::resolveFromRawFinding($t);
 
                 $temuan = Temuan::create(array_merge(
                     ['scan_id' => $this->scan->id],
                     array_intersect_key($t, array_flip([
                         'tipe','tingkat_keparahan','judul','deskripsi','lokasi','nomor_baris',
-                        'kode_rentan','kode_aman','cve_id','cwe_id','teknik_attck',
+                        'kode_rentan','kode_aman','cve_id','cwe_id','capec_id','teknik_attck',
                         'remediasi','estimasi_usaha','tingkat_kepercayaan',
                     ])),
-                    $cvssData,
-                    [
-                        'ml_predicted_severity'   => $mlResult['ml_predicted_severity'] ?? null,
-                        'ml_confidence'           => $mlResult['ml_confidence'] ?? null,
-                        'konsensus_severity'      => $mlResult['konsensus'] ?? null,
-                        'ml_class_probabilities'  => $mlResult['class_probabilities'] ?? null,
-                    ]
+                    $cvssData
                 ));
 
                 $createdTemuanIds[] = $temuan->id;
@@ -389,6 +381,7 @@ TUGAS;
             ]);
 
             $this->notifyScanCompleteViaWa($this->scan);
+            $this->notifyCriticalFindingsViaWa($this->scan, $this->scan->temuan()->get());
 
         } catch (\Throwable $e) {
             Log::error("Analisis URL gagal: " . $e->getMessage());

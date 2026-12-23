@@ -10,8 +10,8 @@
      x-init="init()">
 
     {{-- SUB-NAVIGATION TABS (RIWAYAT | INSIDEN | RED TEAM LAB) --}}
-    <div class="flex items-center justify-between gap-4 flex-wrap pb-3" style="border-bottom:1px solid var(--rs-border-subtle);">
-        <nav class="flex items-center gap-1" aria-label="Sub-navigasi">
+    <div class="flex items-center justify-between gap-3 flex-wrap pb-3" style="border-bottom:1px solid var(--rs-border-subtle);">
+        <nav class="flex items-center gap-1 overflow-x-auto max-w-full" aria-label="Sub-navigasi">
             <a href="{{ route('laporan.index') }}" class="rs-tab px-4 py-1.5">Riwayat</a>
             <a href="{{ route('insiden.index') }}" class="rs-tab px-4 py-1.5">Insiden</a>
             <a href="{{ route('red-team-lab') }}" class="rs-tab rs-tab-active px-4 py-1.5">Red Team Lab</a>
@@ -29,11 +29,11 @@
     <div class="grid grid-cols-1 xl:grid-cols-5 gap-6">
 
         {{-- ── LEFT: Form Calculator ── --}}
-        <div class="xl:col-span-3 rs-panel p-6">
-            <div class="flex items-center justify-between mb-6">
-                <div>
+        <div class="xl:col-span-3 rs-panel p-4 sm:p-6 min-w-0">
+            <div class="flex items-start sm:items-center justify-between gap-3 flex-wrap mb-5">
+                <div class="min-w-0">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-lg flex items-center justify-center"
+                        <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
                              style="background:var(--rs-surface-2);border:1px solid var(--rs-border);color:var(--rs-text-2);">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
@@ -41,7 +41,7 @@
                         </div>
                         <h2 class="text-sm font-bold" style="color:var(--rs-text);">CVSSv3.1 Base Score Calculator</h2>
                     </div>
-                    <p class="text-xs mt-1 ml-10" style="color:var(--rs-text-3)">Formula resmi FIRST.org — diupdate real-time</p>
+                    <p class="text-xs mt-1 sm:ml-10" style="color:var(--rs-text-3)">Formula resmi FIRST.org — diupdate real-time</p>
                 </div>
                 <button @click="resetForm()" class="btn-ghost text-xs flex items-center gap-1">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -107,7 +107,7 @@
                     </svg>
                     RedSim Composite Risk Score — Parameter Tambahan
                 </div>
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="text-[11px] block mb-1" style="color:var(--rs-text-3)">Exploitability Score <span style="color:var(--rs-text-4)">(0–1)</span></label>
                         <input type="range" min="0" max="1" step="0.1" x-model="form.exploitability"
@@ -128,10 +128,10 @@
             </div>
 
             {{-- Vector String Output --}}
-            <div class="mt-4 p-3 rounded-xl flex items-center gap-2"
+            <div class="mt-4 p-3 rounded-xl flex items-center gap-2 min-w-0"
                  style="background:var(--rs-canvas);border:1px solid var(--rs-border-subtle);border-radius:12px">
                 <span class="text-[10px] shrink-0" style="color:var(--rs-text-4)">VECTOR:</span>
-                <code class="flex-1 truncate" style="color:var(--rs-red-500);font-family:monospace;font-size:12px;" x-text="vectorString"></code>
+                <code class="flex-1 min-w-0 break-all sm:truncate" style="color:var(--rs-red-500);font-family:monospace;font-size:12px;" x-text="vectorString"></code>
                 <button @click="copyVector()" class="shrink-0 transition-colors" style="color:var(--rs-text-3)"
                         onmouseover="this.style.color='var(--rs-text-2)'" onmouseout="this.style.color='#666'">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -498,6 +498,9 @@ function ensiklopediaCreator() {
         },
 
         async generateMateri() {
+            if (window.rsRequireAiConfig && !window.rsRequireAiConfig('Generator Materi Ensiklopedia AI')) {
+                return;
+            }
             if (!this.aiTopik || !this.aiTopik.trim()) {
                 this.aiError = 'Masukkan topik materi terlebih dahulu atau klik tombol "Rekomendasi Topik AI".';
                 return;

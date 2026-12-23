@@ -906,6 +906,27 @@
                 </div>
             </header>
 
+            {{-- Banner Pengingat Khusus Admin saat Mode Pemeliharaan Aktif --}}
+            @if(Auth::check() && Auth::user()->tier === 'admin' && app(\App\Services\MaintenanceService::class)->isEnabled())
+            <div class="mx-4 sm:mx-6 mt-4" role="status">
+                <div class="rs-flash flex-wrap gap-2"
+                     style="background: var(--rs-warning-bg); border: 1px solid var(--rs-warning-border); color: var(--rs-warning);">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <span class="min-w-0 break-words text-xs sm:text-sm font-medium">Mode pemeliharaan sedang aktif — seluruh akses tamu dan pengguna biasa ditutup (Admin tetap bebas akses).</span>
+                    <div class="ml-auto flex items-center gap-2 shrink-0">
+                        <a href="{{ route('admin.pemeliharaan.pratinjau') }}" target="_blank" rel="noopener"
+                           class="text-xs font-medium underline no-underline px-2 py-1 rounded"
+                           style="color: var(--rs-warning); border: 1px solid var(--rs-warning-border);">Pratinjau</a>
+                        <a href="{{ route('admin.kesehatan-sistem') }}"
+                           class="text-xs font-semibold px-2.5 py-1 rounded no-underline"
+                           style="background: var(--rs-surface-1); color: var(--rs-text); border: 1px solid var(--rs-warning-border);">Kelola</a>
+                    </div>
+                </div>
+            </div>
+            @endif
+
             {{-- Flash messages --}}
             @if(session('success'))
             <div class="mx-4 sm:mx-6 mt-4" x-data="{ show: true }" x-show="show" x-transition>
@@ -1023,61 +1044,90 @@
         </main>
     </div>
 
-    {{-- Global Popup Peringatan Model AI Belum Diatur --}}
+    {{-- Global Popup Prioritas: Pengaturan Awal Model AI (Beranda) & Peringatan Fitur AI --}}
     @auth
     <div id="rs-ai-required-modal"
          class="rs-ai-modal-backdrop"
          role="dialog"
          aria-modal="true"
          aria-labelledby="rs-ai-modal-title"
+         aria-describedby="rs-ai-modal-desc"
          aria-hidden="true"
          style="display:none;">
         <div class="rs-ai-modal-sheet" role="document">
+            <div class="rs-ai-modal-top-bar" aria-hidden="true"></div>
             <div class="rs-ai-modal-handle" aria-hidden="true"></div>
-            <div class="rs-ai-modal-head">
-                <div class="rs-ai-modal-icon" aria-hidden="true">
-                    <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                    </svg>
+
+            <div class="rs-ai-modal-body">
+                <div class="rs-ai-modal-badge-row">
+                    <span id="rs-ai-modal-badge" class="rs-ai-modal-priority-badge">
+                        <span class="rs-ai-modal-badge-dot" aria-hidden="true"></span>
+                        <span id="rs-ai-modal-badge-text">Penting · Pengaturan Awal</span>
+                    </span>
+                    <button type="button" id="rs-ai-modal-close" class="rs-ai-modal-close" aria-label="Tutup peringatan">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
                 </div>
-                <div style="flex:1;min-width:0;">
-                    <h3 id="rs-ai-modal-title" class="rs-ai-modal-title">Model AI Pribadi Belum Diatur</h3>
-                    <p id="rs-ai-modal-feature" class="rs-ai-modal-subtitle">Fitur ini memerlukan koneksi Model AI aktif.</p>
+
+                <div class="rs-ai-modal-head">
+                    <div class="rs-ai-modal-icon" aria-hidden="true">
+                        <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                    </div>
+                    <div style="flex:1;min-width:0;">
+                        <h3 id="rs-ai-modal-title" class="rs-ai-modal-title">Atur Model AI Anda Terlebih Dahulu</h3>
+                        <p id="rs-ai-modal-feature" class="rs-ai-modal-subtitle">Banyak fitur inti RedSim bergantung pada Model AI aktif.</p>
+                    </div>
                 </div>
-                <button type="button" id="rs-ai-modal-close" class="rs-ai-modal-close" aria-label="Tutup peringatan">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
 
-            <p id="rs-ai-modal-desc" class="rs-ai-modal-desc">
-                Anda belum menghubungkan Model AI pribadi (Google OAuth atau API Key). Atur terlebih dahulu agar fitur analisis AI, Tanya AI, AI Fix, dan Simulasi Serangan dapat digunakan.
-            </p>
+                <p id="rs-ai-modal-desc" class="rs-ai-modal-desc">
+                    Anda belum menghubungkan Model AI pribadi (Google OAuth atau API Key). Atur terlebih dahulu di menu <strong>Model AI</strong> agar fitur pemindaian AI, analisis kerentanan, dan asisten keamanan dapat digunakan secara penuh.
+                </p>
 
-            <div class="rs-ai-modal-tip">
-                <span class="rs-ai-modal-tip-dot" aria-hidden="true"></span>
-                <span><strong>Cara tercepat:</strong> Pilih <strong>Hubungkan via Google OAuth</strong> di halaman Model AI — langsung aktif dalam 1 klik tanpa perlu menyalin API Key manual.</span>
-            </div>
+                <div id="rs-ai-modal-features-wrap" class="rs-ai-modal-features">
+                    <span class="rs-ai-modal-features-label">Fitur yang membutuhkan Model AI:</span>
+                    <div class="rs-ai-modal-feature-chips">
+                        <span>Pemindai URL AI</span>
+                        <span>Analisis Kode</span>
+                        <span>CVE Intelligence</span>
+                        <span>Chat / Tanya AI</span>
+                        <span>Threat Hunt</span>
+                        <span>AI Fix Temuan</span>
+                        <span>Simulasi Serangan</span>
+                    </div>
+                </div>
 
-            <div class="rs-ai-modal-actions">
-                <a href="{{ route('profile.ai') }}?rekomendasi=oauth#google-oauth-card" class="rs-ai-modal-cta">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                    </svg>
-                    <span>Atur Model AI Sekarang</span>
-                </a>
-                <button type="button" id="rs-ai-modal-later" class="rs-ai-modal-cancel">Nanti Saja</button>
+                <div class="rs-ai-modal-tip">
+                    <span class="rs-ai-modal-tip-dot" aria-hidden="true"></span>
+                    <span><strong>Cara tercepat:</strong> Pilih <strong>Hubungkan via Google OAuth</strong> di menu Model AI — langsung aktif dalam 1 klik tanpa perlu menyalin API Key manual.</span>
+                </div>
+
+                <div class="rs-ai-modal-actions">
+                    <a id="rs-ai-modal-cta" href="{{ route('profile.ai') }}?rekomendasi=oauth#google-oauth-card" class="rs-ai-modal-cta">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        <span>Atur Model AI Sekarang</span>
+                    </a>
+                    <button type="button" id="rs-ai-modal-later" class="rs-ai-modal-cancel">Nanti Saja</button>
+                </div>
             </div>
         </div>
     </div>
 
     <style>
+        html.rs-ai-modal-lock,
+        html.rs-ai-modal-lock body {
+            overflow: hidden !important;
+        }
         .rs-ai-modal-backdrop {
             position: fixed;
             inset: 0;
-            z-index: 95;
-            background: rgba(0, 0, 0, 0.62);
+            z-index: 1200;
+            background: rgba(0, 0, 0, 0.72);
             display: flex;
             align-items: flex-end;
             justify-content: center;
@@ -1085,22 +1135,56 @@
         }
         .rs-ai-modal-sheet {
             width: 100%;
-            max-height: 90dvh;
+            max-height: 92dvh;
             overflow-y: auto;
             background: var(--rs-surface-1);
             border: 1px solid var(--rs-border-strong);
             border-radius: 16px 16px 0 0;
-            padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
-            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.55);
             color: var(--rs-text);
-            animation: rsAiSheetUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            animation: rsAiSheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            box-sizing: border-box;
+        }
+        .rs-ai-modal-top-bar {
+            height: 3px;
+            width: 100%;
+            background: var(--rs-warning);
         }
         .rs-ai-modal-handle {
             width: 38px;
             height: 4px;
             border-radius: 999px;
             background: var(--rs-border-strong);
-            margin: 0 auto 14px;
+            margin: 10px auto 2px;
+        }
+        .rs-ai-modal-body {
+            padding: 14px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+        }
+        .rs-ai-modal-badge-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .rs-ai-modal-priority-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            background: var(--rs-warning-bg);
+            border: 1px solid var(--rs-warning-border);
+            color: var(--rs-warning);
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+        .rs-ai-modal-badge-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--rs-warning);
+            flex-shrink: 0;
         }
         .rs-ai-modal-head {
             display: flex;
@@ -1109,8 +1193,8 @@
             margin-bottom: 12px;
         }
         .rs-ai-modal-icon {
-            width: 40px;
-            height: 40px;
+            width: 42px;
+            height: 42px;
             border-radius: 10px;
             background: var(--rs-warning-bg);
             border: 1px solid var(--rs-warning-border);
@@ -1122,20 +1206,21 @@
         }
         .rs-ai-modal-title {
             margin: 0;
-            font-size: 16px;
+            font-size: clamp(16px, 1rem + 0.35vw, 18px);
             font-weight: 700;
             color: var(--rs-text);
             line-height: 1.3;
         }
         .rs-ai-modal-subtitle {
-            margin: 2px 0 0;
-            font-size: 12px;
+            margin: 3px 0 0;
+            font-size: 12.5px;
             color: var(--rs-warning);
             font-weight: 500;
+            line-height: 1.4;
         }
         .rs-ai-modal-close {
-            width: 34px;
-            height: 34px;
+            width: 36px;
+            height: 36px;
             border-radius: 8px;
             background: var(--rs-surface-2);
             border: 1px solid var(--rs-border);
@@ -1150,11 +1235,47 @@
             background: var(--rs-surface-3);
             color: var(--rs-text);
         }
+        @media (pointer: coarse) {
+            .rs-ai-modal-close {
+                width: 44px;
+                height: 44px;
+            }
+        }
         .rs-ai-modal-desc {
-            margin: 0 0 12px;
+            margin: 0 0 14px;
             font-size: 13.5px;
             line-height: 1.6;
             color: var(--rs-text-2);
+        }
+        .rs-ai-modal-features {
+            margin-bottom: 14px;
+            padding: 11px 13px;
+            border-radius: 10px;
+            background: var(--rs-surface-2);
+            border: 1px solid var(--rs-border-subtle);
+        }
+        .rs-ai-modal-features-label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--rs-text-3);
+            margin-bottom: 8px;
+        }
+        .rs-ai-modal-feature-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .rs-ai-modal-feature-chips span {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: var(--rs-r-xs, 4px);
+            background: var(--rs-surface-3);
+            border: 1px solid var(--rs-border);
+            color: var(--rs-text-2);
+            font-size: 11.5px;
+            font-weight: 500;
         }
         .rs-ai-modal-tip {
             display: flex;
@@ -1187,12 +1308,12 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            min-height: 44px;
+            min-height: 46px;
             padding: 10px 18px;
-            border-radius: var(--rs-r-sm, 8px);
+            border-radius: var(--rs-r-sm, 6px);
             background: var(--rs-red-500);
             color: var(--rs-on-red, #ffffff);
-            font-size: 13.5px;
+            font-size: 14px;
             font-weight: 600;
             text-decoration: none;
             transition: background 0.15s ease;
@@ -1206,7 +1327,7 @@
             justify-content: center;
             min-height: 44px;
             padding: 10px 16px;
-            border-radius: var(--rs-r-sm, 8px);
+            border-radius: var(--rs-r-sm, 6px);
             background: var(--rs-surface-2);
             border: 1px solid var(--rs-border);
             color: var(--rs-text-2);
@@ -1224,13 +1345,15 @@
                 padding: 20px;
             }
             .rs-ai-modal-sheet {
-                max-width: 460px;
+                max-width: 500px;
                 border-radius: 14px;
-                padding: 22px 24px 22px;
-                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+                box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
             }
             .rs-ai-modal-handle {
                 display: none;
+            }
+            .rs-ai-modal-body {
+                padding: 20px 24px 24px;
             }
             .rs-ai-modal-actions {
                 flex-direction: row-reverse;
@@ -1252,39 +1375,78 @@
         (function () {
             window.RS_HAS_AI_CONFIG = {{ !empty($hasUserAiConfig) ? 'true' : 'false' }};
             window.RS_AI_SETUP_URL = '{{ route('profile.ai') }}?rekomendasi=oauth#google-oauth-card';
+            window.RS_IS_DASHBOARD = {{ request()->routeIs('dashboard') ? 'true' : 'false' }};
+            window.RS_JUST_AUTHENTICATED = {{ session('just_authenticated') ? 'true' : 'false' }};
 
             var modalEl = document.getElementById('rs-ai-required-modal');
+            var badgeTextEl = document.getElementById('rs-ai-modal-badge-text');
+            var titleEl = document.getElementById('rs-ai-modal-title');
             var featureEl = document.getElementById('rs-ai-modal-feature');
             var descEl = document.getElementById('rs-ai-modal-desc');
+            var featuresWrapEl = document.getElementById('rs-ai-modal-features-wrap');
+            var ctaEl = document.getElementById('rs-ai-modal-cta');
             var closeBtn = document.getElementById('rs-ai-modal-close');
             var laterBtn = document.getElementById('rs-ai-modal-later');
+            var currentMode = 'feature';
+            var lastActiveEl = null;
 
             function closeAiModal() {
                 if (!modalEl) return;
                 modalEl.style.display = 'none';
                 modalEl.setAttribute('aria-hidden', 'true');
+                document.documentElement.classList.remove('rs-ai-modal-lock');
+                if (currentMode === 'onboarding') {
+                    try { sessionStorage.setItem('rs_ai_onboarding_dismissed', '1'); } catch (e) {}
+                }
+                if (lastActiveEl && typeof lastActiveEl.focus === 'function') {
+                    try { lastActiveEl.focus(); } catch (e) {}
+                }
             }
 
-            window.rsShowAiConfigModal = function (featureName, customMessage) {
+            window.rsShowAiConfigModal = function (featureName, customMessage, options) {
                 if (!modalEl) {
                     window.location.href = window.RS_AI_SETUP_URL;
                     return;
                 }
-                if (featureEl) {
-                    featureEl.textContent = featureName
-                        ? ('Diperlukan untuk fitur: ' + featureName)
-                        : 'Fitur ini memerlukan koneksi Model AI aktif.';
+                var opts = options || {};
+                currentMode = opts.mode === 'onboarding' ? 'onboarding' : 'feature';
+                lastActiveEl = document.activeElement;
+
+                if (currentMode === 'onboarding') {
+                    if (badgeTextEl) badgeTextEl.textContent = 'Penting · Pengaturan Awal';
+                    if (titleEl) titleEl.textContent = 'Atur Model AI Anda Terlebih Dahulu';
+                    if (featureEl) featureEl.textContent = 'Sebagian besar fitur inti RedSim membutuhkan koneksi Model AI aktif.';
+                    if (descEl) {
+                        descEl.textContent = customMessage || 'Selamat datang di RedSim! Sebelum mulai memindai atau menganalisis keamanan, silakan hubungkan Model AI pribadi Anda di menu Model AI agar seluruh fitur AI dapat berjalan tanpa hambatan.';
+                    }
+                    if (featuresWrapEl) featuresWrapEl.style.display = '';
+                } else {
+                    if (badgeTextEl) badgeTextEl.textContent = 'Peringatan · Model AI Belum Diatur';
+                    if (titleEl) titleEl.textContent = 'Model AI Pribadi Belum Diatur';
+                    if (featureEl) {
+                        featureEl.textContent = featureName
+                            ? ('Diperlukan untuk fitur: ' + featureName)
+                            : 'Fitur ini memerlukan koneksi Model AI aktif.';
+                    }
+                    if (descEl) {
+                        descEl.textContent = customMessage || 'Anda belum menghubungkan Model AI pribadi (Google OAuth atau API Key). Silakan atur Model AI terlebih dahulu di menu Model AI agar fitur ini dapat dijalankan.';
+                    }
+                    if (featuresWrapEl) featuresWrapEl.style.display = 'none';
                 }
-                if (descEl) {
-                    descEl.textContent = customMessage || 'Anda belum menghubungkan Model AI pribadi (Google OAuth atau API Key). Silakan atur Model AI terlebih dahulu agar seluruh fitur analisis AI, Tanya AI, AI Fix, dan Simulasi Serangan dapat berjalan.';
-                }
+
                 modalEl.style.display = 'flex';
                 modalEl.setAttribute('aria-hidden', 'false');
+                document.documentElement.classList.add('rs-ai-modal-lock');
+                if (ctaEl && typeof ctaEl.focus === 'function') {
+                    window.setTimeout(function () {
+                        try { ctaEl.focus(); } catch (e) {}
+                    }, 50);
+                }
             };
 
-            window.rsRequireAiConfig = function (featureName) {
+            window.rsRequireAiConfig = function (featureName, customMessage) {
                 if (window.RS_HAS_AI_CONFIG) return true;
-                window.rsShowAiConfigModal(featureName);
+                window.rsShowAiConfigModal(featureName, customMessage, { mode: 'feature' });
                 return false;
             };
 
@@ -1297,9 +1459,10 @@
             }
             document.addEventListener('keydown', function (e) {
                 if (e.key === 'Escape' && modalEl && modalEl.style.display === 'flex') {
+                    e.stopImmediatePropagation();
                     closeAiModal();
                 }
-            });
+            }, true);
 
             // Intercept AJAX 422 responses indicating AI_NOT_CONFIGURED automatically
             if (typeof window.fetch === 'function' && !window.__rsAiFetchWrapped) {
@@ -1312,7 +1475,7 @@
                                 resp.clone().json().then(function (data) {
                                     if (data && (data.code === 'AI_NOT_CONFIGURED' || (data.setup_url && String(data.setup_url).indexOf('/profil/ai') !== -1))) {
                                         window.RS_HAS_AI_CONFIG = false;
-                                        window.rsShowAiConfigModal('', data.message || data.pesan || data.error || '');
+                                        window.rsShowAiConfigModal('', data.message || data.pesan || data.error || '', { mode: 'feature' });
                                     }
                                 }).catch(function () {});
                             } catch (e) {}
@@ -1322,9 +1485,27 @@
                 };
             }
 
+            // 1. Jika baru diarahkan dari aksi yang ditolak karena AI belum diatur
             @if(session('ai_not_configured') && !request()->routeIs('profile.ai*'))
             document.addEventListener('DOMContentLoaded', function () {
-                window.rsShowAiConfigModal('', @json(session('warning') ?: 'Silakan hubungkan Model AI pribadi Anda terlebih dahulu.'));
+                window.rsShowAiConfigModal('', @json(session('warning') ?: 'Silakan hubungkan Model AI pribadi Anda terlebih dahulu.'), { mode: 'feature' });
+            });
+            // 2. Prioritas di Beranda: munculkan popup penting di atas popup lain setelah login/register jika Model AI belum diatur
+            @elseif(request()->routeIs('dashboard') && empty($hasUserAiConfig))
+            document.addEventListener('DOMContentLoaded', function () {
+                var dismissed = false;
+                if (window.RS_JUST_AUTHENTICATED) {
+                    try { sessionStorage.removeItem('rs_ai_onboarding_dismissed'); } catch (e) {}
+                } else {
+                    try { dismissed = sessionStorage.getItem('rs_ai_onboarding_dismissed') === '1'; } catch (e) {}
+                }
+                if (!dismissed) {
+                    window.setTimeout(function () {
+                        if (!window.RS_HAS_AI_CONFIG) {
+                            window.rsShowAiConfigModal('', '', { mode: 'onboarding' });
+                        }
+                    }, 150);
+                }
             });
             @endif
         })();

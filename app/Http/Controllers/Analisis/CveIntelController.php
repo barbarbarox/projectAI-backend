@@ -3,132 +3,115 @@
 namespace App\Http\Controllers\Analisis;
 
 use App\Http\Controllers\Controller;
-use App\Services\MLPredictionService;
+use App\Models\UserAiConfig;
+use App\Services\CveTriageService;
 use App\Services\NvdApiService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
 
 /**
- * CveIntelController — CVE Intelligence Dashboard
+ * CveIntelController — CVE Intelligence (AI + RAG CVE Triage)
  *
- * Fase 2 RedSim Enhancement: Halaman analisis CVE instan menggunakan
- * Ensemble ML (RF + XGBoost) tanpa menunggu skor NIST manual.
+ * Menggabungkan data live NVD NIST API v2.0, status eksploitasi aktif CISA KEV,
+ * basis pengetahuan Dual-RAG (CWE, CAPEC, OWASP, MITRE ATT&CK, NVD CVE),
+ * analisis bedah teknis AI, serta perhitungan deterministik FIRST CVSS v3.1.
  */
 class CveIntelController extends Controller
 {
     public function __construct(
-        protected MLPredictionService $ml,
-        protected NvdApiService $nvdApi
+        protected NvdApiService $nvdApi,
+        protected CveTriageService $cveTriage
     ) {}
 
-    /** Tampilkan form CVE Intelligence */
+    /** Tampilkan halaman CVE Intelligence */
     public function form()
     {
-        $mlStatus = $this->ml->isAvailable();
-        return view('analisis.cve-intel', compact('mlStatus'));
+        $userId       = Auth::id();
+        $aiConfig     = $userId ? UserAiConfig::getActiveForUser($userId) : null;
+        $aiConfigured = $aiConfig !== null && !empty($aiConfig->getActiveKey());
+        $aiModelLabel = $aiConfigured
+            ? trim($aiConfig->provider_label . ($aiConfig->selected_model ? ' · ' . $aiConfig->selected_model : ''))
+            : null;
+
+        return view('analisis.cve-intel', compact('aiConfigured', 'aiModelLabel'));
     }
 
     /**
-     * Analisis CVE ID atau CVSS vector via AJAX.
-     * Returns JSON — dikonsumsi oleh Alpine.js di front-end.
+     * Jalankan AI + RAG CVE Triage (mode CVE ID live NVD atau analisis manual).
+     * Returns JSON untuk dikonsumsi oleh Alpine.js di front-end.
      */
     public function analisis(Request $request)
     {
         $request->validate([
-            'mode'    => 'required|in:cve_id,manual',
-            'cve_id'  => 'required_if:mode,cve_id|nullable|string|max:30',
-            'tipe'    => 'required_if:mode,manual|nullable|string|max:50',
-            'tingkat' => 'required_if:mode,manual|nullable|string|max:20',
-            'cwe_id'  => 'nullable|string|max:20',
-            'deskripsi' => 'nullable|string|max:2000',
+            'mode'        => 'required|in:cve_id,manual',
+            'cve_id'      => 'required_if:mode,cve_id|nullable|string|max:30',
+            'tipe'        => 'required_if:mode,manual|nullable|string|max:50',
+            'tingkat'     => 'required_if:mode,manual|nullable|string|max:20',
+            'cwe_id'      => 'nullable|string|max:25',
+            'cvss_vector' => 'nullable|string|max:120',
+            'deskripsi'   => 'nullable|string|max:2000',
         ]);
 
-        $mode = $request->input('mode');
+        $mode   = $request->input('mode');
+        $userId = Auth::id();
 
-        // ── Mode: CVE ID lookup ──────────────────────────────────────────────
+        // ── Mode 1: CVE ID Live NVD + CISA KEV + AI & RAG Triage ───────────
         if ($mode === 'cve_id') {
-            $cveId  = strtoupper(trim($request->input('cve_id')));
-            $nvdData = $this->fetchNvdData($cveId);
+            $cveId = strtoupper(trim((string) $request->input('cve_id')));
 
-            if (! $nvdData) {
+            if (!preg_match('/^CVE-\d{4}-\d{4,}$/', $cveId)) {
                 return response()->json([
                     'success' => false,
-                    'message' => "CVE ID '{$cveId}' tidak ditemukan di NVD. Cek kembali formatnya (contoh: CVE-2024-12345).",
+                    'message' => "Format CVE ID tidak valid ('{$cveId}'). Gunakan format standar seperti CVE-2024-4577.",
+                ], 422);
+            }
+
+            $nvdData = $this->nvdApi->fetchCve($cveId);
+
+            if (!$nvdData) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "CVE ID '{$cveId}' tidak ditemukan di NVD NIST API. Periksa kembali nomor CVE atau coba lagi beberapa saat.",
                 ], 404);
             }
 
-            $temuan = $this->nvdToTemuan($nvdData, $cveId);
-            $prediction = $this->ml->predict($temuan);
+            $result = $this->cveTriage->triageCve($nvdData, $userId);
 
             return response()->json([
-                'success'    => true,
-                'mode'       => 'cve_id',
-                'cve_id'     => $cveId,
-                'nvd'        => $nvdData,
-                'temuan'     => $temuan,
-                'prediction' => $prediction,
-                'patch_deadline' => $this->patchDeadline($prediction['ensemble_severity'] ?? 'MEDIUM'),
+                'success'        => true,
+                'mode'           => 'cve_id',
+                'cve_id'         => $cveId,
+                'nvd'            => $nvdData,
+                'cvss'           => $result['cvss'],
+                'cisa_kev'       => $result['cisa_kev'],
+                'triage'         => $result['triage'],
+                'rag_sources'    => $result['rag_sources'],
+                'rag_meta'       => $result['rag_meta'],
+                'patch_deadline' => $result['patch_deadline'],
             ]);
         }
 
-        // ── Mode: Manual CVSS input ──────────────────────────────────────────
-        $temuan = [
-            'tipe'              => $request->input('tipe', 'lainnya'),
-            'tingkat_keparahan' => $request->input('tingkat', 'sedang'),
-            'cwe_id'            => $request->input('cwe_id', ''),
-            'cve_id'            => '',
-            'deskripsi'         => $request->input('deskripsi', ''),
-            'tautan_referensi'  => '',
+        // ── Mode 2: Analisis Manual (CWE / Deskripsi / Vektor CVSS Opsional) ─
+        $manualInput = [
+            'tipe'        => $request->input('tipe', 'kerentanan'),
+            'tingkat'     => $request->input('tingkat', 'sedang'),
+            'cwe_id'      => $request->input('cwe_id', ''),
+            'cvss_vector' => $request->input('cvss_vector', ''),
+            'deskripsi'   => $request->input('deskripsi', ''),
         ];
 
-        $prediction = $this->ml->predict($temuan);
+        $result = $this->cveTriage->triageManual($manualInput, $userId);
 
         return response()->json([
             'success'        => true,
             'mode'           => 'manual',
-            'temuan'         => $temuan,
-            'prediction'     => $prediction,
-            'patch_deadline' => $this->patchDeadline($prediction['ensemble_severity'] ?? 'MEDIUM'),
+            'input'          => $manualInput,
+            'cvss'           => $result['cvss'],
+            'cisa_kev'       => $result['cisa_kev'],
+            'triage'         => $result['triage'],
+            'rag_sources'    => $result['rag_sources'],
+            'rag_meta'       => $result['rag_meta'],
+            'patch_deadline' => $result['patch_deadline'],
         ]);
-    }
-
-    /** Fetch data CVE dari NVD API (delegasi ke NvdApiService) */
-    private function fetchNvdData(string $cveId): ?array
-    {
-        return $this->nvdApi->fetchCve($cveId);
-    }
-
-    /** Konversi data NVD → format temuan untuk MLPredictionService */
-    private function nvdToTemuan(array $nvd, string $cveId): array
-    {
-        // Map CVSS severity ke tingkat_keparahan Indonesia
-        $sevMap = [
-            'CRITICAL' => 'kritis',
-            'HIGH'     => 'tinggi',
-            'MEDIUM'   => 'sedang',
-            'LOW'      => 'rendah',
-            'NONE'     => 'info',
-        ];
-
-        return [
-            'tipe'              => 'kerentanan',
-            'tingkat_keparahan' => $sevMap[strtoupper($nvd['cvss_severity'] ?? 'MEDIUM')] ?? 'sedang',
-            'cwe_id'            => $nvd['cwe'] ?? '',
-            'cve_id'            => $cveId,
-            'deskripsi'         => $nvd['description'] ?? '',
-            'tautan_referensi'  => implode(' ', $nvd['references'] ?? []),
-        ];
-    }
-
-    /** Deadline patching berdasarkan severity */
-    private function patchDeadline(string $severity): array
-    {
-        return match(strtoupper($severity)) {
-            'CRITICAL' => ['hari' => 24,  'label' => '24 jam',   'color' => '#ff4444', 'urgency' => 'SEGERA'],
-            'HIGH'     => ['hari' => 72,  'label' => '72 jam',   'color' => '#ff8800', 'urgency' => 'PRIORITAS'],
-            'MEDIUM'   => ['hari' => 168, 'label' => '7 hari',   'color' => '#ffc107', 'urgency' => 'TERENCANA'],
-            'LOW'      => ['hari' => 720, 'label' => '30 hari',  'color' => '#28a745', 'urgency' => 'RUTIN'],
-            default    => ['hari' => 0,   'label' => 'Opsional', 'color' => '#6c757d', 'urgency' => 'RENDAH'],
-        };
     }
 }

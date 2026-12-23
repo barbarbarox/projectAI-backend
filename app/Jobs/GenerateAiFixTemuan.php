@@ -108,9 +108,10 @@ class GenerateAiFixTemuan implements ShouldQueue
         $kodeRentan = $temuan->kode_rentan
             ? "\n\nKode Rentan:\n```\n{$temuan->kode_rentan}\n```"
             : '';
-        $konsensus  = $temuan->konsensus_severity ?? $temuan->tingkat_keparahan ?? '';
-        $mlSeverity = $temuan->ml_predicted_severity ?? '';
+        $cvssDetail = $temuan->cvss_detail;
+        $cvssLine   = "{$cvssDetail['score_formatted']}/10.0 ({$cvssDetail['severity_id']}) — {$cvssDetail['vector_string']}";
         $refs       = implode(' | ', array_filter([$cve, $cwe, $capec]));
+        $evidenceBlock = $evidence !== '' ? "\n- Bukti/Evidence: {$evidence}" : '';
 
         // Konteks scan tambahan untuk panduan yang lebih spesifik
         $techStack = '';
@@ -127,17 +128,13 @@ Kamu adalah Security Engineer senior dan Penetration Tester berpengalaman 15+ ta
 KONTEKS TEMUAN (dari hasil pemindaian otomatis RedSim):
 - Judul: {$temuan->judul}
 - Tingkat Keparahan: {$keparahan}
+- Skor & Vektor CVSS v3.1: {$cvssLine}
 - Tipe Scan: {$tipe}
 - Target/Sumber: {$target}{$techStack}
 - Lokasi Rentan: {$lokasi}
 - Referensi: {$refs}
 - Teknik ATT&CK: {$attck}
-- Penilaian ML: {$mlSeverity} (konsensus: {$konsensus})
-- Deskripsi Teknis: {$deskripsi}{$kodeRentan}
-- Bukti/Evidence: {$evidence}
-@if($evidence)
-- Bukti/Evidence: {$evidence}
-@endif
+- Deskripsi Teknis: {$deskripsi}{$kodeRentan}{$evidenceBlock}
 
 INSTRUKSI PANDUAN PERBAIKAN (WAJIB DIPATUHI):
 1. Panduan HARUS SPESIFIK terhadap konteks di atas — BUKAN panduan generik yang bisa berlaku untuk siapa saja

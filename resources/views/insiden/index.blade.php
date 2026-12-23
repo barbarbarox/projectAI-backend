@@ -291,22 +291,22 @@
     </div>
 
     {{-- FILTER & SEARCH TOOLBAR --}}
-    <div class="rounded-xl bg-[var(--rs-surface-1)] border border-[--rs-border-subtle] p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-        <form method="GET" action="{{ route('insiden.index') }}" class="w-full flex-1 flex flex-wrap items-center gap-3">
+    <div class="rounded-xl bg-[var(--rs-surface-1)] border border-[--rs-border-subtle] p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <form method="GET" action="{{ route('insiden.index') }}" class="w-full flex-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 min-w-0">
             {{-- Search Bar --}}
-            <div class="relative flex-1 min-w-[220px]">
+            <div class="relative flex-1 min-w-0 sm:min-w-[200px]">
                 <input type="text"
                        name="q"
                        value="{{ request('q') }}"
                        placeholder="Cari nomor insiden, judul, target, PIC..."
-                       class="w-full bg-[var(--rs-canvas)] border border-[--rs-border-subtle] rounded-xl px-3.5 py-2 text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-[var(--rs-red-500)] pl-9">
-                <svg class="w-4 h-4absolute left-3 top-1/2 -translate-y-1/2" style="color:var(--rs-text-4)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                       class="w-full bg-[var(--rs-canvas)] border border-[--rs-border-subtle] rounded-xl px-3.5 py-2 text-base sm:text-xs text-white placeholder-[var(--rs-text-4)] focus:outline-none focus:border-[var(--rs-red-500)] pl-9 min-h-[40px]">
+                <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style="color:var(--rs-text-4)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </div>
 
             {{-- Status Filter --}}
             <select name="status"
                     onchange="this.form.submit()"
-                    class="bg-[var(--rs-canvas)] border border-[--rs-border-subtle] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[var(--rs-red-500)]">
+                    class="w-full sm:w-auto bg-[var(--rs-canvas)] border border-[--rs-border-subtle] rounded-xl px-3 py-2 text-base sm:text-xs text-white focus:outline-none focus:border-[var(--rs-red-500)] min-h-[40px]">
                 <option value="all" {{ request('status') === 'all' || !request('status') ? 'selected' : '' }}>Semua Status</option>
                 <option value="open" {{ request('status') === 'open' ? 'selected' : '' }}>Open</option>
                 <option value="investigating" {{ request('status') === 'investigating' ? 'selected' : '' }}>Investigating</option>
@@ -318,7 +318,7 @@
             {{-- Keparahan Filter --}}
             <select name="keparahan"
                     onchange="this.form.submit()"
-                    class="bg-[var(--rs-canvas)] border border-[--rs-border-subtle] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[var(--rs-red-500)]">
+                    class="w-full sm:w-auto bg-[var(--rs-canvas)] border border-[--rs-border-subtle] rounded-xl px-3 py-2 text-base sm:text-xs text-white focus:outline-none focus:border-[var(--rs-red-500)] min-h-[40px]">
                 <option value="all" {{ request('keparahan') === 'all' || !request('keparahan') ? 'selected' : '' }}>Semua Keparahan</option>
                 <option value="kritis" {{ request('keparahan') === 'kritis' ? 'selected' : '' }}>Kritis</option>
                 <option value="tinggi" {{ request('keparahan') === 'tinggi' ? 'selected' : '' }}>Tinggi</option>
@@ -326,21 +326,23 @@
                 <option value="rendah" {{ request('keparahan') === 'rendah' ? 'selected' : '' }}>Rendah</option>
             </select>
 
-            <button type="submit" class="px-3.5 py-2 rounded-xl bg-[var(--rs-red-tint)] hover:bg-[var(--rs-red-tint)] border border-[--rs-red-tint] text-xs text-[var(--rs-red-500)] font-medium transition-colors">
-                Filter
-            </button>
-            @if(request()->anyFilled(['q', 'status', 'keparahan']))
-            <a href="{{ route('insiden.index') }}" class="text-xs text-[--rs-text-3] hover:text-[--rs-text-2] transition-colors">
-                Reset
-            </a>
-            @endif
+            <div class="flex items-center gap-2">
+                <button type="submit" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-[var(--rs-red-tint)] border border-[--rs-red-tint] text-xs text-[var(--rs-red-500)] font-medium transition-colors min-h-[40px]">
+                    Filter
+                </button>
+                @if(request()->anyFilled(['q', 'status', 'keparahan']))
+                <a href="{{ route('insiden.index') }}" class="text-xs text-[--rs-text-3] hover:text-[--rs-text-2] transition-colors px-2">
+                    Reset
+                </a>
+                @endif
+            </div>
         </form>
 
         {{-- Create Action Button --}}
         <div class="shrink-0">
             <a href="{{ route('insiden.create') }}"
-               class="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 text-white text-xs font-semibold shadow-lg shadow-red-950/40 flex items-center gap-2 transition-all">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+               class="btn-primary w-full md:w-auto justify-center min-h-[42px]">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 <span>Buat Insiden Baru</span>
             </a>
         </div>
@@ -351,7 +353,7 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="border-b border-[--rs-border-subtle] bg-[var(--rs-canvas)] text-[11px]uppercase tracking-wider font-semibold" style="color:var(--rs-text-3)">
+                    <tr class="border-b border-[--rs-border-subtle] bg-[var(--rs-canvas)] text-[11px] uppercase tracking-wider font-semibold" style="color:var(--rs-text-3)">
                         <th class="py-3 px-4">No. Insiden</th>
                         <th class="py-3 px-4">Judul Insiden &amp; Target</th>
                         <th class="py-3 px-4">Keparahan</th>

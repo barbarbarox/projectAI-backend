@@ -6,12 +6,14 @@ use App\Models\AuditLog;
 use App\Models\Scan;
 use App\Models\User;
 use App\Models\UserAiConfig;
+use App\Services\MaintenanceService;
 use App\Services\SystemHealthService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class AdminController extends Controller
 {
-    public function index()
+    public function index(MaintenanceService $maintenanceService)
     {
         $stats = [
             'total_users'    => User::count(),
@@ -26,10 +28,12 @@ class AdminController extends Controller
             ->limit(6)
             ->get();
 
-        return view('admin.index', compact('stats', 'recentUserAiConfigs'));
+        $maintenance = $maintenanceService->getState();
+
+        return view('admin.index', compact('stats', 'recentUserAiConfigs', 'maintenance'));
     }
 
-    public function kesehatanSistem(SystemHealthService $healthService)
+    public function kesehatanSistem(SystemHealthService $healthService, MaintenanceService $maintenanceService)
     {
         // Dianggap online jika last_seen_at dalam 15 menit terakhir
         $onlineThreshold = now()->subMinutes(15);
@@ -42,8 +46,78 @@ class AdminController extends Controller
 
         // Cek status API dan layanan inti
         $healthStatus = $healthService->checkAll();
+        $maintenance = $maintenanceService->getState();
 
-        return view('admin.kesehatan', compact('healthStatus', 'usersOnline', 'usersOffline'));
+        return view('admin.kesehatan', compact('healthStatus', 'usersOnline', 'usersOffline', 'maintenance'));
+    }
+
+    public function updatePemeliharaan(Request $request, MaintenanceService $maintenanceService)
+    {
+        $validated = $request->validate([
+            'action'   => 'required|in:enable,disable,save',
+            'title'    => 'nullable|string|max:120',
+            'message'  => 'nullable|string|max:600',
+            'estimate' => 'nullable|string|max:80',
+        ], [
+            'title.max'    => 'Judul pemeliharaan maksimal 120 karakter.',
+            'message.max'  => 'Pesan pemeliharaan maksimal 600 karakter.',
+            'estimate.max' => 'Estimasi selesai maksimal 80 karakter.',
+        ]);
+
+        $actorName = Auth::user()?->nama_lengkap ?: (Auth::user()?->name ?? 'Admin');
+        $action = $validated['action'];
+
+        if ($action === 'enable') {
+            $state = $maintenanceService->enable(
+                $validated['title'] ?? null,
+                $validated['message'] ?? null,
+                $validated['estimate'] ?? null,
+                $actorName
+            );
+
+            AuditLog::create([
+                'user_id'     => Auth::id(),
+                'action'      => 'maintenance_enabled',
+                'description' => "Admin mengaktifkan mode pemeliharaan: \"{$state['title']}\"" . ($state['estimate'] !== '' ? " (Estimasi: {$state['estimate']})" : ''),
+            ]);
+
+            return back()->with('warning', 'Mode pemeliharaan diaktifkan. Landing page dan seluruh fitur pengguna biasa sementara ditutup, sedangkan akun Admin tetap dapat mengakses sistem.');
+        }
+
+        if ($action === 'disable') {
+            $maintenanceService->disable($actorName);
+
+            AuditLog::create([
+                'user_id'     => Auth::id(),
+                'action'      => 'maintenance_disabled',
+                'description' => 'Admin menonaktifkan mode pemeliharaan dan membuka kembali akses web.',
+            ]);
+
+            return back()->with('success', 'Mode pemeliharaan dinonaktifkan. Seluruh halaman RedSim kini dapat diakses kembali oleh pengguna.');
+        }
+
+        $state = $maintenanceService->updateContent(
+            $validated['title'] ?? MaintenanceService::DEFAULT_TITLE,
+            $validated['message'] ?? MaintenanceService::DEFAULT_MESSAGE,
+            $validated['estimate'] ?? '',
+            $actorName
+        );
+
+        AuditLog::create([
+            'user_id'     => Auth::id(),
+            'action'      => 'maintenance_updated',
+            'description' => "Admin memperbarui pesan halaman pemeliharaan: \"{$state['title']}\".",
+        ]);
+
+        return back()->with('success', 'Informasi halaman pemeliharaan berhasil diperbarui.');
+    }
+
+    public function pratinjauPemeliharaan(MaintenanceService $maintenanceService)
+    {
+        return view('maintenance', [
+            'maintenance' => $maintenanceService->getState(),
+            'isPreview'   => true,
+        ]);
     }
 
     public function auditLog(Request $request)

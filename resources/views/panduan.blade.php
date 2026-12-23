@@ -55,10 +55,9 @@
                     <h1 class="panduan-hero__title">RedSim</h1>
                     <p class="panduan-hero__desc">
                         RedSim adalah platform analisis keamanan web berbasis kecerdasan buatan yang menggabungkan
-                        tiga lapisan teknologi: <strong>Large Language Model (LLM)</strong> untuk pemahaman konteks,
-                        <strong>Dual-RAG</strong> (Retrieval-Augmented Generation) dari dataset CVE/NVD dan CAPEC/CWE,
-                        serta <strong>Ensemble Machine Learning</strong> (Random Forest + XGBoost) untuk prediksi
-                        tingkat keparahan kerentanan.
+                        tiga lapisan teknologi: <strong>Analisis AI</strong> untuk pemahaman konteks dan remediasi,
+                        <strong>Dual-RAG</strong> (Retrieval-Augmented Generation) dari dataset resmi NVD CVE, CWE, CAPEC, OWASP, MITRE ATT&amp;CK, dan CISA KEV,
+                        serta <strong>Kalkulasi FIRST CVSS v3.1</strong> yang deterministik untuk penilaian risiko yang objektif.
                     </p>
                     <div class="panduan-hero__pillars">
                         <div class="panduan-pillar">
@@ -69,8 +68,8 @@
                                 </svg>
                             </div>
                             <div class="panduan-pillar__body">
-                                <span class="panduan-pillar__name">LLM</span>
-                                <span class="panduan-pillar__desc">Analisis konteks & rekomendasi mitigasi</span>
+                                <span class="panduan-pillar__name">Analisis AI</span>
+                                <span class="panduan-pillar__desc">Bedah celah, dampak &amp; mitigasi spesifik</span>
                             </div>
                         </div>
                         <div class="panduan-pillar">
@@ -82,19 +81,19 @@
                             </div>
                             <div class="panduan-pillar__body">
                                 <span class="panduan-pillar__name">Dual-RAG</span>
-                                <span class="panduan-pillar__desc">Knowledge base NVD CVE, CAPEC, CWE</span>
+                                <span class="panduan-pillar__desc">Knowledge base NVD CVE, CWE, CAPEC, OWASP &amp; CISA KEV</span>
                             </div>
                         </div>
                         <div class="panduan-pillar">
                             <div class="panduan-pillar__icon">
                                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"
-                                          d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
+                                          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                                 </svg>
                             </div>
                             <div class="panduan-pillar__body">
-                                <span class="panduan-pillar__name">Ensemble ML</span>
-                                <span class="panduan-pillar__desc">RF + XGBoost, 150.444 sampel NVD</span>
+                                <span class="panduan-pillar__name">FIRST CVSS v3.1</span>
+                                <span class="panduan-pillar__desc">Skor &amp; 8 metrik vektor deterministik</span>
                             </div>
                         </div>
                     </div>
@@ -326,71 +325,37 @@
             <section id="cve-intelligence" class="panduan-section">
                 <h2 class="panduan-h2">CVE Intelligence</h2>
                 <p class="panduan-lead">
-                    Cari dan analisis kerentanan dari database NVD (National Vulnerability Database) secara
-                    langsung, dilengkapi prediksi tingkat keparahan dari Ensemble ML RedSim.
+                    Lakukan triage kerentanan secara mendalam menggunakan data live NVD (National Vulnerability Database),
+                    status eksploitasi aktif CISA KEV, konteks CWE/CAPEC/ATT&amp;CK dari Dual-RAG, serta kalkulasi deterministik FIRST CVSS v3.1.
                 </p>
 
-                <h3 class="panduan-h3">Cara Pencarian</h3>
+                <h3 class="panduan-h3">Mode Triage</h3>
                 <div class="panduan-mode-grid">
                     <div class="panduan-mode-card">
                         <div class="panduan-mode-card__header">
-                            <span class="panduan-mode-card__title">Cari via CVE ID</span>
+                            <span class="panduan-mode-card__title">CVE ID (NVD Live)</span>
                         </div>
                         <p class="panduan-mode-card__desc">
-                            Masukkan ID CVE secara langsung, misalnya <code class="panduan-code">CVE-2024-1234</code>.
-                            Data ditarik langsung dari NVD secara real-time.
+                            Masukkan ID CVE seperti <code class="panduan-code">CVE-2024-4577</code>.
+                            RedSim menarik detail resmi NVD v2.0, memeriksa katalog CISA KEV, lalu membedah mekanisme celah dan mitigasi dengan AI + RAG.
                         </p>
                     </div>
                     <div class="panduan-mode-card">
                         <div class="panduan-mode-card__header">
-                            <span class="panduan-mode-card__title">Cari Manual</span>
+                            <span class="panduan-mode-card__title">Triage Manual</span>
                         </div>
                         <p class="panduan-mode-card__desc">
-                            Deskripsikan kerentanan secara bebas menggunakan bahasa alami. RedSim akan
-                            mencari entri CVE yang relevan dari knowledge base.
+                            Masukkan kategori kerentanan, CWE, deskripsi, atau vektor CVSS v3.1 opsional untuk memperoleh perhitungan risiko FIRST dan rekomendasi perbaikan.
                         </p>
                     </div>
                 </div>
 
-                <h3 class="panduan-h3">Ensemble ML — Prediksi Severity</h3>
+                <h3 class="panduan-h3">Penilaian Risiko &amp; Prioritas Patching</h3>
                 <p>
-                    Setelah CVE ditemukan, sistem Ensemble ML RedSim memberikan prediksi independent terhadap
-                    tingkat keparahan berdasarkan karakteristik teknis CVE tersebut.
+                    Jika suatu CVE baru masih berstatus <em>Awaiting Analysis</em> di NVD tanpa skor resmi, AI + RAG menurunkan
+                    vektor CVSS v3.1 yang kemudian dihitung secara deterministik lewat rumus FIRST. CVE yang terdaftar di
+                    <strong>CISA KEV</strong> atau memiliki skor CVSS v3.1 &ge; 9.0 otomatis ditetapkan sebagai prioritas <strong>DARURAT (24 jam)</strong>.
                 </p>
-                <div class="panduan-ml-info">
-                    <div class="panduan-ml-row">
-                        <span class="panduan-ml-label">Random Forest</span>
-                        <div class="panduan-ml-bar-wrap">
-                            <div class="panduan-ml-bar" style="width:40%"></div>
-                        </div>
-                        <span class="panduan-ml-weight">Bobot 40%</span>
-                        <span class="panduan-ml-score">F1 0.9320</span>
-                    </div>
-                    <div class="panduan-ml-row">
-                        <span class="panduan-ml-label">XGBoost</span>
-                        <div class="panduan-ml-bar-wrap">
-                            <div class="panduan-ml-bar panduan-ml-bar--xgb" style="width:60%"></div>
-                        </div>
-                        <span class="panduan-ml-weight">Bobot 60%</span>
-                        <span class="panduan-ml-score" style="color:var(--rs-success);">F1 0.9595</span>
-                    </div>
-                    <p class="panduan-ml-note">
-                        Metode: Soft Voting &mdash; probabilitas dari kedua model dijumlahkan berbobot,
-                        kelas dengan probabilitas tertinggi dipilih sebagai prediksi akhir.
-                    </p>
-                </div>
-
-                <div class="panduan-callout panduan-callout--neutral">
-                    <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"
-                              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    <div>
-                        Jika muncul banner <em>"ML Service Offline"</em>, klik <strong>Cek Ulang</strong>
-                        atau jalankan <code class="panduan-code">bash ml_service/run.sh</code> di terminal
-                        dari direktori backend. ML service berjalan di port 5001.
-                    </div>
-                </div>
             </section>
 
             {{-- ══════════════════════════════════════════════
@@ -403,10 +368,9 @@
                     kerentanan yang diketahui berdasarkan teknologi yang terdeteksi.
                 </p>
                 <ul class="panduan-list panduan-list--spaced">
-                    <li>Cocokkan riwayat hasil pemindaian target Anda ke daftar CVE yang relevan.</li>
-                    <li>Pantau status exposure aset dari waktu ke waktu.</li>
-                    <li>Prioritaskan remediasi berdasarkan severity prediksi ML.</li>
-                    <li>Ekspor laporan threat hunt ke PDF.</li>
+                    <li>Cocokkan riwayat hasil pemindaian target Anda ke daftar CVE &amp; CPE resmi NVD.</li>
+                    <li>Pantau status eksploitasi aktif CISA KEV dan paparan komponen aset Anda.</li>
+                    <li>Prioritaskan remediasi berdasarkan skor CVSS v3.1 (resmi NVD maupun estimasi AI + RAG).</li>
                 </ul>
             </section>
 
@@ -693,8 +657,8 @@
                             'a' => 'Hasil scan dan metadata disimpan di database untuk keperluan riwayat dan laporan. Konten kode yang dianalisis dikirim ke provider AI (Google, OpenAI, dll.) sesuai kebijakan privasi masing-masing.',
                         ],
                         [
-                            'q' => 'ML Service menampilkan "Offline" — apa yang harus dilakukan?',
-                            'a' => 'Jalankan ML service secara manual dengan perintah bash ml_service/run.sh dari direktori backend. Service berjalan di port 5001. Setelah dijalankan, klik "Cek Ulang" pada banner atau tunggu auto-refresh setiap 10 detik.',
+                            'q' => 'Apakah CVE Intelligence tetap bisa dipakai jika Model AI belum dihubungkan?',
+                            'a' => 'Ya. Data resmi NVD NIST v2.0, pemeriksaan status eksploitasi aktif CISA KEV, rujukan RAG, dan perhitungan skor FIRST CVSS v3.1 tetap berjalan otomatis. Hubungkan Model AI di menu Model AI untuk mengaktifkan bedah teknis mendalam berbahasa Indonesia.',
                         ],
                         [
                             'q' => 'Bagaimana cara mendapatkan lebih banyak kuota scan harian?',

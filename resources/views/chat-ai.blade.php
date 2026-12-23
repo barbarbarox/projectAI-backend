@@ -5,7 +5,7 @@
 @section('page_feature', 'chat-ai')
 
 @section('content')
-<div class="flex flex-col h-[calc(100dvh-10.5rem)] min-h-[480px] rounded-xl overflow-hidden"
+<div class="flex flex-col h-[calc(100dvh-12.5rem)] md:h-[calc(100dvh-10.5rem)] min-h-[420px] rounded-xl overflow-hidden min-w-0"
      style="background:var(--rs-surface-1);border:1px solid var(--rs-border);"
      x-data="chatApp()"
      x-init="init()"
@@ -357,6 +357,9 @@ function chatApp() {
                     window.MarkdownRenderer.rehydrateAll();
                 }
                 this.scrollToBottom();
+                if (window.rsRequireAiConfig && !window.RS_HAS_AI_CONFIG) {
+                    setTimeout(() => window.rsShowAiConfigModal('Chat AI / Tanya AI'), 150);
+                }
             });
         },
 

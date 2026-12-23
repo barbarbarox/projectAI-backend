@@ -4,7 +4,7 @@
 @section('subheader', 'Berkomunikasi dengan AI yang terhubung dengan basis pengetahuan RedSim')
 
 @section('content')
-<div class="flex flex-col h-[calc(100vh-12rem)] rounded-2xl overflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)"
+<div class="flex flex-col h-[calc(100dvh-10.5rem)] min-h-[420px] rounded-2xl overflow-hidden min-w-0" style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)"
      x-data="chatApp()"
      @paste.window="handlePaste($event)">
     
@@ -98,39 +98,41 @@
     </div>
 
     {{-- Input Area --}}
-    <div class="p-4 border-t" style="background:var(--rs-surface-3);border-color:var(--rs-border)">
-        <div x-show="imageDataUrl" style="display:none;" class="mb-3 p-2.5 rounded-xl border flex items-center justify-between gap-3"
-             style="background:var(--rs-surface-1);border-color:var(--rs-border);">
+    <div class="p-3 sm:p-4 border-t" style="background:var(--rs-surface-3);border-color:var(--rs-border)">
+        <div x-show="imageDataUrl" class="mb-3 p-2.5 rounded-xl border flex items-center justify-between gap-3"
+             style="display:none;background:var(--rs-surface-1);border-color:var(--rs-border);">
             <div class="flex items-center gap-3 min-w-0">
                 <img :src="imageDataUrl" alt="Preview" class="w-12 h-12 rounded-lg object-cover border shrink-0" style="border-color:var(--rs-border);">
                 <span class="text-xs text-white truncate" x-text="imageName || 'Screenshot terlampir'"></span>
             </div>
-            <button type="button" @click="clearImage()" class="px-2.5 py-1 rounded-lg text-xs text-red-400 border border-red-500/30">Hapus ×</button>
+            <button type="button" @click="clearImage()" class="px-2.5 py-1 rounded-lg text-xs text-red-400 border border-red-500/30 shrink-0">Hapus ×</button>
         </div>
 
-        <form @submit.prevent="sendMessage" class="relative flex items-center gap-2">
+        <form @submit.prevent="sendMessage" class="relative flex flex-wrap sm:flex-nowrap items-center gap-2">
             <input type="file" x-ref="imageInput" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" @change="handleFileSelect($event)">
-            <button type="button" @click="$refs.imageInput.click()" :disabled="isLoading"
-                    title="Unggah Gambar (atau Ctrl+V)"
-                    class="p-3.5 rounded-xl border transition-all shrink-0"
-                    :style="imageDataUrl ? 'background:rgba(220,38,38,0.15);border-color:var(--rs-red-500);color:#fca5a5;' : 'background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text-2);'">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-            </button>
-            <button type="button" @click="generateImageMode = !generateImageMode" :disabled="isLoading"
-                    title="Mode Buat Gambar oleh AI"
-                    class="px-3 py-3.5 rounded-xl border transition-all shrink-0 text-xs font-semibold"
-                    :style="generateImageMode ? 'background:rgba(220,38,38,0.18);border-color:var(--rs-red-500);color:#fca5a5;' : 'background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text-2);'">
-                <span x-text="generateImageMode ? 'Buat Gambar: ON' : 'Buat Gambar'"></span>
-            </button>
-            <div class="relative flex-1">
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" @click="$refs.imageInput.click()" :disabled="isLoading"
+                        title="Unggah Gambar (atau Ctrl+V)"
+                        class="p-3 rounded-xl border transition-all shrink-0 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
+                        :style="imageDataUrl ? 'background:rgba(220,38,38,0.15);border-color:var(--rs-red-500);color:#fca5a5;' : 'background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text-2);'">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                </button>
+                <button type="button" @click="generateImageMode = !generateImageMode" :disabled="isLoading"
+                        title="Mode Buat Gambar oleh AI"
+                        class="px-3 py-2.5 rounded-xl border transition-all shrink-0 text-xs font-semibold min-h-[44px]"
+                        :style="generateImageMode ? 'background:rgba(220,38,38,0.18);border-color:var(--rs-red-500);color:#fca5a5;' : 'background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text-2);'">
+                    <span x-text="generateImageMode ? 'Buat Gambar: ON' : 'Buat Gambar'"></span>
+                </button>
+            </div>
+            <div class="relative flex-1 min-w-0 basis-[220px]">
                 <input type="text" x-model="input"
                        :placeholder="generateImageMode ? 'Deskripsikan gambar yang ingin dibuat...' : 'Tanyakan sesuatu, unggah gambar (Ctrl+V), atau minta buatkan gambar...'"
                        :disabled="isLoading"
-                       class="w-full rounded-xl pl-4 pr-12 py-3.5 text-sm text-white focus:outline-none transition-all disabled:opacity-50"
+                       class="w-full rounded-xl pl-4 pr-12 py-3 text-base sm:text-sm text-white focus:outline-none transition-all disabled:opacity-50"
                        style="background:var(--rs-surface-1);border:1px solid var(--rs-border-subtle)">
                 <button type="submit" :disabled="(!input.trim() && !imageDataUrl) || isLoading"
-                        class="absolute right-2 top-2 p-1.5 rounded-lg btn-primary text-white hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                        class="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-lg btn-primary text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
                 </button>
             </div>
         </form>
@@ -463,6 +465,9 @@ function chatApp() {
         },
 
         async sendMessage() {
+            if (window.rsRequireAiConfig && !window.rsRequireAiConfig('Uji Coba Chat AI')) {
+                return;
+            }
             if ((!this.input.trim() && !this.imageDataUrl) || this.isLoading) return;
 
             const userMsg = this.input.trim() || (this.generateImageMode ? 'Buatkan gambar ilustrasi keamanan siber RedSim' : '(Melampirkan gambar untuk dianalisis)');

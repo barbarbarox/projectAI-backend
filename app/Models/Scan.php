@@ -72,7 +72,7 @@ class Scan extends Model
             2 => ['label' => 'Fingerprint Teknologi','desc' => 'Tech Stack, CDN, CMS Detection',       'icon' => 'chip'],
             3 => ['label' => 'Analisis Keamanan',   'desc' => 'OWASP Checks, Headers, Cookies, Ports', 'icon' => 'shield'],
             4 => ['label' => 'Analisis SSL/TLS',    'desc' => 'Certificate, Cipher, HSTS, CT Logs',   'icon' => 'lock'],
-            5 => ['label' => 'Threat Intelligence', 'desc' => 'VirusTotal, CVE Correlation, ML',       'icon' => 'brain'],
+            5 => ['label' => 'Threat Intelligence', 'desc' => 'VirusTotal, Korelasi CVE, Dual-RAG', 'icon' => 'brain'],
             6 => ['label' => 'Analisis AI',         'desc' => 'LLM Synthesis, Evidence, Remediasi',   'icon' => 'sparkle'],
         ];
     }

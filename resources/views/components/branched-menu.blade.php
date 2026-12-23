@@ -30,7 +30,7 @@
                     'url' => route('analisis.cve-intel'),
                     'active' => request()->routeIs('analisis.cve-intel') || request()->routeIs('analisis.cve-intel.*'),
                     'icon' => 'shield-alert',
-                    'badge' => 'ML',
+                    'badge' => 'RAG',
                     'badge_class' => 'rs-tag-neutral',
                 ],
                 [
@@ -165,11 +165,11 @@
                 ],
                 [
                     'value' => 'admin.benchmark',
-                    'label' => 'Benchmark Riset',
+                    'label' => 'Kualitas AI & RAG',
                     'url' => route('admin.benchmark'),
                     'active' => request()->routeIs('admin.benchmark*'),
                     'icon' => 'chart',
-                    'badge' => 'RISET',
+                    'badge' => 'RAG',
                     'badge_class' => 'rs-tag-neutral',
                 ],
                 [

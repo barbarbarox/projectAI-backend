@@ -722,11 +722,11 @@ class RedSimKnowledgeService
                 'title'    => 'Gambaran Umum & Navigasi Menu Platform RedSim',
                 'category' => 'overview',
                 'keywords' => ['redsim', 'apa itu redsim', 'menu', 'fitur', 'navigasi', 'beranda', 'fungsi', 'panduan'],
-                'content'  => "RedSim adalah platform analisis keamanan siber berbasis Hybrid AI (LLM dengan Triple RAG) dan Machine Learning Ensemble yang dirancang untuk pelajar keamanan, analis SOC, pentester, dan administrator.\n"
+                'content'  => "RedSim adalah platform analisis keamanan web berbasis AI yang dilengkapi Dual-RAG (basis pengetahuan keamanan CWE, CAPEC, OWASP, MITRE ATT&CK, CISA KEV, dan NVD CVE) serta kalkulasi standar FIRST CVSS v3.1, dirancang untuk pelajar keamanan, analis SOC, pentester, dan administrator.\n"
                     . "Daftar Menu Utama RedSim:\n"
                     . "1. Beranda (Dashboard): Ringkasan postur keamanan, statistik scan, rata-rata skor keamanan, dan pintasan fitur.\n"
                     . "2. Pemindai URL: Memindai keamanan website (Mode Biasa untuk pemeriksaan pasif cepat, dan Mode Intens untuk audit mendalam 15+ security headers, SSL/TLS, port, file sensitif, subdomain, dan analisis AI).\n"
-                    . "3. CVE Intelligence (ML): Pencarian database kerentanan NVD CVE dilengkapi prediksi tingkat eksploitasi menggunakan Machine Learning Ensemble (Random Forest + Gradient Boosting).\n"
+                    . "3. CVE Intelligence (RAG): Triage kerentanan CVE secara live dari NVD API v2.0 + status eksploitasi aktif CISA KEV + konteks CWE/CAPEC/ATT&CK dari RAG + perhitungan deterministik CVSS v3.1.\n"
                     . "4. Threat Hunt by CVE (ASM): Memetakan permukaan serangan (Attack Surface Management) dan mencari apakah aset organisasi yang pernah dipindai terdampak CVE tertentu.\n"
                     . "5. Analisis Kode (SAST): Memeriksa celah keamanan pada file kode sumber (PHP, JS, Python, SQL, dll.) beserta letak baris kode rentan dan rekomendasi kode aman.\n"
                     . "6. Riwayat Scan: Daftar seluruh hasil pemindaian, fitur Bandingkan Scan antar-waktu, dan unduh laporan PDF.\n"
@@ -840,19 +840,18 @@ class RedSimKnowledgeService
             ],
             [
                 'id'       => 'redsim-doc-09',
-                'title'    => 'Cara Menggunakan Fitur CVE Intelligence (ML Ensemble Random Forest + XGBoost)',
+                'title'    => 'Cara Menggunakan Fitur CVE Intelligence (AI + RAG CVE Triage)',
                 'category' => 'cve-intel',
-                'keywords' => ['cve intelligence', 'cve intel', 'machine learning', 'ml', 'ensemble', 'random forest', 'xgboost', 'cari cve', 'prediksi cve'],
-                'content'  => "Panduan Lengkap Menggunakan Fitur CVE Intelligence (ML) di RedSim:\n"
-                    . "Fungsi Utama: Mencari kerentanan dari database NVD CVE dan memprediksi tingkat risiko/probabilitas eksploitasi menggunakan Machine Learning Ensemble (Random Forest + XGBoost) serta analisis AI.\n"
+                'keywords' => ['cve intelligence', 'cve intel', 'cve triage', 'nvd', 'cisa kev', 'cvss', 'cari cve', 'mitigasi cve'],
+                'content'  => "Panduan Lengkap Menggunakan Fitur CVE Intelligence di RedSim:\n"
+                    . "Fungsi Utama: Menarik data live dari NVD NIST API v2.0, memeriksa status eksploitasi aktif di katalog CISA KEV, memadukannya dengan konteks CWE/CAPEC/OWASP/ATT&CK dari Dual-RAG, lalu membedah mekanisme celah, dampak nyata, prioritas patching, dan langkah mitigasi spesifik menggunakan AI serta perhitungan deterministik FIRST CVSS v3.1.\n"
                     . "Langkah-Langkah Cara Menggunakan:\n"
-                    . "1. Buka menu 'CVE Intelligence [ML]' di sidebar kiri (di bawah kategori Analisis).\n"
-                    . "2. Pada kolom pencarian, ketik ID CVE spesifik (contoh: CVE-2024-3094, CVE-2023-44487) ATAU kata kunci produk/teknologi (contoh: Apache, WordPress, Nginx, OpenSSH, Laravel).\n"
-                    . "3. Gunakan filter Tingkat Keparahan (Critical, High, Medium, Low) bila ingin menyaring hasil.\n"
-                    . "4. Klik tombol 'Cari / Analisis'. Sistem akan menampilkan:\n"
-                    . "   - Kartu ringkasan CVE beserta skor CVSS, vektor serangan, dan CWE terkait.\n"
-                    . "   - Badge Prediksi Machine Learning Ensemble (probabilitas eksploitasi & klasifikasi risiko oleh model Random Forest + XGBoost).\n"
-                    . "   - Tombol analisis mendalam AI untuk melihat penjelasan dampak teknis dan langkah mitigasi/patching.",
+                    . "1. Buka menu 'CVE Intelligence [RAG]' di sidebar kiri (di bawah kategori Analisis).\n"
+                    . "2. Pilih mode 'CVE ID (NVD)' lalu masukkan nomor CVE (contoh: CVE-2024-4577, CVE-2024-6387) ATAU pilih mode 'Triage Manual' untuk menganalisis temuan tanpa ID CVE.\n"
+                    . "3. Klik tombol 'Mulai Triage AI + RAG'. Sistem akan menampilkan:\n"
+                    . "   - Kartu informasi resmi NVD beserta produk terdampak (CPE) dan status eksploitasi aktif CISA KEV.\n"
+                    . "   - Skor & 8 metrik vektor CVSS v3.1 deterministik (jika CVE belum punya skor resmi di NVD, vektor diturunkan lewat AI + RAG lalu dihitung rumus FIRST).\n"
+                    . "   - Bedah teknis AI + RAG (ringkasan, mekanisme celah, dampak nyata, skenario serangan, dan langkah patching konkret) beserta rujukan dokumen RAG.",
             ],
             [
                 'id'       => 'redsim-doc-19',
@@ -918,15 +917,15 @@ class RedSimKnowledgeService
             ],
             [
                 'id'       => 'redsim-doc-14',
-                'title'    => 'Arsitektur Triple RAG (Retrieval-Augmented Generation) & Hybrid AI + ML RedSim',
+                'title'    => 'Arsitektur Dual-RAG (Retrieval-Augmented Generation) & Kalkulasi CVSS v3.1 RedSim',
                 'category' => 'arsitektur-rag',
-                'keywords' => ['rag', 'triple rag', 'dual rag', 'pinecone', 'nvd', 'cwe', 'capec', 'owasp', 'cara kerja ai', 'hybrid search', 'bm25'],
-                'content'  => "Cara Kerja Arsitektur Triple RAG & Hybrid AI + ML di RedSim:\n"
-                    . "RedSim menggabungkan tiga sumber basis pengetahuan vektor (Triple RAG) di Pinecone untuk memastikan jawaban AI akurat, bebas halusinasi, dan kontekstual:\n"
-                    . "1. RAG #1 — Basis Pengetahuan Aplikasi RedSim (index 'redsim-self-knowlage'): Menyimpan dokumentasi resmi seluruh fitur, alur penggunaan, perhitungan skor, dan panduan troubleshooting aplikasi RedSim.\n"
-                    . "2. RAG #2 — Basis Pengetahuan Keamanan Umum (index 'redsim-rag'): Menyimpan ribuan dokumen standar keamanan siber (OWASP Top 10, CWE, CAPEC, panduan mitigasi, dan best practices pentesting) menggunakan pencarian Hybrid (Semantic Dense Vector + BM25 Keyword Re-ranking).\n"
-                    . "3. RAG #3 — Database NVD CVE Terbaru (index 'redsim-nvd-cve'): Menyimpan data kerentanan CVE resmi tahun 2024–2026 lengkap dengan skor CVSS dan komponen terdampak.\n"
-                    . "Selain LLM + Triple RAG, RedSim memiliki mesin Machine Learning Ensemble (Random Forest + Gradient Boosting) pada fitur CVE Intelligence untuk menghitung probabilitas eksploitasi kerentanan secara kuantitatif.",
+                'keywords' => ['rag', 'triple rag', 'dual rag', 'pinecone', 'nvd', 'cwe', 'capec', 'owasp', 'cara kerja ai', 'hybrid search', 'bm25', 'cvss'],
+                'content'  => "Cara Kerja Arsitektur RAG & Penilaian CVSS v3.1 di RedSim:\n"
+                    . "RedSim menggabungkan sumber basis pengetahuan vektor di Pinecone untuk memastikan jawaban AI akurat, bebas halusinasi, dan kontekstual:\n"
+                    . "1. Basis Pengetahuan Keamanan Umum (index 'redsim-rag'): Menyimpan ribuan dokumen standar keamanan siber (OWASP Top 10, CWE, CAPEC, MITRE ATT&CK, CISA KEV, dan best practices pentesting) menggunakan pencarian Hybrid (Semantic Dense Vector + BM25 Keyword Re-ranking).\n"
+                    . "2. Database NVD CVE Terbaru (index 'redsim-nvd-cve'): Menyimpan data kerentanan CVE resmi tahun 2024–2026 lengkap dengan skor CVSS dan komponen terdampak.\n"
+                    . "3. Basis Pengetahuan Aplikasi RedSim (index 'redsim-self-knowlage'): Khusus Chat AI untuk dokumentasi fitur dan panduan penggunaan RedSim.\n"
+                    . "Setiap temuan keamanan dinilai secara deterministik dengan rumus standar industri FIRST CVSS v3.1 dan dikaitkan langsung dengan rujukan CWE, CAPEC, OWASP, atau CVE.",
             ],
             [
                 'id'       => 'redsim-doc-15',

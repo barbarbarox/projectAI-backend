@@ -944,18 +944,18 @@
                             <a href="{{ route('daftar') }}" class="neo-card-btn" style="--btn-bg:#ff2d78; color:#fff;">▶ SIMULASI</a>
                         </div>
                     </div>
-                    {{-- Card 5: Benchmark LLM vs ML --}}
+                    {{-- Card 5: Monitoring Kualitas AI & RAG --}}
                     <div class="neo-card neo-card-5">
                         <div class="neo-card-head">
-                            <span>⟨ LLM vs ML /⟩</span>
-                            <span class="neo-card-head-tag" style="color:#f97316;">RISET</span>
+                            <span>⟨ AI &amp; RAG /⟩</span>
+                            <span class="neo-card-head-tag" style="color:#f97316;">MONITOR</span>
                         </div>
                         <div class="neo-card-body">
                             <div class="neo-card-icon">
                                 <svg width="28" height="28" fill="none" stroke="#000" stroke-width="2.5" viewBox="0 0 24 24" style="display:block;"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                             </div>
-                            <p>Dashboard perbandingan real-time antara prediksi LLM dan Ensemble ML (RF + XGBoost). Confusion matrix, agreement rate, dan export CSV.</p>
-                            <a href="{{ route('daftar') }}" class="neo-card-btn" style="--btn-bg:#7c3aed; color:#fff;">▶ BENCHMARK</a>
+                            <p>Dashboard monitoring kualitas AI &amp; Dual-RAG: skor relevansi referensi keamanan, cakupan chunk NVD/CWE/OWASP, dan waktu respons analisis.</p>
+                            <a href="{{ route('daftar') }}" class="neo-card-btn" style="--btn-bg:#7c3aed; color:#fff;">▶ MONITOR RAG</a>
                         </div>
                     </div>
                 </div>
@@ -975,7 +975,7 @@
                     Lebih dari Sekadar Scanner Biasa
                 </h2>
                 <p class="text-[#94a3b8] max-w-xl mx-auto">
-                    RedSim menggabungkan AI, Machine Learning, dan framework keamanan industri untuk pengalaman penilaian keamanan yang komprehensif.
+                    RedSim menggabungkan AI, Dual-RAG keamanan, dan standar industri FIRST CVSS v3.1 untuk pengalaman penilaian keamanan yang komprehensif.
                 </p>
             </div>
 
@@ -990,14 +990,14 @@
                     <div class="flex items-center gap-2 mb-2">
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/20">PILAR 1</span>
                     </div>
-                    <h3 class="text-base font-bold text-white mb-2">Hybrid AI + ML Verdict</h3>
+                    <h3 class="text-base font-bold text-white mb-2">AI + Dual-RAG &amp; CVSS v3.1</h3>
                     <p class="text-sm text-[#94a3b8] leading-relaxed mb-4">
-                        Setiap temuan dinilai oleh dua sistem: LLM (Gemini/Groq) dan model <strong class="text-blue-300">Ensemble ML (RF + XGBoost)</strong> terlatih pada 297K+ data CVE. Sistem menghasilkan konsensus severity yang lebih akurat.
+                        Setiap temuan dianalisis AI dengan rujukan <strong class="text-blue-300">Dual-RAG (NVD, CWE, CAPEC, OWASP, CISA KEV)</strong> dan dinilai secara deterministik menggunakan standar resmi FIRST CVSS v3.1.
                     </p>
                     <div class="flex flex-wrap gap-1.5">
-                        <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">Ensemble ML</span>
-                        <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">297K CVE Samples</span>
-                        <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">Confidence Score</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">Dual-RAG</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">FIRST CVSS v3.1</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">CISA KEV Live</span>
                     </div>
                 </div>
 
@@ -1595,9 +1595,9 @@
                                 <article class="ac-method-card">
                                     <div class="ac-method-top">
                                         <div class="ac-method-dot" aria-hidden="true"></div>
-                                        <span class="ac-method-label">ML / RANDOM FOREST</span>
+                                        <span class="ac-method-label">DUAL-RAG · CVSS v3.1</span>
                                     </div>
-                                    <div class="ac-method-desc">Pola kerentanan dikenali</div>
+                                    <div class="ac-method-desc">Rujukan CWE/CAPEC &amp; skor FIRST</div>
                                 </article>
                             </div>
 
@@ -2176,7 +2176,7 @@
                 document.getElementById('welcome-texttype'),
                 [
                     'Selamat datang di RedSim — platform keamanan siber hybrid AI + ML.',
-                    'Analisis URL dan kode sumber secara otomatis, didukung LLM dan Ensemble ML.',
+                    'Analisis URL dan kode sumber secara otomatis, didukung AI, Dual-RAG, dan standar CVSS v3.1.',
                     'Temukan celah keamanan sebelum peretas menemukannya.',
                     'Benchmark LLM vs ML real-time — kontribusi riset keamanan siber nyata.',
                     'Red Team Lab: CVSSv3.1 Calculator, Attack Path Visualizer, MITRE ATT&CK Heatmap.'

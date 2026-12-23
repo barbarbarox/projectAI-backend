@@ -17,7 +17,7 @@
   position: relative; width: 100%; margin-bottom: 20px;
   background-color: var(--rs-surface-1); border-radius: var(--rs-r-md);
   border: 1px solid var(--rs-border-subtle); box-shadow: var(--rs-shadow-panel);
-  overflow: hidden; padding: 24px;
+  overflow: hidden; padding: clamp(16px, 2.2vw, 24px);
 }
 .active-model-card .card-accent {
   position: absolute; top: 20px; left: 0;
@@ -73,7 +73,7 @@
 .active-model-card .change-model-label { font-weight: 500; color: var(--rs-text-2); font-size: 12px; margin-bottom: 8px; }
 .active-model-card .model-selector-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .active-model-card .model-select {
-  flex: 1; min-width: 200px; height: 40px; background-color: var(--rs-surface-3);
+  flex: 1 1 200px; min-width: 0; width: 100%; height: 42px; background-color: var(--rs-surface-3);
   border-radius: var(--rs-r-sm); border: 1px solid var(--rs-border);
   color: var(--rs-text); font-size: 14px; padding: 0 14px;
   font-family: var(--rs-font-sans); outline: none; cursor: pointer;
@@ -125,20 +125,20 @@
 .api-key-card {
   position: relative; min-width: 0;
   background-color: var(--rs-surface-1); border-radius: var(--rs-r-md);
-  border: 1px solid var(--rs-border-subtle); box-shadow: var(--rs-shadow-panel); padding: 24px;
+  border: 1px solid var(--rs-border-subtle); box-shadow: var(--rs-shadow-panel); padding: clamp(16px, 2.2vw, 24px);
 }
 .card-icon-box {
   width: 34px; height: 34px; background-color: var(--rs-surface-2);
   border: 1px solid var(--rs-border); border-radius: var(--rs-r-sm);
-  display: flex; align-items: center; justify-content: center; color: var(--rs-text-2);
+  display: flex; align-items: center; justify-content: center; color: var(--rs-text-2); flex-shrink: 0;
 }
 .card-title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .card-title { font-weight: 600; color: var(--rs-text); font-size: 16px; line-height: 24px; }
 .card-desc { color: var(--rs-text-2); font-size: 13px; line-height: 20px; margin-bottom: 18px; }
 .field-label-sm { font-weight: 500; color: var(--rs-text-2); font-size: 12px; line-height: 18px; margin-bottom: 6px; }
-.api-input-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.api-input-row { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; margin-bottom: 16px; }
 .api-key-input {
-  flex: 1; min-width: 180px; height: 40px; background-color: var(--rs-surface-3);
+  flex: 1 1 200px; min-width: 0; width: 100%; height: 42px; background-color: var(--rs-surface-3);
   border-radius: var(--rs-r-sm); border: 1px solid var(--rs-border);
   color: var(--rs-text); font-family: var(--rs-font-mono); font-size: 13px;
   padding: 0 12px; outline: none;
@@ -166,7 +166,7 @@
 .oauth-card {
   position: relative; min-width: 0;
   background-color: var(--rs-surface-1); border-radius: var(--rs-r-md);
-  border: 1px solid var(--rs-border-subtle); box-shadow: var(--rs-shadow-panel); padding: 24px;
+  border: 1px solid var(--rs-border-subtle); box-shadow: var(--rs-shadow-panel); padding: clamp(16px, 2.2vw, 24px);
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 .oauth-card.is-highlighted {
@@ -198,12 +198,13 @@
 }
 .google-signin-btn {
   position: relative; overflow: hidden;
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
   width: 100%; min-height: 50px; background-color: var(--rs-surface-3);
   border-radius: var(--rs-r-sm); border: 1px solid var(--rs-border);
   cursor: pointer; text-decoration: none; margin-bottom: 16px;
   transition: border-color 0.2s, background 0.2s, transform 0.15s, box-shadow 0.2s;
-  padding: 10px 16px;
+  padding: 10px 14px;
+  box-sizing: border-box;
 }
 .google-signin-btn:hover { border-color: var(--rs-border-strong); background-color: var(--rs-surface-2); }
 .google-signin-btn.is-spotlight {
@@ -267,7 +268,18 @@
 .info-card {
   width: 100%; background-color: var(--rs-surface-1);
   border-radius: var(--rs-r-md); border: 1px solid var(--rs-border-subtle);
-  box-shadow: var(--rs-shadow-panel); padding: 24px; margin-bottom: 20px;
+  box-shadow: var(--rs-shadow-panel); padding: clamp(16px, 2.2vw, 24px); margin-bottom: 20px;
+}
+@media (max-width: 560px) {
+  .active-model-card .save-btn,
+  .api-input-row .detect-btn,
+  .active-model-card .check-btn {
+    width: 100%;
+    min-height: 44px;
+  }
+  .active-model-card .usage-divider {
+    display: none;
+  }
 }
 .info-card .info-header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
 .info-card .info-title { font-weight: 600; color: var(--rs-text); font-size: 15px; line-height: 22px; }

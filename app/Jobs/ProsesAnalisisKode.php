@@ -8,7 +8,6 @@ use App\Models\SimulasiSerangan;
 use App\Jobs\GenerateAiFixTemuan;
 use App\Services\AnalisisKodeService;
 use App\Services\CvssCalculatorService;
-use App\Services\MLPredictionService;
 use App\Services\SimulasiScenarioEnsureService;
 use App\Traits\NotifyScanComplete;
 use Illuminate\Bus\Queueable;
@@ -31,7 +30,7 @@ class ProsesAnalisisKode implements ShouldQueue
         protected string $bahasa = 'php'
     ) {}
 
-    public function handle(AnalisisKodeService $service, MLPredictionService $mlService): void
+    public function handle(AnalisisKodeService $service): void
     {
         try {
             $this->scan->update(['progress_step' => 'Mengekstrak Kode...', 'progress_persen' => 20]);
@@ -69,7 +68,7 @@ class ProsesAnalisisKode implements ShouldQueue
             $hasil = $service->analisis($this->kode, $this->bahasa, $this->scan->mode_rag === 'dengan_rag', $this->scan->model_ai, $this->scan->user_id);
             
             $this->scan->update(['progress_step' => 'Finalisasi Laporan...', 'progress_persen' => 95]);
-            $this->simpanHasil($hasil, $mlService);
+            $this->simpanHasil($hasil);
         } catch (\Throwable $e) {
             Log::error("Analisis kode gagal: " . $e->getMessage());
             try {
@@ -109,9 +108,8 @@ class ProsesAnalisisKode implements ShouldQueue
         } catch (\Throwable $t) {}
     }
 
-    protected function simpanHasil(array $hasil, ?MLPredictionService $mlService = null): void
+    protected function simpanHasil(array $hasil): void
     {
-        $mlService = $mlService ?? app(MLPredictionService::class);
         $createdTemuanIds = [];
         $createdTemuanModels = [];
 
@@ -123,19 +121,12 @@ class ProsesAnalisisKode implements ShouldQueue
             }
 
             $normalized = $this->normalizeTemuanPayload($t);
-            $mlResult   = $mlService->predict($normalized);
             $cvssData   = CvssCalculatorService::resolveFromRawFinding(array_merge($t, $normalized));
 
             $temuan = Temuan::create(array_merge(
                 ['scan_id' => $this->scan->id],
                 $normalized,
-                $cvssData,
-                [
-                    'ml_predicted_severity'   => $mlResult['ml_predicted_severity'] ?? null,
-                    'ml_confidence'           => $mlResult['ml_confidence'] ?? null,
-                    'konsensus_severity'      => $mlResult['konsensus'] ?? null,
-                    'ml_class_probabilities'  => $mlResult['class_probabilities'] ?? null,
-                ]
+                $cvssData
             ));
 
             $createdTemuanIds[] = $temuan->id;
@@ -177,6 +168,7 @@ class ProsesAnalisisKode implements ShouldQueue
         }
 
         $this->notifyScanCompleteViaWa($this->scan);
+        $this->notifyCriticalFindingsViaWa($this->scan, $createdTemuanModels);
     }
 
     /**

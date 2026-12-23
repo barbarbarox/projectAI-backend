@@ -9,15 +9,16 @@ use Illuminate\Support\Facades\Log;
 /**
  * ThreatHuntService
  *
- * Mesin Threat Hunting berbasis NVD NIST API v2.0, Pinecone NVD RAG, dan Ensemble ML.
- * Menghubungkan intelijen kerentanan CVE resmi (real-time NVD API + CPE + ML fallback)
+ * Mesin Threat Hunting berbasis NVD NIST API v2.0, CISA KEV, Pinecone NVD RAG, dan AI + CVSS v3.1.
+ * Menghubungkan intelijen kerentanan CVE resmi (live NVD API + CPE + estimasi CVSS v3.1 berbasis AI & RAG)
  * dengan tech stack, port, dan temuan aset digital milik pengguna.
  */
 class ThreatHuntService
 {
     protected NVDRAGService $nvdRag;
     protected NvdApiService $nvdApi;
-    protected MLPredictionService $mlService;
+    protected CveTriageService $cveTriage;
+    protected CisaKevService $cisaKev;
     protected GeminiService $geminiService;
 
     /**
@@ -129,13 +130,15 @@ class ThreatHuntService
     public function __construct(
         NVDRAGService $nvdRag,
         ?NvdApiService $nvdApi = null,
-        ?MLPredictionService $mlService = null,
-        ?GeminiService $geminiService = null
+        ?CveTriageService $cveTriage = null,
+        ?GeminiService $geminiService = null,
+        ?CisaKevService $cisaKev = null
     ) {
         $this->nvdRag        = $nvdRag;
         $this->nvdApi        = $nvdApi ?? app(NvdApiService::class);
-        $this->mlService     = $mlService ?? app(MLPredictionService::class);
+        $this->cveTriage     = $cveTriage ?? app(CveTriageService::class);
         $this->geminiService = $geminiService ?? app(GeminiService::class);
+        $this->cisaKev       = $cisaKev ?? app(CisaKevService::class);
     }
 
     /**
@@ -147,7 +150,7 @@ class ThreatHuntService
         $cleanQuery = trim($query);
 
         // 1. Resolusi intelijen ancaman (Preset / NVD API / Pinecone RAG / Tech Keyword)
-        $cveInfo = $this->resolveCveIntelligence($cleanQuery);
+        $cveInfo = $this->resolveCveIntelligence($cleanQuery, $userId);
         $cveInfo = $this->enrichWithIndonesianTranslation($cveInfo, $userId);
 
         // 2. Kumpulkan seluruh scan selesai milik user
@@ -213,7 +216,7 @@ class ThreatHuntService
      * - Jika query berbentuk CVE ID: Preset -> NVD NIST API v2.0 (live) -> Exact Pinecone lookup -> Not Found.
      * - Jika query bebas (nama teknologi): Preset (judul spesifik) -> Pinecone NVD RAG -> Komponen langsung.
      */
-    protected function resolveCveIntelligence(string $query): array
+    protected function resolveCveIntelligence(string $query, ?int $userId = null): array
     {
         $upperQuery    = strtoupper(trim($query));
         $isExplicitCve = (bool) preg_match('/^CVE-\d{4}-\d{4,}$/', $upperQuery);
@@ -245,7 +248,7 @@ class ThreatHuntService
         if ($isExplicitCve) {
             $nvdData = $this->nvdApi->fetchCve($upperQuery);
             if ($nvdData) {
-                return $this->buildCveInfoFromNvdApi($nvdData);
+                return $this->buildCveInfoFromNvdApi($nvdData, $userId);
             }
 
             // Fallback: exact lookup di Pinecone (wajib cve_id sama persis, tolak neighbor lain)
@@ -340,9 +343,9 @@ class ThreatHuntService
     }
 
     /**
-     * Susun cve_info dari respons NVD NIST API v2.0 + prediksi ML jika CVSS resmi belum terbit.
+     * Susun cve_info dari respons NVD NIST API v2.0 + analisis AI & RAG + kalkulasi CVSS v3.1 jika skor resmi belum terbit.
      */
-    protected function buildCveInfoFromNvdApi(array $nvd): array
+    protected function buildCveInfoFromNvdApi(array $nvd, ?int $userId = null): array
     {
         $cveId            = strtoupper((string) ($nvd['id'] ?? ''));
         $description      = (string) ($nvd['description'] ?? '-');
@@ -358,19 +361,27 @@ class ThreatHuntService
             $componentLabels = array_map(fn($k) => ucfirst($k), array_slice($keywords, 0, 4));
         }
 
-        $severity = $nvd['cvss_severity'] ?? null;
-        $cvss     = $nvd['cvss_score'] ?? null;
-        $mlPred   = null;
+        $severity       = $nvd['cvss_severity'] ?? null;
+        $cvss           = $nvd['cvss_score'] ?? null;
+        $cvssVector     = $nvd['cvss_vector'] ?? null;
+        $cvssEstimation = null;
 
         // Jika CVE masih baru ('Awaiting Analysis') dan belum punya skor CVSS resmi di NVD,
-        // gunakan Ensemble ML (RF + XGBoost) untuk memprediksi tingkat keparahannya.
+        // gunakan analisis AI + konteks RAG & perhitungan vektor CVSS v3.1 deterministik.
         if (empty($severity) || $cvss === null) {
-            $mlPred = $this->predictSeverityWithMl($cveId, $nvd);
-            if ($mlPred && empty($severity)) {
-                $severity = $mlPred['ensemble_severity'] ?? 'MEDIUM';
+            $cvssEstimation = $this->cveTriage->estimateCvssWithAiAndRag($cveId, $nvd, $userId);
+            if ($cvss === null && isset($cvssEstimation['score'])) {
+                $cvss = (float) $cvssEstimation['score'];
+            }
+            if (empty($severity) && !empty($cvssEstimation['severity'])) {
+                $severity = $cvssEstimation['severity'];
+            }
+            if (empty($cvssVector) && !empty($cvssEstimation['vector_string'])) {
+                $cvssVector = $cvssEstimation['vector_string'];
             }
         }
 
+        $kev      = $this->cisaKev->lookup($cveId, $nvd['cisa_kev'] ?? null);
         $severity = strtoupper((string) ($severity ?: 'MEDIUM'));
 
         return [
@@ -378,6 +389,11 @@ class ThreatHuntService
             'title'             => "{$cveId}" . (!empty($componentLabels) ? ' — ' . implode(', ', array_slice($componentLabels, 0, 2)) : ' Vulnerability'),
             'severity'          => $severity,
             'cvss'              => $cvss,
+            'cvss_vector'       => $cvssVector,
+            'cvss_source'       => $cvssEstimation['source'] ?? 'nvd_official',
+            'cvss_source_label' => $cvssEstimation['source_label'] ?? 'Resmi NVD CVSS v3.1',
+            'cvss_explanation'  => $cvssEstimation['explanation'] ?? null,
+            'cisa_kev'          => $kev,
             'component'         => !empty($componentLabels) ? implode(', ', $componentLabels) : 'Lihat detail deskripsi NVD',
             'description'       => $description,
             'keywords'          => $keywords,
@@ -390,11 +406,6 @@ class ThreatHuntService
             'published'         => $nvd['published'] ?? null,
             'vuln_status'       => $nvd['status'] ?? null,
             'cwe'               => $nvd['cwe'] ?? null,
-            'ml_prediction'     => $mlPred ? [
-                'severity'     => $mlPred['ensemble_severity'] ?? null,
-                'confidence'   => $mlPred['ensemble_confidence'] ?? null,
-                'models_agree' => $mlPred['models_agree'] ?? null,
-            ] : null,
         ];
     }
 
@@ -433,30 +444,6 @@ class ThreatHuntService
             'published'         => $meta['published'] ?? null,
             'cwe'               => $meta['cwe_id'] ?? null,
         ];
-    }
-
-    /**
-     * Panggil Ensemble ML (RF + XGBoost) saat CVE baru dari NVD API belum memiliki skor CVSS resmi.
-     */
-    protected function predictSeverityWithMl(string $cveId, array $nvd): ?array
-    {
-        try {
-            if (!$this->mlService->isAvailable()) {
-                return null;
-            }
-
-            return $this->mlService->predict([
-                'tipe'              => 'kerentanan',
-                'tingkat_keparahan' => 'sedang',
-                'cwe_id'            => (string) ($nvd['cwe'] ?? ''),
-                'cve_id'            => $cveId,
-                'deskripsi'         => (string) ($nvd['description'] ?? ''),
-                'tautan_referensi'  => implode(' ', $nvd['references'] ?? []),
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning("[ThreatHunt] ML prediction fallback gagal [{$cveId}]: " . $e->getMessage());
-            return null;
-        }
     }
 
     /**

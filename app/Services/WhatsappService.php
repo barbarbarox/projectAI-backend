@@ -347,6 +347,64 @@ class WhatsappService
     }
 
     /**
+     * Kirim peringatan otomatis WhatsApp ketika hasil pemindaian menemukan kerentanan
+     * berstatus Kritis atau memiliki skor CVSS v3.1 >= 9.0.
+     *
+     * @param  string  $phone             Nomor tujuan (user / admin)
+     * @param  string  $target            Target URL atau nama file
+     * @param  string  $tipeScan          url / kode
+     * @param  array   $criticalFindings  Daftar temuan kritis (array of array/Temuan)
+     */
+    public function sendCriticalFindingAlert(
+        string $phone,
+        string $target,
+        string $tipeScan,
+        array $criticalFindings
+    ): bool {
+        if (empty($phone) || empty($criticalFindings)) {
+            return false;
+        }
+
+        $count   = count($criticalFindings);
+        $waktu   = now()->setTimezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB';
+        $maxCvss = 0.0;
+        $lines   = [];
+
+        foreach (array_slice($criticalFindings, 0, 5) as $idx => $item) {
+            $judul  = is_array($item) ? ($item['judul'] ?? 'Temuan Kritis') : ($item->judul ?? 'Temuan Kritis');
+            $cvss   = is_array($item) ? (float) ($item['cvss_score'] ?? 0) : (float) ($item->cvss_score ?? 0);
+            $vector = is_array($item) ? ($item['cvss_vector'] ?? '') : ($item->cvss_vector ?? '');
+            $cve    = is_array($item) ? ($item['cve_id'] ?? '') : ($item->cve_id ?? '');
+            $cwe    = is_array($item) ? ($item['cwe_id'] ?? '') : ($item->cwe_id ?? '');
+
+            if ($cvss > $maxCvss) {
+                $maxCvss = $cvss;
+            }
+
+            $refs   = implode(', ', array_filter([$cve, $cwe]));
+            $refStr = $refs !== '' ? " [{$refs}]" : '';
+            $scoreStr = $cvss > 0 ? 'CVSS ' . number_format($cvss, 1) : 'Kritis';
+            $lines[] = ($idx + 1) . ". *{$judul}* ({$scoreStr}){$refStr}" . ($vector ? "\n   `{$vector}`" : '');
+        }
+
+        $extraNote = $count > 5 ? "\n_...dan " . ($count - 5) . " temuan kritis lainnya._\n" : '';
+        $maxCvssText = $maxCvss > 0 ? number_format($maxCvss, 1) . '/10.0' : 'Kritis';
+
+        $message = "🚨 *PERINGATAN KERENTANAN KRITIS — RedSim*\n\n"
+            . "Pemindaian mendeteksi *{$count} temuan kritis* (skor CVSS v3.1 tertinggi: *{$maxCvssText}*).\n\n"
+            . "📌 Target : {$target}\n"
+            . "🔍 Tipe   : " . ucfirst($tipeScan) . "\n"
+            . "📅 Waktu  : {$waktu}\n\n"
+            . "📋 *Ringkasan Temuan Kritis:*\n"
+            . implode("\n", $lines) . "\n"
+            . $extraNote
+            . "\n⚡ *Rekomendasi:* Segera lakukan investigasi & patching prioritas dalam 24 jam.\n"
+            . "🔗 Buka dashboard RedSim untuk detail remediasi lengkap.\n\n— Tim RedSim";
+
+        return $this->sendMessage($phone, $message);
+    }
+
+    /**
      * Pastikan sesi OpenWA tetap hidup (Self-Healing Keep-Alive).
      */
     public function ensureSessionActive(bool $forceStart = false): void

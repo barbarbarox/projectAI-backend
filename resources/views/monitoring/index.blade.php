@@ -115,15 +115,15 @@
             @endphp
             <div class="rs-panel p-5 transition-all group">
                 {{-- Monitor header --}}
-                <div class="flex items-start justify-between mb-4">
-                    <div class="flex items-center gap-3">
+                <div class="flex items-start justify-between gap-2.5 flex-wrap mb-4">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
                         <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                              style="background:{{ $monTone['bg'] }};border:1px solid {{ $monTone['border'] }};color:{{ $monTone['color'] }};">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                             </svg>
                         </div>
-                        <div class="min-w-0">
+                        <div class="min-w-0 flex-1">
                             <p class="text-sm font-semibold text-white truncate">{{ $monitor->nama ?? $monitor->clean_url }}</p>
                             <p class="text-xs text-[--rs-text-4] truncate">{{ $monitor->clean_url }}</p>
                         </div>
@@ -134,7 +134,7 @@
                 </div>
 
                 {{-- Stats --}}
-                <div class="grid grid-cols-3 gap-3 mb-4">
+                <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
                     <div class="text-center px-2 py-2 rounded-lg" style="background:rgba(255,255,255,0.02);">
                         <p class="text-xs text-[--rs-text-4] mb-0.5">Interval</p>
                         <p class="text-sm font-semibold text-white">{{ $monitor->interval_menit }}m</p>
@@ -199,18 +199,20 @@
 
     {{-- ── Link ke semua alert ──────────────────────────────────────────────── --}}
     @if($totalUnread > 0)
-        <div class="flex items-center justify-between px-5 py-4 rounded-2xl border"
-             style="background:rgba(245,158,11,0.05); border-color:rgba(245,158,11,0.2);">
-            <div class="flex items-center gap-3">
-                <span class="text-2xl">⚠️</span>
-                <div>
-                    <p class="text-sm font-semibold text-amber-300">{{ $totalUnread }} Alert Belum Dibaca</p>
-                    <p class="text-xs" style="color:var(--rs-text-3)">Ada perubahan yang perlu ditinjau pada monitor Anda.</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-5 py-4 rounded-2xl border"
+             style="background:var(--rs-warning-bg); border-color:var(--rs-warning-border);">
+            <div class="flex items-start sm:items-center gap-3 min-w-0">
+                <svg class="w-5 h-5 shrink-0 mt-0.5 sm:mt-0" style="color:var(--rs-warning);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold m-0" style="color:var(--rs-warning);">{{ $totalUnread }} Alert Belum Dibaca</p>
+                    <p class="text-xs m-0 mt-0.5" style="color:var(--rs-text-2)">Ada perubahan yang perlu ditinjau pada monitor Anda.</p>
                 </div>
             </div>
             <a href="{{ route('monitoring.alerts') }}"
-               class="px-4 py-2 rounded-xl text-xs font-semibold text-amber-300 border border-amber-500/30 hover:bg-amber-500/10 transition-all">
-                Lihat Semua Alert →
+               class="btn-secondary justify-center w-full sm:w-auto shrink-0 no-underline text-xs">
+                Lihat Semua Alert
             </a>
         </div>
     @endif

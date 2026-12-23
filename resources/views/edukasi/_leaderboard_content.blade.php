@@ -1099,6 +1099,16 @@
     }
     .lb-baris__role { display: none; }
     .lb-thead__col--role { display: none; }
-    .lb-nav-tabel { padding: 0 16px; }
+    .lb-baris__poin,
+    .lb-thead__col--poin {
+        width: auto;
+        min-width: 72px;
+    }
+    .lb-nav-tabel {
+        padding: 12px 16px;
+        height: auto;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
 }
 </style>

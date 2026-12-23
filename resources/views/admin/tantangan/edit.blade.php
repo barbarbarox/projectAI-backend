@@ -39,8 +39,8 @@
                    class="w-full px-4 py-3 rs-panel text-white focus:border-rs-red focus:outline-none">
         </div>
 
-        <div class="grid grid-cols-3 gap-4">
-            <div class="col-span-2">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="sm:col-span-2">
                 <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">Tingkat Kesulitan</label>
                 <select name="tingkat_kesulitan" required class="w-full px-4 py-3 rs-panel text-white focus:border-rs-red focus:outline-none">
                     <option value="mudah" {{ $tantangan->tingkat_kesulitan == 'mudah' ? 'selected' : '' }}>Mudah</option>
@@ -63,9 +63,9 @@
 
         @if($format === 'kode')
         <div class="space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <label class="block text-sm font-medium" style="color:var(--rs-text-2)">Kode untuk Dianalisis</label>
-                <select name="bahasa_kode" class="px-3 py-1.5 rounded-lg rs-panel text-smfocus:border-rs-red focus:outline-none" style="color:var(--rs-text-2)">
+                <select name="bahasa_kode" class="px-3 py-1.5 rounded-lg rs-panel text-sm focus:border-rs-red focus:outline-none" style="color:var(--rs-text-2)">
                     @foreach(['php','javascript','python','java','bash','sql','c'] as $lang)
                     <option value="{{ $lang }}" {{ ($konten['bahasa'] ?? 'php') == $lang ? 'selected' : '' }}>{{ strtoupper($lang) }}</option>
                     @endforeach
@@ -75,7 +75,7 @@
                 <div class="flex gap-1.5"><span class="w-3 h-3 rounded-full bg-[var(--rs-sev-critical)]"></span><span class="w-3 h-3 rounded-full bg-[var(--rs-warning)]"></span><span class="w-3 h-3 rounded-full bg-[var(--rs-success)]"></span></div>
             </div>
             <textarea name="konten_kode" rows="10"
-                      class="w-full px-4 py-3 rounded-b-xl bg-[var(--rs-canvas)]text-green-400 font-mono text-sm focus:border-rs-red focus:outline-none resize-y" style="border:1px solid var(--rs-border)">{{ old('konten_kode', $konten['kode'] ?? '') }}</textarea>
+                      class="w-full px-4 py-3 rounded-b-xl bg-[var(--rs-canvas)] text-green-400 font-mono text-sm focus:border-rs-red focus:outline-none resize-y" style="border:1px solid var(--rs-border)">{{ old('konten_kode', $konten['kode'] ?? '') }}</textarea>
         </div>
         @endif
 

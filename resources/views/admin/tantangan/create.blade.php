@@ -90,10 +90,10 @@
             </div>
 
             {{-- Action row --}}
-            <div class="flex items-center justify-between pt-2 border-t" style="border-color:var(--rs-border)">
-                <span class="text-xs text-red-400" x-text="aiError"></span>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style="border-color:var(--rs-border)">
+                <span class="text-xs text-red-400 min-w-0 break-words" x-text="aiError"></span>
                 <button @click="generateSoal()" :disabled="isLoading"
-                        class="px-5 py-2 rounded-xl text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2 transition-all"
+                        class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2 transition-all"
                         style="background:var(--rs-red-500)">
                     <span x-show="isLoading" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                     <svg x-show="!isLoading" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
@@ -104,14 +104,14 @@
     </div>
 
     {{-- ===== FORM UTAMA ===== --}}
-    <div class="rounded-2xl p-6 overflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)">
+    <div class="rounded-2xl p-4 sm:p-6 overflow-hidden" style="background:var(--rs-surface-1);border:1px solid var(--rs-border)">
         <form method="POST" action="{{ route('admin.tantangan.store') }}" class="space-y-6" id="formSoal" @submit.prevent="submitForm">
             @csrf
 
             {{-- SELECTOR FORMAT SOAL --}}
             <div>
                 <label class="block text-sm font-medium mb-3" style="color:var(--rs-text-2)">Format Soal</label>
-                <div class="grid grid-cols-5 gap-2">
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                     <template x-for="f in formatList" :key="f.value">
                         <button type="button" @click="form.format_soal = f.value"
                                 class="flex flex-col items-center gap-1.5 px-2 py-3 rounded-xl border text-center transition-all"
@@ -138,8 +138,8 @@
                        placeholder="Judul singkat soal atau challenge">
             </div>
 
-            <div class="grid grid-cols-3 gap-4">
-                <div class="col-span-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="sm:col-span-2">
                     <label class="block text-sm font-medium mb-2" style="color:var(--rs-text-2)">Tingkat Kesulitan</label>
                     <select name="tingkat_kesulitan" x-model="form.tingkat_kesulitan" required
                             class="w-full px-4 py-3 rs-panel text-white focus:border-rs-red focus:outline-none">
@@ -167,9 +167,9 @@
 
             {{-- ===== FORMAT: KODE ===== --}}
             <div x-show="form.format_soal === 'kode'" class="space-y-4">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <label class="block text-sm font-medium" style="color:var(--rs-text-2)">Kode untuk Dianalisis</label>
-                    <select x-model="form.bahasa_kode" class="px-3 py-1.5 rounded-lg rs-panel text-smfocus:border-rs-red focus:outline-none" style="color:var(--rs-text-2)">
+                    <select x-model="form.bahasa_kode" class="px-3 py-1.5 rounded-lg rs-panel text-sm focus:border-rs-red focus:outline-none" style="color:var(--rs-text-2)">
                         <option value="php">PHP</option>
                         <option value="javascript">JavaScript</option>
                         <option value="python">Python</option>
@@ -380,6 +380,9 @@ document.addEventListener('alpine:init', () => {
         },
 
         async generateSoal() {
+            if (window.rsRequireAiConfig && !window.rsRequireAiConfig('Generator Soal AI')) {
+                return;
+            }
             this.isLoading = true;
             this.aiError = '';
             try {

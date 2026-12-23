@@ -4,8 +4,9 @@ namespace Tests\Unit;
 
 use App\Models\Scan;
 use App\Models\Temuan;
+use App\Services\CisaKevService;
+use App\Services\CveTriageService;
 use App\Services\GeminiService;
-use App\Services\MLPredictionService;
 use App\Services\NvdApiService;
 use App\Services\NVDPineconeService;
 use App\Services\NVDRAGService;
@@ -47,26 +48,38 @@ class ThreatHuntServiceTest extends TestCase
         };
     }
 
-    private function makeStubMlService(?array $prediction = null, bool $available = true): MLPredictionService
+    private function makeStubTriageService(?array $cvssEstimation = null): CveTriageService
     {
-        return new class($prediction, $available) extends MLPredictionService {
-            public function __construct(
-                private ?array $prediction,
-                private bool $available
-            ) {
-                parent::__construct();
-            }
+        $triage = $this->createMock(CveTriageService::class);
+        $triage->method('estimateCvssWithAiAndRag')->willReturn($cvssEstimation ?? [
+            'score'         => 6.1,
+            'severity'      => 'MEDIUM',
+            'severity_id'   => 'Sedang',
+            'vector_string' => 'CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N',
+            'source'        => 'ai_rag_cvss',
+            'source_label'  => 'Analisis AI + RAG · CVSS v3.1',
+            'explanation'   => 'Estimasi vektor CVSS v3.1 berbasis AI + RAG.',
+        ]);
 
-            public function isAvailable(): bool
-            {
-                return $this->available;
-            }
+        return $triage;
+    }
 
-            public function predict(array $temuan): ?array
-            {
-                return $this->prediction;
-            }
-        };
+    private function makeStubKevService(bool $isKev = false): CisaKevService
+    {
+        $kev = $this->createMock(CisaKevService::class);
+        $kev->method('lookup')->willReturn([
+            'is_kev'             => $isKev,
+            'date_added'         => null,
+            'due_date'           => null,
+            'required_action'    => null,
+            'ransomware_use'     => null,
+            'vulnerability_name' => null,
+            'vendor_project'     => null,
+            'product'            => null,
+            'source'             => 'none',
+        ]);
+
+        return $kev;
     }
 
     private function makeScanWithFindings(array $attrs, array $findingsData = []): Scan
@@ -91,7 +104,7 @@ class ThreatHuntServiceTest extends TestCase
         return $scan;
     }
 
-    public function test_explicit_new_cve_uses_live_nvd_api_and_ml_fallback_when_awaiting_analysis(): void
+    public function test_explicit_new_cve_uses_live_nvd_api_and_ai_rag_cvss_fallback_when_awaiting_analysis(): void
     {
         Http::fake([
             'services.nvd.nist.gov/rest/json/cves/2.0*' => Http::response([
@@ -133,13 +146,17 @@ class ThreatHuntServiceTest extends TestCase
             ], 200),
         ]);
 
-        $ml = $this->makeStubMlService([
-            'ensemble_severity'   => 'HIGH',
-            'ensemble_confidence' => 0.91,
-            'models_agree'        => true,
+        $triage = $this->makeStubTriageService([
+            'score'         => 7.5,
+            'severity'      => 'HIGH',
+            'severity_id'   => 'Tinggi',
+            'vector_string' => 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N',
+            'source'        => 'ai_rag_cvss',
+            'source_label'  => 'Analisis AI + RAG · CVSS v3.1',
+            'explanation'   => 'Dihitung via AI + RAG dan rumus FIRST CVSS v3.1.',
         ]);
 
-        $service = new ThreatHuntService($this->makeStubNvdRag(), new NvdApiService(), $ml);
+        $service = new ThreatHuntService($this->makeStubNvdRag(), new NvdApiService(), $triage, null, $this->makeStubKevService());
         $method  = new ReflectionMethod(ThreatHuntService::class, 'resolveCveIntelligence');
         $method->setAccessible(true);
 
@@ -149,8 +166,9 @@ class ThreatHuntServiceTest extends TestCase
         $this->assertTrue($info['found']);
         $this->assertSame('nvd_api', $info['source']);
         $this->assertSame('HIGH', $info['severity']);
-        $this->assertNull($info['cvss']);
-        $this->assertSame('HIGH', $info['ml_prediction']['severity']);
+        $this->assertSame(7.5, $info['cvss']);
+        $this->assertSame('ai_rag_cvss', $info['cvss_source']);
+        $this->assertArrayNotHasKey('ml_prediction', $info);
         $this->assertContains('wordpress', $info['keywords']);
         $this->assertNotContains('cve', $info['keywords']);
         $this->assertNotContains('2026', $info['keywords']);
@@ -176,7 +194,9 @@ class ThreatHuntServiceTest extends TestCase
         $service = new ThreatHuntService(
             $this->makeStubNvdRag(lookupChunks: [$wrongNeighborChunk], searchChunks: [$wrongNeighborChunk]),
             new NvdApiService(),
-            $this->makeStubMlService(null, false)
+            $this->makeStubTriageService(),
+            null,
+            $this->makeStubKevService()
         );
 
         $resolve = new ReflectionMethod(ThreatHuntService::class, 'resolveCveIntelligence');
@@ -209,7 +229,7 @@ class ThreatHuntServiceTest extends TestCase
 
     public function test_cpe_version_matching_detects_vulnerable_and_excludes_patched_versions(): void
     {
-        $service = new ThreatHuntService($this->makeStubNvdRag(), new NvdApiService(), $this->makeStubMlService(null, false));
+        $service = new ThreatHuntService($this->makeStubNvdRag(), new NvdApiService(), $this->makeStubTriageService(), null, $this->makeStubKevService());
         $eval    = new ReflectionMethod(ThreatHuntService::class, 'evaluateAssetAgainstCve');
         $eval->setAccessible(true);
 
@@ -254,7 +274,7 @@ class ThreatHuntServiceTest extends TestCase
 
     public function test_word_boundary_prevents_java_matching_javascript_or_port_80_alone(): void
     {
-        $service = new ThreatHuntService($this->makeStubNvdRag(), new NvdApiService(), $this->makeStubMlService(null, false));
+        $service = new ThreatHuntService($this->makeStubNvdRag(), new NvdApiService(), $this->makeStubTriageService(), null, $this->makeStubKevService());
         $eval    = new ReflectionMethod(ThreatHuntService::class, 'evaluateAssetAgainstCve');
         $eval->setAccessible(true);
 
@@ -297,8 +317,9 @@ class ThreatHuntServiceTest extends TestCase
         $service = new ThreatHuntService(
             $this->makeStubNvdRag(),
             new NvdApiService(),
-            $this->makeStubMlService(null, false),
-            $fakeGemini
+            $this->makeStubTriageService(),
+            $fakeGemini,
+            $this->makeStubKevService()
         );
 
         $enrich = new ReflectionMethod(ThreatHuntService::class, 'enrichWithIndonesianTranslation');

@@ -601,22 +601,38 @@
 @media (max-width: 767px) {
     #ai-sidebar {
         width: 100vw !important;
+        min-width: 0;
         max-width: 100vw;
     }
     #ai-resize-handle {
         display: none;
     }
     #ai-trigger-btn {
-        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-        right: 16px;
+        bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+        right: 12px;
         height: 44px;
-        padding: 0 14px;
+        padding: 0 12px;
     }
     #ai-trigger-btn.is-ai-chat-open {
         display: none;
     }
     #ai-chat-input {
         font-size: 16px;
+    }
+    #ai-model-select {
+        font-size: 16px;
+        min-height: 40px;
+    }
+}
+@media (max-width: 420px) {
+    #ai-trigger-btn {
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+    #ai-trigger-btn #ai-trigger-label,
+    #ai-trigger-btn .ai-trigger-status {
+        display: none;
     }
 }
 @media (max-height: 500px) and (max-width: 1279px) {
@@ -1119,6 +1135,9 @@ const aiSidebar = (function() {
 
     // ── Open / Close (Isolated: never mutates DOM bubbles or left #sidebar) ──
     function open() {
+        if (window.rsRequireAiConfig && !window.rsRequireAiConfig('Tanya AI / Chat AI')) {
+            return;
+        }
         isOpen = true;
         sidebar.classList.add('is-open');
         triggerBtn.classList.add('is-ai-chat-open');
@@ -1765,6 +1784,9 @@ const aiSidebar = (function() {
     }
 
     window.addEventListener('open-ai-chat', (e) => {
+        if (window.rsRequireAiConfig && !window.rsRequireAiConfig('Tanya AI / Chat AI')) {
+            return;
+        }
         open();
         if (e.detail) {
             setTimeout(() => injectContext(e.detail), 220);

@@ -590,6 +590,8 @@
         @php
             $sevTone    = \App\Support\RsUi::getSeverityTone($temuan->tingkat_keparahan);
             $statusTone = \App\Support\RsUi::getStatusTone($temuan->status);
+            $cvssInfo   = $temuan->cvss_detail;
+            $cvssTone   = $cvssInfo['tone'];
         @endphp
 
         <article class="rs-panel rs-finding-card" x-data="{ openDetail: false }">
@@ -624,10 +626,16 @@
                     </span>
                     @endif
 
-                    @if($temuan->ml_predicted_severity)
-                    <span class="inline-flex items-center text-[11px] px-2 py-0.5 rounded-md font-medium"
-                          style="color:var(--rs-info);background:var(--rs-info-bg);border:1px solid var(--rs-info-border);">
-                        ML: {{ $temuan->ml_predicted_severity }}
+                    <span class="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-md font-medium rs-tabular"
+                          style="color:{{ $cvssTone['text'] }};background:{{ $cvssTone['bg'] }};border:1px solid {{ $cvssTone['border'] }};"
+                          title="{{ $cvssInfo['vector_string'] }}">
+                        CVSS {{ $cvssInfo['score_formatted'] }}
+                    </span>
+
+                    @if($temuan->capec_id)
+                    <span class="inline-flex items-center text-[11px] font-mono px-2 py-0.5 rounded-md"
+                          style="color:var(--rs-text-3);background:var(--rs-surface-2);border:1px solid var(--rs-border);">
+                        {{ $temuan->capec_id }}
                     </span>
                     @endif
                 </div>

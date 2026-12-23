@@ -12,6 +12,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         DB::statement('ALTER TABLE temuan DROP CONSTRAINT IF EXISTS temuan_tipe_check;');
         DB::statement('ALTER TABLE temuan DROP CONSTRAINT IF EXISTS temuan_tingkat_keparahan_check;');
         DB::statement('ALTER TABLE temuan DROP CONSTRAINT IF EXISTS temuan_estimasi_usaha_check;');

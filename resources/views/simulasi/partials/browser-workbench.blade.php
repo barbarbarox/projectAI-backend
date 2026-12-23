@@ -29,7 +29,7 @@
             <span class="w-7 h-7 rounded flex items-center justify-center border text-xs opacity-50" style="border-color:var(--rs-border)">→</span>
             <span class="w-7 h-7 rounded flex items-center justify-center border text-xs" style="border-color:var(--rs-border)">↻</span>
         </div>
-        <div class="flex-1 min-w-[200px] px-3 py-1.5 rounded-full border flex items-center gap-2 font-mono text-xs"
+        <div class="flex-1 min-w-0 sm:min-w-[180px] px-3 py-1.5 rounded-full border flex items-center gap-2 font-mono text-xs"
              style="background:var(--rs-surface-1);border-color:var(--rs-border);color:var(--rs-text);">
             <svg class="w-3.5 h-3.5 shrink-0" style="color:var(--rs-warning)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>

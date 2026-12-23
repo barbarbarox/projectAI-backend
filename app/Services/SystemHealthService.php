@@ -35,7 +35,6 @@ class SystemHealthService
             'vector_database'        => $this->checkPinecone(),
             'nvd_vector_database'    => $this->checkNVDPinecone(),
             'redsim_vector_database' => $this->checkRedSimPinecone(),
-            'ml_service'             => $this->checkMLService(),
             'ai_provider'            => $this->checkAiProvider(),
         ];
     }
@@ -99,49 +98,15 @@ class SystemHealthService
     }
 
     /**
-     * Cek ML service Python (FastAPI :5001) — menyediakan /embed & /predict.
-     */
-    protected function checkMLService(): array
-    {
-        $mlUrl = config('services.ml_service.url') ?: env('ML_SERVICE_URL', 'http://127.0.0.1:5001');
-
-        try {
-            $start    = microtime(true);
-            $response = Http::timeout(5)->get("{$mlUrl}/health");
-            $ms       = round((microtime(true) - $start) * 1000);
-
-            if ($response->successful()) {
-                $data   = $response->json();
-                $model  = $data['embedding_model'] ?? 'multilingual-e5-base';
-                $dim    = $data['embedding_dim']   ?? 768;
-                $status = $data['status']          ?? 'ok';
-
-                return [
-                    'status'  => $status === 'ok' ? 'ok' : 'warning',
-                    'message' => "ML Service aktif ({$ms}ms) | Model: {$model} | Dim: {$dim}",
-                    'detail'  => $data,
-                ];
-            }
-
-            return ['status' => 'error', 'message' => "ML Service HTTP {$response->status()}"];
-        } catch (\Exception $e) {
-            return [
-                'status'  => 'error',
-                'message' => 'ML Service tidak berjalan. Jalankan: .venv/bin/uvicorn main:app --host 127.0.0.1 --port 5001',
-            ];
-        }
-    }
-
-    /**
-     * Cek layanan Embedding — sekarang via ML service lokal (multilingual-e5-base).
+     * Cek layanan Embedding lokal (opsional untuk query RAG #2 NVD CVE dense 768-dim).
      */
     protected function checkEmbeddingService(): array
     {
-        $mlUrl = config('services.ml_service.url') ?: env('ML_SERVICE_URL', 'http://127.0.0.1:5001');
+        $embedUrl = config('services.embedding_service.url') ?: env('EMBEDDING_SERVICE_URL', 'http://127.0.0.1:5001');
 
         try {
             $start    = microtime(true);
-            $response = Http::timeout(10)->post("{$mlUrl}/embed", [
+            $response = Http::timeout(8)->post("{$embedUrl}/embed", [
                 'text'   => 'connection test embedding',
                 'prefix' => 'query',
             ]);
@@ -162,11 +127,11 @@ class SystemHealthService
                 $msg .= " — {$detail}";
             }
 
-            return ['status' => 'error', 'message' => $msg];
+            return ['status' => 'warning', 'message' => $msg];
         } catch (\Exception $e) {
             return [
-                'status'  => 'error',
-                'message' => 'Embedding Service tidak dapat dijangkau. Periksa ML Service (:5001).',
+                'status'  => 'warning',
+                'message' => 'Embedding Service lokal tidak aktif (opsional untuk RAG #2). RAG #1, NVD Live API, dan CISA KEV tetap berjalan normal. Jalankan: bash embedding_service/run.sh',
             ];
         }
     }

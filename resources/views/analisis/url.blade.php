@@ -144,7 +144,7 @@
 
                     {{-- Target URL Input --}}
                     <div class="div-3">
-                        <div class="div-2">
+                        <div class="div-2 w-full justify-between">
                             <label for="url" class="label-kolom">
                                 <span class="text-wrapper">URL Target </span>
                                 <span class="text-wrapper-3">*</span>
@@ -152,8 +152,9 @@
                             <button type="button"
                                     @click="$dispatch('open-help', { feature: 'pemindai-url' })"
                                     class="circle-help hover:opacity-80 transition-opacity"
+                                    aria-label="Panduan Target URL"
                                     title="Panduan Target URL">
-                                <svg class="vector w-3.5 h-3.5" style="color:var(--rs-red-500)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="vector w-4 h-4" style="color:var(--rs-red-500)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
                             </button>
@@ -172,7 +173,7 @@
                                    required
                                    autocomplete="url"
                                    placeholder="https://contoh.com"
-                                   class="bg-transparent border-none outline-none font-mono text-sm w-full">
+                                   class="bg-transparent border-none outline-none font-mono text-base sm:text-sm w-full min-w-0">
                         </div>
                         <p class="petunjuk-URL">
                             <span class="text-wrapper-4">Masukkan URL lengkap termasuk </span>
@@ -183,7 +184,7 @@
                     {{-- Mode Selection Cards --}}
                     <div class="pemilihan-mode">
                         <label class="text-wrapper-6">Mode Pemindaian</label>
-                        <div class="div-4 flex-col sm:flex-row">
+                        <div class="rs-url-choice-grid">
                             {{-- Option 1: Scan Biasa --}}
                             <div class="cursor-pointer transition-all duration-200"
                                  :class="modeScan === 'biasa' ? 'pilihan-konfigurasi' : 'pilihan-konfigurasi-2'"
@@ -302,7 +303,7 @@
                     </div>
 
                     {{-- AI Mode (Scan + AI vs Scan Tanpa AI) --}}
-                    <div class="div-4 flex-col sm:flex-row">
+                    <div class="rs-url-choice-grid">
                         {{-- Mode Scan + AI --}}
                         <div class="cursor-pointer transition-all duration-200"
                              :class="modeAi === 'dengan_ai' ? 'pilihan-konfigurasi' : 'pilihan-konfigurasi-2'"
@@ -425,7 +426,7 @@
                     {{-- Knowledge Base Source (RAG) --}}
                     <div class="div-3 transition-opacity duration-200" :class="modeAi === 'tanpa_ai' ? 'opacity-40 pointer-events-none' : ''">
                         <label class="text-wrapper-7">Sumber Knowledge Base (RAG)</label>
-                        <div class="div-4 flex-col sm:flex-row">
+                        <div class="rs-url-choice-grid">
                             {{-- Option 1: Dengan RAG --}}
                             <div class="cursor-pointer transition-all duration-200"
                                  :class="modeRag === 'dengan_rag' ? 'pilihan-konfigurasi' : 'pilihan-konfigurasi-2'"
@@ -675,8 +676,8 @@
             </div>
 
             {{-- Action Row --}}
-            <div class="div-5 flex-col sm:flex-row gap-4 items-center">
-                <div class="div-6">
+            <div class="rs-url-action-row">
+                <div class="div-6 min-w-0">
                     <div class="img-wrapper shrink-0">
                         <svg class="vector-13 w-4 h-4 text-rs-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
@@ -686,7 +687,8 @@
                 </div>
 
                 <button type="submit"
-                        class="mulai-pemindaian group hover:shadow-[0_0_20px_rgba(239,68,68,0.35)] transition-all duration-200">
+                        @click="onActionClick($event)"
+                        class="mulai-pemindaian group transition-all duration-200">
                     <div class="vector-wrapper">
                         <svg class="vector-15 w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -715,19 +717,23 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 24px;
-  padding: 32px;
+  gap: 20px;
+  padding: clamp(14px, 2.4vw, 32px);
   position: relative;
   background-color: var(--rs-surface-1);
   border-radius: var(--rs-r-lg);
-  overflow: hidden;
+  overflow-x: clip;
   border: 1px solid var(--rs-border-subtle);
   width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  box-sizing: border-box;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .pemindaian-URL {
-    padding: 20px 16px;
+    padding: 14px;
+    gap: 16px;
     border-radius: var(--rs-r-md);
   }
 }
@@ -737,12 +743,12 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
+  gap: 16px 24px;
   position: relative;
   align-self: stretch;
   width: 100%;
   flex: 0 0 auto;
-  padding-bottom: 24px;
+  padding-bottom: 18px;
   border-bottom: 1px solid var(--rs-border-subtle);
   flex-wrap: wrap;
 }
@@ -753,9 +759,8 @@
   align-items: flex-start;
   gap: 6px;
   position: relative;
-  flex: 1;
-  flex-grow: 1;
-  min-width: 200px;
+  flex: 1 1 240px;
+  min-width: 0;
 }
 
 /* konteks-produk: removed — anti-pattern (ALL-CAPS breadcrumb). Hide it. */
@@ -777,13 +782,14 @@
 
 .pemindaian-URL .deskripsi-halaman {
   position: relative;
-  width: fit-content;
+  max-width: 100%;
   font-family: var(--rs-font-sans);
   font-weight: 400;
   color: var(--rs-text-3);
   font-size: 14px;
   letter-spacing: 0;
   line-height: 1.5;
+  overflow-wrap: anywhere;
   margin: 0;
 }
 
@@ -795,6 +801,21 @@
   gap: 10px;
   position: relative;
   flex: 0 0 auto;
+  max-width: 100%;
+}
+
+@media (max-width: 639.98px) {
+  .pemindaian-URL .status-layanan-dan {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pemindaian-URL .penggunaan-harian {
+    flex: 1 1 180px;
+    justify-content: space-between;
+  }
 }
 
 .pemindaian-URL .status-AI {
@@ -906,18 +927,18 @@
 
 /* 2-Column Layout */
 .pemindaian-URL .konfigurasi {
-  display: flex;
-  align-items: flex-start;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
   position: relative;
-  align-self: stretch;
   width: 100%;
-  flex: 0 0 auto;
 }
 
-@media (max-width: 1024px) {
+@media (min-width: 1024px) {
   .pemindaian-URL .konfigurasi {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 390px);
+    gap: 24px;
   }
 }
 
@@ -925,12 +946,11 @@
 .pemindaian-URL .formulir-konfigurasi {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
+  align-items: stretch;
+  gap: 18px;
   position: relative;
-  flex: 1;
-  flex-grow: 1;
   min-width: 0;
+  width: 100%;
 }
 
 /* Step Cards */
@@ -938,13 +958,13 @@
 .pemindaian-URL .opsi-analisis-AI {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
-  padding: 24px;
+  align-items: stretch;
+  gap: 18px;
+  padding: clamp(14px, 2vw, 24px);
   position: relative;
-  align-self: stretch;
   width: 100%;
-  flex: 0 0 auto;
+  min-width: 0;
+  box-sizing: border-box;
   background-color: var(--rs-surface-2);
   border-radius: var(--rs-r-md);
   overflow: visible;
@@ -993,19 +1013,19 @@
   gap: 4px;
   position: relative;
   flex: 1;
-  flex-grow: 1;
+  min-width: 0;
 }
 
 .pemindaian-URL .text-wrapper-2 {
   position: relative;
-  width: fit-content;
+  max-width: 100%;
   font-family: var(--rs-font-sans);
   font-weight: 600;
   color: var(--rs-text);
   font-size: 15px;
   letter-spacing: 0;
-  line-height: normal;
-  white-space: nowrap;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
   margin: 0;
 }
 
@@ -1077,10 +1097,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
+  min-height: 44px;
+  padding: 10px 14px;
   position: relative;
   align-self: stretch;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   flex: 0 0 auto;
   background-color: var(--rs-surface-3);
   border-radius: var(--rs-r-sm);
@@ -1158,7 +1181,19 @@
   line-height: normal;
 }
 
-/* Option Cards row */
+/* Option Cards Grid (Mobile 1-col full-width, >=640px 2-col equal height) */
+.pemindaian-URL .rs-url-choice-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+}
+@media (min-width: 640px) {
+  .pemindaian-URL .rs-url-choice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .pemindaian-URL .div-4 {
   display: flex;
   align-items: flex-start;
@@ -1166,6 +1201,7 @@
   position: relative;
   align-self: stretch;
   width: 100%;
+  min-width: 0;
   flex: 0 0 auto;
 }
 
@@ -1175,10 +1211,12 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  padding: 16px;
+  padding: clamp(14px, 1.8vw, 16px);
   position: relative;
-  flex: 1;
-  flex-grow: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   background-color: var(--rs-surface-3);
   border-radius: var(--rs-r-sm);
   overflow: hidden;
@@ -1191,10 +1229,12 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  padding: 16px;
+  padding: clamp(14px, 1.8vw, 16px);
   position: relative;
-  flex: 1;
-  flex-grow: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   background-color: var(--rs-surface-2);
   border-radius: var(--rs-r-sm);
   overflow: hidden;
@@ -1368,15 +1408,14 @@
 
 .pemindaian-URL .penyedia-aktif {
   position: relative;
-  flex: 1;
+  flex: 1 1 160px;
+  min-width: 0;
   font-family: var(--rs-font-mono);
   font-weight: 400;
   font-size: 11px;
-  letter-spacing: 0.03em;
-  line-height: normal;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .pemindaian-URL .status-koneksi {
@@ -1413,27 +1452,27 @@
 .pemindaian-URL .ringkasan-dan {
   display: flex;
   flex-direction: column;
-  width: clamp(300px, 34%, 400px);
-  align-items: flex-start;
-  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  align-items: stretch;
+  gap: 18px;
   position: relative;
-  flex-shrink: 0;
 }
 
-@media (max-width: 1024px) {
+@media (min-width: 1024px) {
   .pemindaian-URL .ringkasan-dan {
-    width: 100%;
+    position: sticky;
+    top: 76px;
   }
 }
 
 .pemindaian-URL .ringkasan {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   position: relative;
-  align-self: stretch;
   width: 100%;
-  flex: 0 0 auto;
+  min-width: 0;
   background-color: var(--rs-surface-2);
   border-radius: var(--rs-r-md);
   overflow: hidden;
@@ -1450,13 +1489,13 @@
 
 .pemindaian-URL .isi-ringkasan {
   gap: 16px;
-  padding: 24px;
-  align-self: stretch;
+  padding: clamp(14px, 2vw, 24px);
   width: 100%;
-  flex: 0 0 auto;
+  min-width: 0;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   position: relative;
 }
 
@@ -1531,32 +1570,36 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 12px 0;
   position: relative;
   align-self: stretch;
   width: 100%;
+  min-width: 0;
   flex: 0 0 auto;
   border-bottom: 1px solid var(--rs-border-subtle);
 }
 
 .pemindaian-URL .text-wrapper-8 {
   position: relative;
-  width: fit-content;
   font-family: var(--rs-font-sans);
   font-weight: 400;
   color: var(--rs-text-3);
   font-size: 12px;
   letter-spacing: 0;
-  line-height: normal;
+  line-height: 1.45;
   margin: 0;
 }
 
 .pemindaian-URL .nilai-konfigurasi {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 7px;
   position: relative;
-  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 62%;
+  text-align: right;
 }
 
 .pemindaian-URL .penanda-pilihan {
@@ -1565,17 +1608,18 @@
   height: 5px;
   background-color: var(--rs-text-2);
   border-radius: 2.5px;
+  flex-shrink: 0;
 }
 
 .pemindaian-URL .nilai-rincian {
   position: relative;
-  width: fit-content;
   font-family: var(--rs-font-sans);
   font-weight: 500;
   color: var(--rs-text);
   font-size: 13px;
   letter-spacing: 0;
-  line-height: normal;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .pemindaian-URL .pengingat-persiapan {
@@ -1607,18 +1651,18 @@
 /* Guide Card */
 .pemindaian-URL .panduan-pemindaian {
   flex-direction: column;
-  gap: 18px;
-  padding: 24px;
+  gap: 16px;
+  padding: clamp(14px, 2vw, 24px);
   background-color: var(--rs-surface-2);
   border-radius: var(--rs-r-md);
   overflow: hidden;
   border: 1px solid var(--rs-border);
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   position: relative;
-  align-self: stretch;
   width: 100%;
-  flex: 0 0 auto;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .pemindaian-URL .judul-panduan {
@@ -1627,10 +1671,8 @@
   color: var(--rs-text);
   font-size: 15px;
   letter-spacing: 0;
-  white-space: nowrap;
   position: relative;
-  width: fit-content;
-  line-height: normal;
+  line-height: 1.35;
   margin: 0;
 }
 
@@ -1650,7 +1692,7 @@
 .pemindaian-URL .isi-panduan {
   gap: 4px;
   flex: 1;
-  flex-grow: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1684,17 +1726,26 @@
 .pemindaian-URL .otorisasi-dan {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
-  padding: 20px 24px;
+  gap: 14px;
+  padding: clamp(14px, 2vw, 22px);
   position: relative;
   align-self: stretch;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   flex: 0 0 auto;
   background-color: var(--rs-surface-2);
   border-radius: var(--rs-r-md);
   overflow: visible;
   border: 1px solid var(--rs-border);
   border-left: 2px solid var(--rs-border-strong);
+}
+
+@media (max-width: 479.98px) {
+  .pemindaian-URL .otorisasi-dan {
+    flex-direction: column;
+    gap: 10px;
+  }
 }
 
 /* From Uiverse.io by 00Kubi — Neon Checkbox untuk Otorisasi Pemindaian */
@@ -1990,7 +2041,8 @@
   gap: 10px;
   position: relative;
   flex: 1;
-  flex-grow: 1;
+  min-width: 0;
+  width: 100%;
 }
 
 .pemindaian-URL .judul-legal {
@@ -2000,19 +2052,20 @@
   font-size: 14px;
   letter-spacing: 0;
   position: relative;
-  width: fit-content;
-  line-height: normal;
+  line-height: 1.35;
   margin: 0;
 }
 
 .pemindaian-URL .pernyataan-otorisasi {
   position: relative;
   flex: 1;
+  min-width: 0;
   font-family: var(--rs-font-sans);
   font-weight: 400;
   font-size: 13px;
   letter-spacing: 0;
   line-height: 1.6;
+  overflow-wrap: anywhere;
   margin: 0;
 }
 
@@ -2043,11 +2096,31 @@
   color: var(--rs-text-3);
 }
 
-/* Submit Button */
+/* Action Row & Submit Button */
+.pemindaian-URL .rs-url-action-row {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .pemindaian-URL .rs-url-action-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+}
+
 .pemindaian-URL .mulai-pemindaian {
   display: inline-flex;
-  height: 48px;
+  min-height: 48px;
+  width: 100%;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   padding: 0 24px;
   position: relative;
@@ -2060,8 +2133,14 @@
   transition: background-color 0.15s ease;
 }
 
+@media (min-width: 640px) {
+  .pemindaian-URL .mulai-pemindaian {
+    width: auto;
+  }
+}
+
 .pemindaian-URL .mulai-pemindaian:hover {
-  background-color: var(--rs-red-400);
+  background-color: var(--rs-red-600);
 }
 
 .pemindaian-URL .label-tombol {
@@ -2156,6 +2235,13 @@ function urlScannerForm(config) {
 
         init() {
             this.checkAiHealth();
+        },
+
+        onActionClick(e) {
+            if (this.modeAi === 'dengan_ai' && window.rsRequireAiConfig && !window.rsRequireAiConfig('Pemindaian URL berbasis AI')) {
+                e.preventDefault();
+                return false;
+            }
         },
 
         onSubmit(e) {

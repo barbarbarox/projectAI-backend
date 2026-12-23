@@ -212,7 +212,7 @@ $temuanTanpaAiFix = $temuanSorted->filter(fn($t) =>
             </td>
             <td style="text-align:right;vertical-align:middle">
                 <span style="display:inline-block;background:#0ea5e9;color:#0a0e1a;font-weight:900;padding:2px 8px;border-radius:3px;font-size:9px">AI-ASSISTED SECURITY ASSESSMENT</span>
-                <div style="font-size:7.5px;color:#94a3b8;margin-top:2px;text-align:right">Hybrid LLM + Ensemble ML | Bukan Pentest Profesional</div>
+                <div style="font-size:7.5px;color:#94a3b8;margin-top:2px;text-align:right">AI + Dual-RAG · FIRST CVSS v3.1 | Bukan Pentest Profesional</div>
             </td>
         </tr>
     </table>
@@ -784,7 +784,7 @@ $temuanTanpaAiFix = $temuanSorted->filter(fn($t) =>
 
     @if($temuanSorted->count())
     <div style="font-weight:700;font-size:10px;color:#0a0e1a;margin:10px 0 6px">
-        Daftar Temuan Keamanan &amp; Hybrid AI Verdict ({{ $temuanSorted->count() }})
+        Daftar Temuan Keamanan &amp; Penilaian CVSS v3.1 ({{ $temuanSorted->count() }})
     </div>
 
     @foreach($temuanSorted as $t)
@@ -794,20 +794,6 @@ $temuanTanpaAiFix = $temuanSorted->filter(fn($t) =>
         elseif ($sev === 'tinggi' || $sev === 'high')     { $fClass = 'fc fct'; $bClass = 'bt'; }
         elseif ($sev === 'sedang' || $sev === 'medium')   { $fClass = 'fc fcs'; $bClass = 'bs'; }
         else                                              { $fClass = 'fc fcr'; $bClass = 'bl'; }
-
-        $mlSev = strtoupper($t->ml_predicted_severity ?? '');
-        $konSev = strtoupper($t->konsensus_severity ?? '');
-        $conf = $t->ml_confidence ?? 0;
-        $probs = is_array($t->ml_class_probabilities) ? $t->ml_class_probabilities : [];
-        if ($probs) { arsort($probs); }
-
-        $isAgree = $mlSev && ($mlSev === strtoupper(match($sev) {
-            'kritis', 'critical' => 'CRITICAL',
-            'tinggi', 'high'     => 'HIGH',
-            'sedang', 'medium'   => 'MEDIUM',
-            'rendah', 'low'      => 'LOW',
-            default              => $sev
-        }));
 
         $cvss = $t->cvss_detail;
         $cvssBadgeClass = match ($cvss['severity']) {
@@ -828,17 +814,8 @@ $temuanTanpaAiFix = $temuanSorted->filter(fn($t) =>
                     <strong style="font-size:10.5px;color:#0f172a">{{ $t->judul }}</strong>
                     @if($t->cwe_id)<span style="color:#64748b;font-size:8.5px;margin-left:4px">[{{ $t->cwe_id }}]</span>@endif
                     @if($t->cve_id)<span style="color:#0284c7;font-size:8.5px;margin-left:4px">[{{ $t->cve_id }}]</span>@endif
+                    @if($t->capec_id)<span style="color:#475569;font-size:8.5px;margin-left:4px">[{{ $t->capec_id }}]</span>@endif
                 </td>
-                @if($mlSev)
-                <td style="text-align:right;vertical-align:top;width:35%">
-                    <span class="bp" style="font-size:8px">ML: {{ $mlSev }}</span>
-                    @if($isAgree)
-                        <span class="bg" style="font-size:8px">LLM &amp; ML Sepakat</span>
-                    @else
-                        <span class="by" style="font-size:8px">Prediksi Berbeda</span>
-                    @endif
-                </td>
-                @endif
             </tr>
         </table>
 
@@ -900,46 +877,6 @@ $temuanTanpaAiFix = $temuanSorted->filter(fn($t) =>
                 @endforeach
             </table>
         </div>
-
-        {{-- HYBRID ML VERDICT CARD (PILAR 1) --}}
-        @if($mlSev)
-        <div class="ml-box">
-            <table style="width:100%;border-collapse:collapse;margin-bottom:4px">
-                <tr>
-                    <td style="width:33%;padding:3px;border-right:1px solid #cbd5e1">
-                        <div class="ml-tag">LLM Assessment</div>
-                        <div class="ml-val" style="color:{{ $sev==='kritis'||$sev==='tinggi'?'#b91c1c':'#ca8a04' }}">{{ strtoupper($sev) }}</div>
-                        <div style="font-size:7.5px;color:#64748b">Gemini / Groq AI</div>
-                    </td>
-                    <td style="width:33%;padding:3px;border-right:1px solid #cbd5e1;padding-left:6px">
-                        <div class="ml-tag">Ensemble ML (RF+XGB)</div>
-                        <div class="ml-val" style="color:#0369a1">{{ $mlSev }}</div>
-                        <div style="font-size:7.5px;color:#64748b">Confidence: {{ number_format($conf * 100, 1) }}%</div>
-                    </td>
-                    <td style="width:34%;padding:3px;padding-left:6px">
-                        <div class="ml-tag">Konsensus Akhir</div>
-                        <div class="ml-val" style="color:{{ $konSev==='CRITICAL'||$konSev==='HIGH'?'#b91c1c':'#ca8a04' }}">{{ $konSev ?: $mlSev }}</div>
-                        <div style="font-size:7.5px;color:#64748b">{{ $isAgree ? 'Verified Consensus' : 'Review Diperlukan' }}</div>
-                    </td>
-                </tr>
-            </table>
-
-            {{-- Probabilities Mini Bar --}}
-            @if(!empty($probs))
-            <div style="margin-top:3px;border-top:1px dashed #cbd5e1;padding-top:3px">
-                <span class="ml-tag" style="display:inline-block;margin-right:6px">Distribusi Probabilitas:</span>
-                @foreach($probs as $kls => $pr)
-                @php $pct = round($pr * 100, 1); @endphp
-                @if($pct > 0.5)
-                <span style="font-size:8px;color:#334155;margin-right:8px">
-                    <strong>{{ $kls }}:</strong> {{ $pct }}%
-                </span>
-                @endif
-                @endforeach
-            </div>
-            @endif
-        </div>
-        @endif
 
         {{-- KODE RENTAN & KODE AMAN --}}
         @if($t->kode_rentan || $t->kode_aman)
@@ -1201,7 +1138,7 @@ $temuanTanpaAiFix = $temuanSorted->filter(fn($t) =>
     <strong>&#9888; Penting &amp; Batasan Tanggung Jawab:</strong>
     Data reputasi bersumber dari VirusTotal dan URLScan.io. Subdomain dari crt.sh Certificate Transparency.
     DNS reconnaissance menggunakan resolver lokal. Port scan hanya memeriksa port umum dengan timeout cepat.
-    Analisis AI berbasis knowledge base keamanan publik (NVD, MITRE ATT&amp;CK, OWASP, CWE, CISA KEV) serta model Ensemble ML (Random Forest + XGBoost).
+    Analisis AI berbasis knowledge base keamanan publik (NVD, MITRE ATT&amp;CK, OWASP, CWE, CAPEC, CISA KEV) melalui Dual-RAG serta perhitungan skor deterministik standar FIRST CVSS v3.1.
     <strong>Laporan ini merupakan penilaian keamanan berbasis AI untuk deteksi dini dan edukasi, bukan penetration testing profesional menyeluruh.</strong>
     Skenario serangan yang tertulis adalah <em>simulasi ilustratif</em> yang disusun AI berdasarkan temuan — bukan bukti eksploitasi yang telah dikonfirmasi.
     Jangan gunakan laporan ini sebagai satu-satunya dasar pengambilan keputusan keamanan kritis. Konsultasikan dengan penguji keamanan profesional jika diperlukan.

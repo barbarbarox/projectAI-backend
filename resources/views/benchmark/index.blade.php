@@ -1,331 +1,316 @@
 @extends('layouts.app')
 
-@section('title', 'Benchmark Riset — RedSim')
-@section('header', 'Benchmark Riset')
-@section('subheader', 'Evaluasi empiris inter-rater LLM + RAG vs Ensemble ML (Random Forest 40% + XGBoost 60% · 150.444 NVD CVE)')
+@section('title', 'Monitoring Kualitas AI & RAG — Admin RedSim')
+@section('breadcrumb', 'Admin / Monitoring Kualitas AI & RAG')
+@section('header', 'Monitoring Kualitas AI & RAG')
+@section('subheader', 'Pantau relevansi chunk Dual-RAG, cakupan referensi keamanan, tingkat keberhasilan analisis AI, dan waktu respons')
 
 @section('content')
-<div class="max-w-7xl mx-auto pb-16 space-y-6 min-w-0">
+@php
+    $successTone = \App\Support\RsUi::getScoreTone($finishedCount + $failedCount > 0 ? $successRate : null);
+    $simTone     = \App\Support\RsUi::getScoreTone($avgRagSimilarityPct > 0 ? $avgRagSimilarityPct : null);
+    $formatDur   = function (?float $sec): string {
+        if ($sec === null) return '—';
+        if ($sec < 60) return number_format($sec, 1, ',', '.') . ' dtk';
+        $m = floor($sec / 60);
+        $s = round($sec - ($m * 60));
+        return "{$m} mnt {$s} dtk";
+    };
+@endphp
 
-    {{-- ===== TOP KPI CARDS (Token semantik RsUi — Mode Gelap & Terang) ===== --}}
-    @php
-        $agreeTone = \App\Support\RsUi::getScoreTone($agreementRate);
-        $confTone  = \App\Support\RsUi::getScoreTone($avgMlConfidence);
-    @endphp
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {{-- Agreement Rate + Cohen's Kappa --}}
-        <div class="rs-panel p-4 sm:p-5 min-w-0">
-            <div class="text-xs font-medium mb-1" style="color:var(--rs-text-3)">Agreement Rate</div>
-            <div class="text-2xl sm:text-3xl font-black rs-tabular mb-1" style="color:{{ $agreeTone['color'] }}">
-                {{ $agreementRate }}%
+<div class="w-full max-w-7xl mx-auto pb-16 space-y-6 min-w-0">
+
+    {{-- ===== STRIP METRIK UTAMA DALAM SATU PANEL TERPADU ===== --}}
+    <div class="rs-panel p-5 sm:p-6 min-w-0">
+        <div class="flex items-start sm:items-center justify-between flex-wrap gap-3 pb-4 mb-5" style="border-bottom:1px solid var(--rs-border-subtle);">
+            <div class="min-w-0">
+                <h2 class="text-sm font-semibold m-0" style="color:var(--rs-text);">Ringkasan Performa Lapisan AI + Dual-RAG</h2>
+                <p class="text-xs mt-0.5 m-0" style="color:var(--rs-text-3);">
+                    Diukur dari {{ number_format($totalAiScans) }} pemindaian berbasis AI dan {{ number_format($totalTemuan) }} temuan terverifikasi CVSS v3.1
+                </p>
             </div>
-            <div class="text-xs flex items-center gap-1 flex-wrap" style="color:{{ $agreeTone['color'] }}">
-                {!! \App\Support\RsUi::renderIcon($agreeTone['icon'], 12) !!}
-                <span>{{ $agreeTone['label'] }} · LLM &amp; ML setuju</span>
-            </div>
-            @if($cohenKappa !== null)
-            <div class="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono"
-                 style="background:var(--rs-surface-2);border:1px solid var(--rs-border);color:var(--rs-text-2);"
-                 title="Cohen's Kappa mengukur reliabilitas kesepakatan di atas peluang kebetulan">
-                <span>&kappa; = {{ number_format($cohenKappa, 3) }}</span>
-                <span style="color:var(--rs-text-3);font-family:var(--rs-font-sans);">({{ $kappaLabel }})</span>
-            </div>
-            @endif
-            <div class="mt-3 h-1.5 rounded-full overflow-hidden" style="background:var(--rs-surface-3)">
-                <div class="h-full rounded-full" style="width:{{ $agreementRate }}%;background:{{ $agreeTone['color'] }}"></div>
-            </div>
+            <a href="{{ route('admin.benchmark.csv') }}"
+               class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-md no-underline shrink-0"
+               style="background:var(--rs-surface-2);border:1px solid var(--rs-border);color:var(--rs-text);min-height:38px;">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                <span>Ekspor CSV Monitoring</span>
+            </a>
         </div>
 
-        {{-- Total Diprediksi ML --}}
-        <div class="rs-panel p-4 sm:p-5 min-w-0">
-            <div class="text-xs font-medium mb-1" style="color:var(--rs-text-3)">Prediksi ML Aktif</div>
-            <div class="text-2xl sm:text-3xl font-black rs-tabular mb-1" style="color:var(--rs-text)">{{ number_format($totalMlPrediksi) }}</div>
-            <div class="text-xs" style="color:var(--rs-text-3)">dari {{ number_format($totalTemuan) }} total temuan</div>
-            <div class="mt-3 h-1.5 rounded-full overflow-hidden" style="background:var(--rs-surface-3)">
-                @php $pct = $totalTemuan > 0 ? round(($totalMlPrediksi / $totalTemuan) * 100) : 0; @endphp
-                <div class="h-full rounded-full" style="width:{{ $pct }}%;background:var(--rs-text-2)"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {{-- 1. Tingkat Keberhasilan Analisis AI --}}
+            <div class="min-w-0 space-y-1.5">
+                <div class="text-xs font-medium" style="color:var(--rs-text-3);">Tingkat keberhasilan AI</div>
+                <div class="text-3xl font-bold rs-tabular leading-tight" style="color:{{ $successTone['color'] }};">
+                    {{ ($finishedCount + $failedCount) > 0 ? number_format($successRate, 1, ',', '.') . '%' : '—' }}
+                </div>
+                <div class="text-xs flex items-center gap-1.5 flex-wrap" style="color:var(--rs-text-2);">
+                    <span>{{ number_format($finishedCount) }} selesai</span>
+                    <span style="color:var(--rs-text-3);">/</span>
+                    <span style="color:{{ $failedCount > 0 ? 'var(--rs-danger)' : 'var(--rs-success)' }};">{{ number_format($failedCount) }} gagal</span>
+                </div>
+                @if($quotaFailedCount > 0)
+                    <div class="text-[11px]" style="color:var(--rs-warning);">{{ $quotaFailedCount }} kegagalan akibat batas kuota API AI</div>
+                @endif
             </div>
-        </div>
 
-        {{-- Avg ML Confidence --}}
-        <div class="rs-panel p-4 sm:p-5 min-w-0">
-            <div class="text-xs font-medium mb-1" style="color:var(--rs-text-3)">Rata-rata ML Confidence</div>
-            <div class="text-2xl sm:text-3xl font-black rs-tabular mb-1" style="color:{{ $confTone['color'] }}">{{ $avgMlConfidence }}%</div>
-            <div class="text-xs" style="color:var(--rs-text-3)">probabilitas keyakinan Ensemble ML</div>
-            <div class="mt-3 h-1.5 rounded-full overflow-hidden" style="background:var(--rs-surface-3)">
-                <div class="h-full rounded-full" style="width:{{ $avgMlConfidence }}%;background:{{ $confTone['color'] }}"></div>
+            {{-- 2. Rata-rata Skor Relevansi Chunk RAG --}}
+            <div class="min-w-0 space-y-1.5 sm:pl-4 sm:border-l" style="border-color:var(--rs-border-subtle);">
+                <div class="text-xs font-medium" style="color:var(--rs-text-3);">Rata-rata relevansi chunk RAG</div>
+                <div class="text-3xl font-bold rs-tabular leading-tight" style="color:{{ $simTone['color'] }};">
+                    {{ $avgRagSimilarityPct > 0 ? number_format($avgRagSimilarityPct, 1, ',', '.') . '%' : '—' }}
+                </div>
+                <div class="text-xs flex items-center gap-1.5" style="color:{{ $simTone['color'] }};">
+                    {!! \App\Support\RsUi::renderIcon($simTone['icon'], 12) !!}
+                    <span>{{ $avgRagSimilarityPct > 0 ? $simTone['label'] . ' · Cosine + BM25' : 'Belum ada data skor RAG' }}</span>
+                </div>
             </div>
-        </div>
 
-        {{-- Total Scan & Export CSV --}}
-        <div class="rs-panel p-4 sm:p-5 min-w-0">
-            <div class="text-xs font-medium mb-1" style="color:var(--rs-text-3)">Total Scan Selesai</div>
-            <div class="text-2xl sm:text-3xl font-black rs-tabular mb-1" style="color:var(--rs-text)">{{ number_format($totalScans) }}</div>
-            <div class="text-xs" style="color:var(--rs-text-3)">{{ number_format($totalCompared) }} temuan dibandingkan</div>
-            <div class="mt-3">
-                <a href="{{ route('admin.benchmark.csv') }}"
-                   class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors"
-                   style="background:var(--rs-surface-2);border:1px solid var(--rs-border);color:var(--rs-text);text-decoration:none;">
-                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                    </svg>
-                    <span>Export CSV Riset</span>
-                </a>
+            {{-- 3. Referensi RAG Terpakai per Pemindaian --}}
+            <div class="min-w-0 space-y-1.5 lg:pl-4 lg:border-l" style="border-color:var(--rs-border-subtle);">
+                <div class="text-xs font-medium" style="color:var(--rs-text-3);">Referensi RAG / pemindaian</div>
+                <div class="text-3xl font-bold rs-tabular leading-tight" style="color:var(--rs-text);">
+                    {{ number_format($avgRagChunksPerScan, 1, ',', '.') }}
+                    <span class="text-sm font-normal" style="color:var(--rs-text-3);">chunk</span>
+                </div>
+                <div class="text-xs" style="color:var(--rs-text-2);">
+                    {{ number_format($totalChunksUsed) }} total chunk · cakupan {{ number_format($ragCoverageRate, 1, ',', '.') }}%
+                </div>
+            </div>
+
+            {{-- 4. Waktu Respons Analisis --}}
+            <div class="min-w-0 space-y-1.5 sm:pl-4 sm:border-l" style="border-color:var(--rs-border-subtle);">
+                <div class="text-xs font-medium" style="color:var(--rs-text-3);">Waktu respons rata-rata</div>
+                <div class="text-3xl font-bold rs-tabular leading-tight" style="color:var(--rs-text);">
+                    {{ $formatDur($avgResponseSec) }}
+                </div>
+                <div class="text-xs rs-tabular" style="color:var(--rs-text-3);">
+                    Median: <span style="color:var(--rs-text-2);">{{ $formatDur($medianResponseSec) }}</span>
+                    · P90: <span style="color:var(--rs-text-2);">{{ $formatDur($p90ResponseSec) }}</span>
+                </div>
             </div>
         </div>
     </div>
 
-    {{-- ===== SYSTEM INFO ===== --}}
-    <div class="rs-panel p-4 sm:p-5 flex items-start gap-3">
-        <div class="mt-0.5 shrink-0" style="color:var(--rs-info);">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-        </div>
-        <div class="min-w-0">
-            <div class="text-sm font-semibold mb-1" style="color:var(--rs-text);">Ensemble ML: Random Forest (40%) + XGBoost (60%) — 150.444 sampel NVD CVE 2022–2026</div>
-            <div class="text-xs leading-relaxed" style="color:var(--rs-text-2);">
-                Dilatih pada dataset NVD CVE (120.355 latih &amp; 30.089 uji, SMOTE) menggunakan 47 fitur bergaya CVSS dengan metode <em>Weighted Soft Voting</em>. Ekstraksi fitur kini berjalan <strong>independen tanpa membaca label LLM</strong> agar perbandingan kesepakatan (<em>inter-rater agreement</em>) dan nilai Cohen's Kappa tetap objektif.
-            </div>
-        </div>
-    </div>
-
-    {{-- ===== DISTRIBUSI SEVERITY + AGREEMENT MATRIX ===== --}}
+    {{-- ===== DISTRIBUSI SUMBER RAG + SEBARAN CVSS v3.1 ===== --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-        {{-- Bar Chart: Distribusi --}}
+        {{-- Sebaran Sumber Pengetahuan RAG --}}
         <div class="rs-panel p-5 sm:p-6 min-w-0">
-            <div class="flex items-center justify-between flex-wrap gap-2 mb-5">
-                <div>
-                    <div class="text-sm font-bold" style="color:var(--rs-text);">Distribusi Prediksi Severity</div>
-                    <div class="text-xs mt-0.5" style="color:var(--rs-text-3);">LLM + RAG vs Ensemble ML (RF + XGBoost)</div>
+            <div class="mb-5">
+                <h3 class="text-sm font-semibold m-0" style="color:var(--rs-text);">Distribusi Sumber Pengetahuan RAG</h3>
+                <p class="text-xs mt-0.5 m-0" style="color:var(--rs-text-3);">Jumlah pemakaian chunk keamanan per dataset referensi (NVD, OWASP, CWE, CAPEC, ATT&amp;CK, CISA KEV)</p>
+            </div>
+
+            @if($sourceDistribution->isNotEmpty())
+                @php $maxSrc = max(1, (int) $sourceDistribution->max('count')); @endphp
+                <div class="space-y-3.5">
+                    @foreach($sourceDistribution as $idx => $src)
+                        @php $pct = round(($src['count'] / $maxSrc) * 100); @endphp
+                        <div>
+                            <div class="flex items-center justify-between gap-2 text-xs mb-1.5">
+                                <span class="font-medium" style="color:var(--rs-text);">{{ $src['label'] }}</span>
+                                <span class="font-mono rs-tabular" style="color:var(--rs-text-2);">{{ number_format($src['count']) }} chunk</span>
+                            </div>
+                            <div class="h-2 rounded-full overflow-hidden" style="background:var(--rs-surface-3);">
+                                <div class="h-full rounded-full"
+                                     style="width:{{ $pct }}%;background:{{ $idx === 0 ? 'var(--rs-red-400)' : 'var(--rs-text-2)' }};"></div>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
-                <div class="flex items-center gap-3 text-xs" style="color:var(--rs-text-2);">
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--rs-info);"></span>LLM</span>
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--rs-success);"></span>ML</span>
+            @else
+                <div class="text-center py-8 text-xs rounded-lg" style="background:var(--rs-surface-2);color:var(--rs-text-3);">
+                    Belum ada catatan referensi chunk RAG pada pemindaian tersimpan.
+                </div>
+            @endif
+        </div>
+
+        {{-- Distribusi Temuan Menurut Skala FIRST CVSS v3.1 --}}
+        <div class="rs-panel p-5 sm:p-6 min-w-0">
+            <div class="flex items-start justify-between flex-wrap gap-2 mb-5">
+                <div>
+                    <h3 class="text-sm font-semibold m-0" style="color:var(--rs-text);">Distribusi Temuan (Standar FIRST CVSS v3.1)</h3>
+                    <p class="text-xs mt-0.5 m-0" style="color:var(--rs-text-3);">
+                        Rata-rata CVSS: <strong class="font-mono" style="color:var(--rs-text);">{{ $avgCvssScore !== null ? number_format($avgCvssScore, 1) . '/10.0' : '—' }}</strong>
+                        · Rujukan CWE/CVE: <strong class="font-mono" style="color:var(--rs-text);">{{ number_format($refGroundedPct, 1, ',', '.') }}%</strong>
+                    </p>
                 </div>
             </div>
 
-            @php
-                $maxVal = max(array_merge(array_values($llmDist), array_values($mlDist), [1]));
-            @endphp
-
-            <div class="space-y-4">
-                @foreach($sevOrder as $sev)
+            @php $maxCvssCount = max(1, collect($cvssDist)->max('count')); @endphp
+            <div class="space-y-3.5">
+                @foreach($cvssDist as $bucket)
                     @php
-                        $lv = $llmDist[$sev] ?? 0;
-                        $mv = $mlDist[$sev] ?? 0;
-                        $lp = round(($lv / $maxVal) * 100);
-                        $mp = round(($mv / $maxVal) * 100);
+                        $tone = \App\Support\RsUi::getSeverityTone($bucket['tone']);
+                        $pct  = round(($bucket['count'] / $maxCvssCount) * 100);
                     @endphp
                     <div>
-                        <div class="flex items-center justify-between text-xs mb-1.5">
-                            <span class="font-mono font-semibold" style="color:var(--rs-text);">{{ $sev }}</span>
-                            <span class="rs-tabular" style="color:var(--rs-text-3);">LLM: {{ $lv }} · ML: {{ $mv }}</span>
+                        <div class="flex items-center justify-between gap-2 text-xs mb-1.5">
+                            <span class="inline-flex items-center gap-1.5 font-medium" style="color:var(--rs-text);">
+                                <span style="color:{{ $tone['color'] }};">{!! \App\Support\RsUi::renderIcon($tone['icon'], 12) !!}</span>
+                                <span>{{ $bucket['label'] }}</span>
+                            </span>
+                            <span class="font-mono rs-tabular" style="color:var(--rs-text-2);">{{ number_format($bucket['count']) }} temuan</span>
                         </div>
-                        <div class="space-y-1">
-                            <div class="h-2 rounded-full overflow-hidden" style="background:var(--rs-surface-3);">
-                                <div class="h-full rounded-full transition-all" style="width: {{ $lp }}%;background:var(--rs-info);"></div>
-                            </div>
-                            <div class="h-2 rounded-full overflow-hidden" style="background:var(--rs-surface-3);">
-                                <div class="h-full rounded-full transition-all" style="width: {{ $mp }}%;background:var(--rs-success);"></div>
-                            </div>
+                        <div class="h-2 rounded-full overflow-hidden" style="background:var(--rs-surface-3);">
+                            <div class="h-full rounded-full" style="width:{{ $pct }}%;background:{{ $tone['color'] }};"></div>
                         </div>
                     </div>
                 @endforeach
             </div>
         </div>
-
-        {{-- Agreement Matrix (Inter-Rater LLM vs ML) --}}
-        <div class="rs-panel p-5 sm:p-6 min-w-0">
-            <div class="mb-5">
-                <div class="text-sm font-bold" style="color:var(--rs-text);">Agreement Matrix (LLM vs ML)</div>
-                <div class="text-xs mt-0.5" style="color:var(--rs-text-3);">Baris = Penilaian LLM, Kolom = Prediksi Ensemble ML</div>
-            </div>
-
-            @php
-                $matMax = 1;
-                foreach($confusionMatrix as $row) {
-                    foreach($row as $val) {
-                        $matMax = max($matMax, $val);
-                    }
-                }
-                $matColors = [
-                    'CRITICAL' => 'var(--rs-sev-critical)',
-                    'HIGH'     => 'var(--rs-sev-high)',
-                    'MEDIUM'   => 'var(--rs-sev-medium)',
-                    'LOW'      => 'var(--rs-sev-low)',
-                ];
-            @endphp
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-xs">
-                    <thead>
-                        <tr>
-                            <th class="text-left pb-2 pr-2 text-[11px] font-medium" style="color:var(--rs-text-3);">LLM &darr; / ML &rarr;</th>
-                            @foreach($labels as $col)
-                                <th class="text-center pb-2 font-mono text-[11px] font-semibold" style="color: {{ $matColors[$col] ?? 'var(--rs-text-3)' }}">{{ substr($col, 0, 4) }}</th>
-                            @endforeach
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($labels as $row)
-                        <tr>
-                            <td class="pr-2 py-1.5 font-mono text-[11px] font-semibold" style="color: {{ $matColors[$row] ?? 'var(--rs-text-3)' }}">{{ substr($row, 0, 4) }}</td>
-                            @foreach($labels as $col)
-                                @php
-                                    $val = $confusionMatrix[$row][$col] ?? 0;
-                                    $isDiag = $row === $col;
-                                    $intensity = $matMax > 0 ? $val / $matMax : 0;
-                                    $alpha = $val > 0 ? max(0.18, round($intensity * 0.65, 2)) : 0;
-                                @endphp
-                                <td class="text-center py-1.5 px-1">
-                                    <div class="rounded-md py-1.5 px-2 text-xs font-bold rs-tabular min-w-[36px] inline-block"
-                                         style="background: {{ $val > 0 ? 'rgba(' . ($isDiag ? '16,185,129' : '220,38,38') . ', ' . $alpha . ')' : 'var(--rs-surface-2)' }};
-                                                border: 1px solid {{ $isDiag ? 'var(--rs-success-border)' : 'var(--rs-border-subtle)' }};
-                                                color: {{ $val > 0 ? 'var(--rs-text)' : 'var(--rs-text-3)' }};">
-                                        {{ $val }}
-                                    </div>
-                                </td>
-                            @endforeach
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-            <div class="mt-3 text-[11px] flex items-center gap-2" style="color:var(--rs-text-3);">
-                <span class="w-3 h-3 rounded-sm inline-block shrink-0" style="background:var(--rs-success-bg);border:1px solid var(--rs-success-border);"></span>
-                <span>Sel diagonal hijau menunjukkan kedua model sepakat pada kelas keparahan yang sama.</span>
-            </div>
-        </div>
     </div>
 
-    {{-- ===== TREND 7 HARI ===== --}}
+    {{-- ===== TREN KUALITAS 7 HARI TERAKHIR ===== --}}
     <div class="rs-panel p-5 sm:p-6 min-w-0">
-        <div class="flex items-center justify-between flex-wrap gap-2 mb-6">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-5">
             <div>
-                <div class="text-sm font-bold" style="color:var(--rs-text);">Tren Agreement Rate — 7 Hari Terakhir</div>
-                <div class="text-xs mt-0.5" style="color:var(--rs-text-3);">Persentase kesepakatan prediksi LLM dan Ensemble ML per hari</div>
+                <h3 class="text-sm font-semibold m-0" style="color:var(--rs-text);">Tren Keberhasilan &amp; Relevansi RAG — 7 Hari Terakhir</h3>
+                <p class="text-xs mt-0.5 m-0" style="color:var(--rs-text-3);">Persentase pemindaian AI yang selesai normal per hari beserta skor relevansi RAG rata-rata</p>
             </div>
         </div>
 
         @if(collect($trend)->sum('total') > 0)
-            <div class="flex items-end gap-2 h-36">
+            <div class="flex items-end gap-2 sm:gap-3 h-40">
                 @foreach($trend as $day)
                     @php
-                        $rate = $day['rate'];
-                        $height = $rate !== null ? max(6, $rate) : 6;
-                        $barColor = $rate === null ? 'var(--rs-surface-3)' : ($rate >= 80 ? 'var(--rs-success)' : ($rate >= 60 ? 'var(--rs-warning)' : 'var(--rs-sev-high)'));
+                        $rate   = $day['success_rate'];
+                        $height = $rate !== null ? max(8, $rate) : 6;
+                        $barCol = $rate === null
+                            ? 'var(--rs-surface-3)'
+                            : ($rate >= 85 ? 'var(--rs-success)' : ($rate >= 60 ? 'var(--rs-warning)' : 'var(--rs-danger)'));
                     @endphp
-                    <div class="flex-1 flex flex-col items-center gap-1 min-w-0">
-                        <div class="text-[10px] font-mono rs-tabular" style="color:var(--rs-text-2)">
-                            {{ $rate !== null ? $rate.'%' : '-' }}
+                    <div class="flex-1 flex flex-col items-center gap-1.5 min-w-0">
+                        <div class="text-[11px] font-mono rs-tabular" style="color:var(--rs-text-2);">
+                            {{ $rate !== null ? round($rate) . '%' : '—' }}
                         </div>
-                        <div class="w-full rounded-t-md transition-all relative group"
-                             style="height: {{ $height }}%;background: {{ $barColor }};"
-                             title="{{ $day['agree'] }}/{{ $day['total'] }} temuan sepakat pada {{ $day['label'] }}">
+                        <div class="w-full rounded-t-md"
+                             style="height:{{ $height }}%;background:{{ $barCol }};"
+                             title="{{ $day['label'] }}: {{ $day['selesai'] }} selesai, {{ $day['gagal'] }} gagal{{ $day['avg_sim_pct'] !== null ? ' · Relevansi RAG ' . $day['avg_sim_pct'] . '%' : '' }}"></div>
+                        <div class="text-[11px] font-mono" style="color:var(--rs-text-3);">{{ $day['label'] }}</div>
+                        <div class="text-[10px] font-mono" style="color:var(--rs-text-3);">
+                            {{ $day['avg_sim_pct'] !== null ? 'RAG ' . round($day['avg_sim_pct']) . '%' : $day['total'] . ' scan' }}
                         </div>
-                        <div class="text-[10px] font-mono" style="color:var(--rs-text-3)">{{ $day['label'] }}</div>
                     </div>
                 @endforeach
             </div>
         @else
-            <div class="text-center py-8 text-sm" style="color:var(--rs-text-3);">
-                Belum ada data prediksi ML dalam 7 hari terakhir. Jalankan pemindaian baru untuk mengumpulkan data benchmark.
+            <div class="text-center py-8 text-xs rounded-lg" style="background:var(--rs-surface-2);color:var(--rs-text-3);">
+                Belum ada pemindaian AI dalam 7 hari terakhir.
             </div>
         @endif
     </div>
 
-    {{-- ===== BOTTOM ROW: Tipe Differ (Ternormalisasi) + Recent Scans ===== --}}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        {{-- Tipe temuan paling sering differ --}}
-        <div class="rs-panel p-5 sm:p-6 min-w-0">
-            <div class="text-sm font-bold mb-1" style="color:var(--rs-text);">Top Kategori Temuan yang Berbeda</div>
-            <div class="text-xs mb-5" style="color:var(--rs-text-3);">Tipe temuan dengan perbedaan penilaian LLM vs ML (setelah normalisasi bahasa)</div>
-
-            @if($differByType->isNotEmpty())
-                @php $maxDiffer = $differByType->max('total'); @endphp
-                <div class="space-y-3.5">
-                    @foreach($differByType as $item)
-                        <div>
-                            <div class="flex items-center justify-between gap-2 text-xs mb-1">
-                                <span class="font-medium capitalize truncate" style="color:var(--rs-text);">{{ str_replace('_', ' ', $item->tipe) }}</span>
-                                <span class="font-semibold rs-tabular shrink-0" style="color:var(--rs-sev-high);">
-                                    {{ $item->total }}/{{ $item->total_tipe }} beda ({{ $item->differ_pct }}%)
-                                </span>
-                            </div>
-                            <div class="h-1.5 rounded-full overflow-hidden" style="background:var(--rs-surface-3);">
-                                <div class="h-full rounded-full"
-                                     style="width: {{ $maxDiffer > 0 ? round(($item->total / $maxDiffer) * 100) : 0 }}%;background:var(--rs-sev-high);"></div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <div class="text-center py-6 text-xs" style="color:var(--rs-text-3);">
-                    Belum ada perbedaan prediksi — seluruh penilaian LLM dan ML sepakat, atau belum ada data ML.
-                </div>
-            @endif
+    {{-- ===== PERFORMA PER MODEL AI ===== --}}
+    <div class="rs-panel p-5 sm:p-6 min-w-0">
+        <div class="mb-4">
+            <h3 class="text-sm font-semibold m-0" style="color:var(--rs-text);">Performa per Model AI</h3>
+            <p class="text-xs mt-0.5 m-0" style="color:var(--rs-text-3);">Perbandingan tingkat keberhasilan, pemakaian chunk RAG, dan durasi respons berdasarkan model yang digunakan</p>
         </div>
 
-        {{-- Scan terbaru dengan ML --}}
-        <div class="rs-panel p-5 sm:p-6 min-w-0">
-            <div class="text-sm font-bold mb-1" style="color:var(--rs-text);">Scan Terbaru dengan Validasi ML</div>
-            <div class="text-xs mb-5" style="color:var(--rs-text-3);">5 pemindaian terakhir yang dinilai bersama oleh LLM dan Ensemble ML</div>
+        @if($modelStats->isNotEmpty())
+            {{-- Desktop Table --}}
+            <div class="hidden md:block overflow-x-auto">
+                <table class="w-full text-xs border-collapse">
+                    <thead>
+                        <tr style="border-bottom:1px solid var(--rs-border);color:var(--rs-text-3);">
+                            <th class="text-left py-2.5 pr-3 font-medium">Model AI</th>
+                            <th class="text-right py-2.5 px-3 font-medium">Total Scan</th>
+                            <th class="text-right py-2.5 px-3 font-medium">Keberhasilan</th>
+                            <th class="text-right py-2.5 px-3 font-medium">Rata-rata Chunk</th>
+                            <th class="text-right py-2.5 px-3 font-medium">Relevansi RAG</th>
+                            <th class="text-right py-2.5 pl-3 font-medium">Waktu Respons</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($modelStats as $m)
+                            @php $mTone = \App\Support\RsUi::getScoreTone($m['success_rate']); @endphp
+                            <tr style="border-bottom:1px solid var(--rs-border-subtle);">
+                                <td class="py-2.5 pr-3 font-mono font-medium" style="color:var(--rs-text);">{{ $m['model'] }}</td>
+                                <td class="py-2.5 px-3 text-right rs-tabular" style="color:var(--rs-text-2);">{{ number_format($m['total']) }}</td>
+                                <td class="py-2.5 px-3 text-right rs-tabular font-medium" style="color:{{ $mTone['color'] }};">
+                                    {{ number_format($m['success_rate'], 1, ',', '.') }}% ({{ $m['selesai'] }}/{{ $m['selesai'] + $m['gagal'] }})
+                                </td>
+                                <td class="py-2.5 px-3 text-right rs-tabular font-mono" style="color:var(--rs-text-2);">{{ number_format($m['avg_chunks'], 1, ',', '.') }}</td>
+                                <td class="py-2.5 px-3 text-right rs-tabular font-mono" style="color:var(--rs-text-2);">
+                                    {{ $m['avg_sim_pct'] !== null ? number_format($m['avg_sim_pct'], 1, ',', '.') . '%' : '—' }}
+                                </td>
+                                <td class="py-2.5 pl-3 text-right rs-tabular font-mono" style="color:var(--rs-text-2);">{{ $formatDur($m['avg_response_s']) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
 
-            @if($recentScans->isNotEmpty())
-                <div class="space-y-2.5">
-                    @foreach($recentScans as $item)
-                        @php
-                            $scan = $item['scan'];
-                            $ap   = $item['agreement_pct'];
-                            $apTone = \App\Support\RsUi::getScoreTone($ap);
-                        @endphp
-                        <div class="flex items-center gap-3 p-3 rounded-xl" style="background:var(--rs-surface-2);border:1px solid var(--rs-border-subtle);">
-                            <div class="w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold rs-tabular shrink-0"
-                                 style="background:{{ $apTone['bg'] }};border:1px solid {{ $apTone['border'] }};color:{{ $apTone['color'] }};">
-                                {{ $ap }}%
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <div class="text-xs font-semibold truncate" style="color:var(--rs-text);">{{ $scan->target }}</div>
-                                <div class="text-[11px] mt-0.5" style="color:var(--rs-text-3);">
-                                    {{ $item['agree'] }}/{{ $item['total_ml'] }} sepakat · Confidence {{ $item['avg_conf'] }}%
-                                </div>
-                            </div>
-                            <a href="{{ route('analisis.hasil', $scan->id) }}"
-                               class="text-xs font-medium shrink-0 px-2.5 py-1.5 rounded-lg"
-                               style="background:var(--rs-surface-1);border:1px solid var(--rs-border);color:var(--rs-text-2);text-decoration:none;">
-                                Detail
-                            </a>
+            {{-- Mobile Cards --}}
+            <div class="md:hidden space-y-2.5">
+                @foreach($modelStats as $m)
+                    @php $mTone = \App\Support\RsUi::getScoreTone($m['success_rate']); @endphp
+                    <div class="p-3.5 rounded-lg space-y-2" style="background:var(--rs-surface-2);border:1px solid var(--rs-border-subtle);">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-xs font-semibold truncate" style="color:var(--rs-text);">{{ $m['model'] }}</span>
+                            <span class="text-xs font-semibold rs-tabular shrink-0" style="color:{{ $mTone['color'] }};">{{ number_format($m['success_rate'], 1, ',', '.') }}%</span>
                         </div>
-                    @endforeach
-                </div>
-            @else
-                <div class="text-center py-6 text-xs" style="color:var(--rs-text-3);">
-                    Belum ada pemindaian dengan data validasi ML.
-                </div>
-            @endif
-        </div>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs" style="color:var(--rs-text-3);">
+                            <span>Scan: <strong style="color:var(--rs-text-2);">{{ $m['total'] }}</strong></span>
+                            <span>RAG: <strong style="color:var(--rs-text-2);">{{ number_format($m['avg_chunks'], 1, ',', '.') }} chunk</strong></span>
+                            <span>Respons: <strong style="color:var(--rs-text-2);">{{ $formatDur($m['avg_response_s']) }}</strong></span>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <div class="text-center py-6 text-xs" style="color:var(--rs-text-3);">Belum ada riwayat eksekusi model AI.</div>
+        @endif
     </div>
 
-    {{-- ===== CATATAN METODOLOGI RISET ===== --}}
-    <div class="rs-panel p-5 sm:p-6">
-        <div class="flex items-start gap-3.5">
-            <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                 style="background:var(--rs-info-bg);border:1px solid var(--rs-info-border);color:var(--rs-info);">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5"/>
-                </svg>
-            </div>
-            <div class="min-w-0">
-                <div class="text-sm font-semibold mb-2" style="color:var(--rs-text);">Catatan Metodologi Evaluasi Empiris</div>
-                <div class="text-xs space-y-1.5 leading-relaxed" style="color:var(--rs-text-2);">
-                    <p><strong style="color:var(--rs-text);">Inter-Rater Agreement:</strong> Agreement Rate ({{ $agreementRate }}%) dan Cohen's Kappa ({{ $cohenKappa !== null ? number_format($cohenKappa, 3) : '—' }}) mengukur konsistensi kesepakatan antara LLM+RAG dan Ensemble ML yang bekerja secara independen.</p>
-                    <p><strong style="color:var(--rs-text);">Validasi Ground Truth:</strong> Untuk menghitung akurasi absolut (Precision, Recall, Macro F1) pada Bab 4 laporan penelitian, unduh file <strong>Export CSV Riset</strong> lalu bandingkan kedua prediksi terhadap label referensi CVSS v3.1 / verifikasi pakar keamanan.</p>
-                </div>
-            </div>
+    {{-- ===== PEMINDAIAN TERBARU (AUDIT RAG & WAKTU RESPONS) ===== --}}
+    <div class="rs-panel p-5 sm:p-6 min-w-0">
+        <div class="mb-4">
+            <h3 class="text-sm font-semibold m-0" style="color:var(--rs-text);">Pemindaian AI Terbaru</h3>
+            <p class="text-xs mt-0.5 m-0" style="color:var(--rs-text-3);">8 eksekusi analisis terakhir beserta penggunaan referensi RAG dan durasi penyelesaian</p>
         </div>
+
+        @if($recentScans->isNotEmpty())
+            <div class="space-y-2.5">
+                @foreach($recentScans as $row)
+                    @php
+                        $s      = $row['scan'];
+                        $stTone = \App\Support\RsUi::getStatusTone($s->status);
+                    @endphp
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg"
+                         style="background:var(--rs-surface-2);border:1px solid var(--rs-border-subtle);">
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex items-center flex-wrap gap-2">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium"
+                                      style="background:{{ $stTone['bg'] }};border:1px solid {{ $stTone['border'] }};color:{{ $stTone['color'] }};">
+                                    {!! \App\Support\RsUi::renderIcon($stTone['icon'], 11) !!}
+                                    <span>{{ $s->status_label }}</span>
+                                </span>
+                                <span class="text-xs font-semibold truncate" style="color:var(--rs-text);">{{ $s->target ?? $s->nama_file ?? 'Tanpa target' }}</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]" style="color:var(--rs-text-3);">
+                                <span class="font-mono">{{ $s->model_ai ?: 'Default AI' }}</span>
+                                <span>RAG: <strong class="font-mono" style="color:var(--rs-text-2);">{{ $row['chunks_used'] }} chunk</strong>{{ $row['avg_sim_pct'] !== null ? ' (' . $row['avg_sim_pct'] . '%)' : '' }}</span>
+                                <span>Durasi: <strong class="font-mono" style="color:var(--rs-text-2);">{{ $formatDur($row['duration_sec']) }}</strong></span>
+                                <span>Temuan: <strong class="font-mono" style="color:var(--rs-text-2);">{{ $s->temuan_count }}</strong></span>
+                            </div>
+                        </div>
+
+                        <a href="{{ route('analisis.hasil', $s->id) }}"
+                           class="inline-flex items-center justify-center text-xs font-medium px-3 py-1.5 rounded-md no-underline shrink-0"
+                           style="background:var(--rs-surface-1);border:1px solid var(--rs-border);color:var(--rs-text-2);min-height:34px;">
+                            Lihat detail
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <div class="text-center py-6 text-xs" style="color:var(--rs-text-3);">Belum ada pemindaian AI tersimpan.</div>
+        @endif
     </div>
 
 </div>

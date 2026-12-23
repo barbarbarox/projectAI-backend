@@ -21,12 +21,6 @@ class Temuan extends Model
         'cvss_score',
         'cvss_vector',
         'cvss_penjelasan',
-        // ML Prediction — Pilar 1
-        'ml_predicted_severity',
-        'ml_confidence',
-        'konsensus_severity',
-        'ml_class_probabilities',
-        // ─────────────────────
         'judul',
         'deskripsi',
         'lokasi',
@@ -55,8 +49,6 @@ class Temuan extends Model
         return [
             'is_disensor'            => 'boolean',
             'cvss_score'             => 'float',
-            'ml_confidence'          => 'float',
-            'ml_class_probabilities' => 'array',
             'resolved_at'            => 'datetime',
             'ai_remediasi'           => 'array',
         ];
@@ -73,36 +65,6 @@ class Temuan extends Model
             'sedang'  => 'info',
             'rendah'  => 'secondary',
             default   => 'dark',
-        };
-    }
-
-    /**
-     * Warna badge Bootstrap untuk prediksi ML (English: CRITICAL/HIGH/MEDIUM/LOW).
-     */
-    public function getMlSeverityColorAttribute(): string
-    {
-        return match (strtoupper($this->ml_predicted_severity ?? '')) {
-            'CRITICAL' => 'danger',
-            'HIGH'     => 'warning',
-            'MEDIUM'   => 'info',
-            'LOW'      => 'secondary',
-            'NONE'     => 'light',
-            default    => 'dark',
-        };
-    }
-
-    /**
-     * Warna badge Bootstrap untuk severity konsensus.
-     */
-    public function getKonsensusColorAttribute(): string
-    {
-        return match (strtoupper($this->konsensus_severity ?? '')) {
-            'CRITICAL' => 'danger',
-            'HIGH'     => 'warning',
-            'MEDIUM'   => 'info',
-            'LOW'      => 'secondary',
-            'NONE'     => 'light',
-            default    => 'dark',
         };
     }
 

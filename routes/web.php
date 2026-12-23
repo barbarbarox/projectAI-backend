@@ -82,7 +82,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/api/ai-health', [\App\Http\Controllers\AiHealthController::class, 'check'])->name('api.ai-health');
     Route::get('/api/nvd-health', [\App\Http\Controllers\AiHealthController::class, 'nvdHealth'])->name('api.nvd-health');
-    Route::get('/api/ml-health', [\App\Http\Controllers\AiHealthController::class, 'mlHealth'])->name('api.ml-health');
     Route::get('/api/system-health', [\App\Http\Controllers\AiHealthController::class, 'systemHealth'])->name('api.system-health');
 
     // Profile
@@ -208,9 +207,11 @@ Route::middleware('auth')->group(function () {
     Route::middleware('cek.admin')->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('admin.index');
         Route::get('/kesehatan-sistem', [AdminController::class, 'kesehatanSistem'])->name('admin.kesehatan-sistem');
+        Route::post('/pemeliharaan', [AdminController::class, 'updatePemeliharaan'])->name('admin.pemeliharaan.update');
+        Route::get('/pemeliharaan/pratinjau', [AdminController::class, 'pratinjauPemeliharaan'])->name('admin.pemeliharaan.pratinjau');
         Route::get('/audit-log', [AdminController::class, 'auditLog'])->name('admin.audit-log');
 
-        // Pilar 2 — Benchmark LLM vs ML
+        // Monitoring Kualitas AI & RAG
         Route::get('/benchmark', [\App\Http\Controllers\BenchmarkController::class, 'index'])->name('admin.benchmark');
         Route::get('/benchmark/export-csv', [\App\Http\Controllers\BenchmarkController::class, 'exportCsv'])->name('admin.benchmark.csv');
 

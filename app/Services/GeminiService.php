@@ -80,7 +80,7 @@ Jika ini adalah layar aplikasi RedSim, perhatikan judul di bagian atas halaman a
 - Beranda / Dashboard
 - Pemindai URL (Mode Biasa / Mode Intens / Verifikasi Domain)
 - Hasil Pemindaian URL (Skor Keamanan, Breakdown Skor, SSL/TLS, Security Headers)
-- CVE Intelligence (ML Ensemble Random Forest + XGBoost)
+- CVE Intelligence (AI + RAG CVE Triage, NVD Live, CISA KEV, CVSS v3.1)
 - Threat Hunt by CVE (ASM)
 - Analisis Kode (SAST)
 - Riwayat Scan / Perbandingan Pemindaian

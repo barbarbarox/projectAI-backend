@@ -103,41 +103,6 @@ class AiHealthController extends Controller
     }
 
     /**
-     * Check status ML service Python (FastAPI :5001).
-     */
-    public function mlHealth(): JsonResponse
-    {
-        $mlUrl = config('services.ml_service.url') ?: 'http://127.0.0.1:5001';
-
-        try {
-            $start    = microtime(true);
-            $response = \Illuminate\Support\Facades\Http::timeout(5)->get("{$mlUrl}/health");
-            $ms       = round((microtime(true) - $start) * 1000);
-
-            if ($response->successful()) {
-                $data = $response->json();
-                return response()->json(array_merge($data, [
-                    'response_ms' => $ms,
-                    'url'         => $mlUrl,
-                ]));
-            }
-
-            return response()->json([
-                'status'  => 'error',
-                'message' => "ML Service HTTP {$response->status()}",
-                'url'     => $mlUrl,
-            ], 503);
-        } catch (\Exception $e) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'ML Service tidak berjalan.',
-                'url'     => $mlUrl,
-                'hint'    => 'cd backend/ml_service && .venv/bin/uvicorn main:app --host 127.0.0.1 --port 5001',
-            ], 503);
-        }
-    }
-
-    /**
      * Full system health check — memanggil SystemHealthService->checkAll().
      * Digunakan oleh halaman admin kesehatan sistem via AJAX (refresh live).
      */

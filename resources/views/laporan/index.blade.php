@@ -18,7 +18,7 @@
     {{-- ── Sub-navigasi ──────────────────────────────────── --}}
     <div class="flex items-center justify-between gap-4 flex-wrap pb-3"
          style="border-bottom:1px solid var(--rs-border-subtle);">
-        <nav class="flex items-center gap-1" aria-label="Sub-navigasi">
+        <nav class="flex items-center gap-1 overflow-x-auto max-w-full" aria-label="Sub-navigasi">
             <a href="{{ route('laporan.index') }}"
                class="rs-tab rs-tab-active px-4 py-1.5">Riwayat</a>
             <a href="{{ route('insiden.index') }}"
@@ -104,8 +104,8 @@
 
         {{-- Search & filter --}}
         <form method="GET" action="{{ route('laporan.index') }}"
-              class="flex items-center gap-2 flex-wrap">
-            <div class="relative">
+              class="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto flex-1 sm:flex-initial min-w-0">
+            <div class="relative w-full sm:w-52 min-w-0">
                 <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                      fill="none" stroke="currentColor" viewBox="0 0 24 24"
                      style="color:var(--rs-text-disabled);" aria-hidden="true">
@@ -114,11 +114,11 @@
                 </svg>
                 <input type="text" name="q" value="{{ request('q') }}"
                        placeholder="Cari target…"
-                       class="rs-input pl-8 py-1.5 text-sm w-48"
+                       class="rs-input pl-8 py-1.5 text-sm w-full"
                        aria-label="Cari target">
             </div>
 
-            <select name="status" onchange="this.form.submit()" class="rs-input py-1.5 text-sm"
+            <select name="status" onchange="this.form.submit()" class="rs-input py-1.5 text-sm w-full sm:w-auto"
                     aria-label="Filter status">
                 <option value="">Semua status</option>
                 <option value="selesai"   {{ request('status')==='selesai'   ? 'selected':'' }}>Selesai</option>

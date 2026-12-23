@@ -1,33 +1,76 @@
 @props(['temuan'])
 
 @php
-    // Severity border color helper using CSS custom properties
-    $sevBorder = fn($s) => match(strtolower($s ?? '')) {
-        'kritis','critical' => 'var(--rs-sev-critical)',
-        'tinggi','high'     => 'var(--rs-sev-high)',
-        'sedang','medium'   => 'var(--rs-sev-medium)',
-        'rendah','low'      => 'var(--rs-sev-low)',
-        default             => 'var(--rs-sev-info)',
-    };
-
-    $agreement = $temuan->ml_predicted_severity
-        ? strtolower($temuan->ml_predicted_severity) === match(strtolower($temuan->tingkat_keparahan ?? '')) {
-            'kritis' => 'critical', 'tinggi' => 'high',
-            'sedang' => 'medium',  'rendah' => 'low',
-            default  => strtolower($temuan->tingkat_keparahan ?? '')
-          }
-        : false;
-
-    $llmLabel = match(strtolower($temuan->tingkat_keparahan ?? '')) {
-        'kritis' => 'Critical', 'tinggi' => 'High',
-        'sedang' => 'Medium',  'rendah' => 'Low', 'info' => 'Info',
-        default  => $temuan->tingkat_keparahan ?? '-'
-    };
-
     $cvss     = $temuan->cvss_detail;
     $cvssTone = $cvss['tone'];
     $cvssPct  = min(100, max(0, ((float) $cvss['score'] / 10) * 100));
     $showSummarySeparately = trim((string) $cvss['penjelasan']) !== trim((string) $cvss['summary_id']);
+
+    // Ekstrak referensi standar keamanan (CVE, CWE, CAPEC, MITRE ATT&CK) & rujukan chunk RAG dari scan terkait
+    $stdRefs = [];
+    if (!empty($temuan->cve_id)) {
+        $stdRefs[] = [
+            'dataset' => 'NVD CVE',
+            'code'    => strtoupper(trim($temuan->cve_id)),
+            'url'     => route('analisis.cve-intel') . '?cve=' . urlencode($temuan->cve_id),
+        ];
+    }
+    if (!empty($temuan->cwe_id)) {
+        $cweClean = strtoupper(trim($temuan->cwe_id));
+        $cweNum   = preg_replace('/[^0-9]/', '', $cweClean);
+        $stdRefs[] = [
+            'dataset' => 'CWE',
+            'code'    => $cweClean,
+            'url'     => $cweNum !== '' ? "https://cwe.mitre.org/data/definitions/{$cweNum}.html" : null,
+        ];
+    }
+    if (!empty($temuan->capec_id)) {
+        $capecClean = strtoupper(trim($temuan->capec_id));
+        $capecNum   = preg_replace('/[^0-9]/', '', $capecClean);
+        $stdRefs[] = [
+            'dataset' => 'CAPEC',
+            'code'    => $capecClean,
+            'url'     => $capecNum !== '' ? "https://capec.mitre.org/data/definitions/{$capecNum}.html" : null,
+        ];
+    }
+    if (!empty($temuan->teknik_attck)) {
+        $stdRefs[] = [
+            'dataset' => 'MITRE ATT&CK',
+            'code'    => trim($temuan->teknik_attck),
+            'url'     => null,
+        ];
+    }
+
+    $ragSourceLabels = [
+        'cisa-kev'         => 'CISA KEV',
+        'attck'            => 'MITRE ATT&CK',
+        'cwe'              => 'CWE',
+        'capec'            => 'CAPEC',
+        'owasp-cheatsheet' => 'OWASP',
+        'nvd-cve'          => 'NVD CVE',
+    ];
+    $scanRagRefs = ($temuan->relationLoaded('scan') ? $temuan->scan?->rag_references : null) ?? [];
+    $ragChips = [];
+    if (is_array($scanRagRefs) && count($scanRagRefs) > 0) {
+        $seenRag = [];
+        foreach (array_slice($scanRagRefs, 0, 6) as $ref) {
+            $rawSrc = str_replace('hf:', '', (string) ($ref['source'] ?? 'rag'));
+            $lbl    = $ragSourceLabels[$rawSrc] ?? strtoupper($rawSrc);
+            $sid    = trim((string) ($ref['source_id'] ?? ($ref['title'] ?? '')));
+            $key    = $lbl . '|' . $sid;
+            if (isset($seenRag[$key])) {
+                continue;
+            }
+            $seenRag[$key] = true;
+            $scoreVal = $ref['final_score'] ?? $ref['sem_score'] ?? $ref['score'] ?? null;
+            $ragChips[] = [
+                'label'   => $lbl,
+                'id'      => $sid !== '' ? $sid : $lbl,
+                'score'   => is_numeric($scoreVal) ? (int) round((float) $scoreVal * 100) : null,
+                'excerpt' => mb_substr(trim((string) ($ref['content'] ?? '')), 0, 260),
+            ];
+        }
+    }
 @endphp
 
 <div style="border-radius:var(--rs-r-lg);background:var(--rs-surface-1);border:1px solid var(--rs-border);border-left:3px solid {{ $cvssTone['color'] }};overflow:hidden;" x-data="{ buka: false }">
@@ -55,27 +98,22 @@
             </div>
         </div>
         <div style="display:flex;align-items:center;gap:0.5rem;flex-shrink:0;margin-left:auto;justify-content:flex-end;">
-            {{-- Badge Skor CVSS v3.1 Terpisah (langsung terlihat pada header temuan) --}}
+            {{-- Badge Skor CVSS v3.1 Deterministik (langsung terlihat pada header temuan) --}}
             <span class="rs-cvss-pill rs-tabular"
                   style="background:{{ $cvssTone['bg'] }};color:{{ $cvssTone['text'] }};border:1px solid {{ $cvssTone['border'] }};"
                   title="Skor CVSS v3.1: {{ $cvss['score_formatted'] }}/10.0 ({{ $cvss['severity_id'] }}) — {{ $cvss['vector_string'] }}">
                 {!! \App\Support\RsUi::renderIcon($cvssTone['icon'], 12) !!}
                 <span>CVSS {{ $cvss['score_formatted'] }}</span>
             </span>
-            {{-- ML Badge kecil di header (hanya jika ML ada) --}}
-            @if($temuan->ml_predicted_severity)
-                <x-ml-ensemble-badge :prediction="$temuan->ml_result ?? null" />
-                @if($agreement)
-                    <span class="hidden sm:flex" style="align-items:center;gap:0.25rem;font-size:0.625rem;color:var(--rs-success);font-weight:500;">
-                        <svg style="width:0.75rem;height:0.75rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                        Sepakat
-                    </span>
-                @else
-                    <span class="hidden sm:flex" style="align-items:center;gap:0.25rem;font-size:0.625rem;color:var(--rs-warning);font-weight:500;">
-                        <svg style="width:0.75rem;height:0.75rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
-                        Berbeda
-                    </span>
-                @endif
+            @if(count($stdRefs) > 0 || count($ragChips) > 0)
+            <span class="hidden sm:inline-flex"
+                  style="align-items:center;gap:0.25rem;padding:0.125rem 0.5rem;border-radius:var(--rs-r-xs);font-size:0.6875rem;color:var(--rs-text-2);background:var(--rs-surface-2);border:1px solid var(--rs-border);font-weight:500;"
+                  title="Didukung rujukan standar keamanan & basis pengetahuan RAG">
+                <svg style="width:0.75rem;height:0.75rem;color:var(--rs-text-3);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+                <span>{{ count($ragChips) > 0 ? 'RAG · ' . count($ragChips) : count($stdRefs) . ' Rujukan' }}</span>
+            </span>
             @endif
             <svg class="w-4 h-4 shrink-0 transition-transform duration-200" width="16" height="16" style="color:var(--rs-text-3);" :class="buka ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 9l-7 7-7-7"/></svg>
         </div>
@@ -287,120 +325,70 @@
         {{-- ══════════════════════════════ END PENILAIAN CVSS v3.1 ══════════════════════════════ --}}
 
         {{-- ══════════════════════════════════════════════════════
-             ML VERDICT CARD — Pilar 1: LLM vs Ensemble ML
-             Hanya muncul jika ML service sudah mengembalikan hasil
+             RUJUKAN STANDAR KEAMANAN & SUMBER PENGETAHUAN RAG
+             Menampilkan ID CWE, CAPEC, CVE, ATT&CK + chunk RAG dasar temuan
              ══════════════════════════════════════════════════════ --}}
-        @if($temuan->ml_predicted_severity)
-        <div style="border-radius:var(--rs-r-lg);border:1px solid var(--rs-border);background:var(--rs-surface-2);padding:1rem;display:flex;flex-direction:column;gap:0.75rem;">
-
-            {{-- Header ML Card --}}
+        @if(count($stdRefs) > 0 || count($ragChips) > 0)
+        <div style="border-radius:var(--rs-r-lg);border:1px solid var(--rs-border);background:var(--rs-surface-2);padding:0.875rem 1rem;display:flex;flex-direction:column;gap:0.75rem;"
+             x-data="{ activeRag: null }">
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.375rem;">
                 <div style="display:flex;align-items:center;gap:0.5rem;">
-                    <div style="width:1.5rem;height:1.5rem;border-radius:var(--rs-r-sm);background:color-mix(in srgb,var(--rs-red-400) 12%,transparent);border:1px solid color-mix(in srgb,var(--rs-red-400) 25%,transparent);display:flex;align-items:center;justify-content:center;">
-                        <svg style="width:0.875rem;height:0.875rem;color:var(--rs-red-400);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
-                    </div>
-                    <span style="font-size:0.75rem;font-weight:600;color:var(--rs-text-2);">Hybrid AI Verdict</span>
+                    <svg style="width:0.9375rem;height:0.9375rem;color:var(--rs-text-2);flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                    <span style="font-size:0.75rem;font-weight:600;color:var(--rs-text);">Rujukan Standar &amp; Sumber Pengetahuan (RAG)</span>
                 </div>
-                <span style="font-size:0.625rem;color:var(--rs-text-3);">Ensemble ML (RF+XGB) · 150K NVD CVE</span>
+                <span style="font-size:0.6875rem;color:var(--rs-text-3);">
+                    {{ count($ragChips) > 0 ? 'Dual-RAG · ' . count($ragChips) . ' rujukan aktif' : 'Standar Industri Keamanan' }}
+                </span>
             </div>
 
-            {{-- LLM vs ML columns --}}
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.75rem;">
-                {{-- LLM --}}
-                <div style="border-radius:var(--rs-r-md);padding:0.75rem;background:var(--rs-surface-3);border:1px solid var(--rs-border);">
-                    <div style="display:flex;align-items:center;gap:0.375rem;margin-bottom:0.375rem;">
-                        <svg style="width:0.75rem;height:0.75rem;color:var(--rs-text-3);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-3 3-3-3z"/></svg>
-                        <span style="font-size:0.625rem;font-weight:600;color:var(--rs-text-3);">LLM Assessment</span>
-                    </div>
-                    <div style="font-size:1rem;font-weight:bold;color:{{ $sevBorder($temuan->tingkat_keparahan) }};">{{ $llmLabel }}</div>
-                    <div style="font-size:0.625rem;color:var(--rs-text-3);margin-top:0.125rem;">Gemini / Groq</div>
-                </div>
-
-                {{-- ML Model --}}
-                <div style="border-radius:var(--rs-r-md);padding:0.75rem;background:var(--rs-surface-3);border:1px solid var(--rs-border);">
-                    <div style="display:flex;align-items:center;gap:0.375rem;margin-bottom:0.375rem;">
-                        <svg style="width:0.75rem;height:0.75rem;color:var(--rs-success);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3l14 9-14 9V3z"/></svg>
-                        <span style="font-size:0.625rem;font-weight:600;color:var(--rs-text-3);">ML Model (RF)</span>
-                    </div>
-                    <div style="font-size:1rem;font-weight:bold;color:{{ $sevBorder($temuan->ml_predicted_severity) }};">{{ $temuan->ml_predicted_severity }}</div>
-                    <div style="font-size:0.625rem;color:var(--rs-text-3);margin-top:0.125rem;">
-                        Confidence: {{ number_format(($temuan->ml_confidence ?? 0) * 100, 1) }}%
-                    </div>
-                </div>
-            </div>
-
-            {{-- Confidence Bar --}}
-            @if($temuan->ml_confidence)
-            <div style="display:flex;flex-direction:column;gap:0.25rem;">
-                <div style="display:flex;justify-content:space-between;font-size:0.625rem;color:var(--rs-text-3);">
-                    <span>Model Confidence</span>
-                    <span style="font-weight:600;color:{{ $temuan->ml_confidence >= 0.8 ? 'var(--rs-success)' : ($temuan->ml_confidence >= 0.6 ? 'var(--rs-warning)' : 'var(--rs-danger)') }};">
-                        {{ number_format($temuan->ml_confidence * 100, 1) }}%
-                    </span>
-                </div>
-                <div style="height:0.375rem;width:100%;background:var(--rs-surface-3);border-radius:9999px;overflow:hidden;">
-                    <div style="height:100%;border-radius:9999px;transition:width 0.7s;width:{{ number_format($temuan->ml_confidence * 100, 1) }}%;background:{{ $temuan->ml_confidence >= 0.8 ? 'var(--rs-success)' : ($temuan->ml_confidence >= 0.6 ? 'var(--rs-warning)' : 'var(--rs-danger)') }};"></div>
-                </div>
-            </div>
-            @endif
-
-            {{-- Probability distribution (mini bar chart) --}}
-            @if($temuan->ml_class_probabilities && is_array($temuan->ml_class_probabilities))
-            <div style="display:flex;flex-direction:column;gap:0.375rem;">
-                <span style="font-size:0.625rem;color:var(--rs-text-3);font-weight:600;">Distribusi Probabilitas</span>
-                @php
-                    $probSevColors = [
-                        'CRITICAL' => 'var(--rs-sev-critical)',
-                        'HIGH'     => 'var(--rs-sev-high)',
-                        'MEDIUM'   => 'var(--rs-sev-medium)',
-                        'LOW'      => 'var(--rs-sev-low)',
-                        'NONE'     => 'var(--rs-text-disabled)',
-                    ];
-                    $probs = $temuan->ml_class_probabilities;
-                    arsort($probs);
-                @endphp
-                @foreach($probs as $kelas => $prob)
-                @php $pct = round($prob * 100, 1); @endphp
-                @if($pct > 0.5)
-                <div style="display:flex;align-items:center;gap:0.5rem;">
-                    <span style="font-size:0.625rem;color:var(--rs-text-3);width:4rem;flex-shrink:0;">{{ $kelas }}</span>
-                    <div style="flex:1;height:0.25rem;background:var(--rs-surface-3);border-radius:9999px;overflow:hidden;">
-                        <div style="height:100%;border-radius:9999px;background:{{ $probSevColors[$kelas] ?? 'var(--rs-text-disabled)' }};width:{{ $pct }}%;opacity:{{ $kelas === $temuan->ml_predicted_severity ? '1' : '0.45' }};"></div>
-                    </div>
-                    <span style="font-size:0.625rem;width:2.25rem;text-align:right;flex-shrink:0;{{ $kelas === $temuan->ml_predicted_severity ? 'color:var(--rs-text);font-weight:600;' : 'color:var(--rs-text-3);' }}">
-                        {{ $pct }}%
-                    </span>
-                </div>
-                @endif
+            @if(count($stdRefs) > 0)
+            <div style="display:flex;flex-wrap:wrap;gap:0.375rem;">
+                @foreach($stdRefs as $ref)
+                    @if(!empty($ref['url']))
+                        <a href="{{ $ref['url'] }}" target="_blank" rel="noopener noreferrer"
+                           style="display:inline-flex;align-items:center;gap:0.375rem;padding:0.25rem 0.5rem;border-radius:var(--rs-r-xs);background:var(--rs-surface-1);border:1px solid var(--rs-border);font-size:0.75rem;text-decoration:none;color:var(--rs-text);">
+                            <span style="color:var(--rs-text-3);font-weight:500;">{{ $ref['dataset'] }}</span>
+                            <span class="font-mono" style="font-weight:600;">{{ $ref['code'] }}</span>
+                        </a>
+                    @else
+                        <span style="display:inline-flex;align-items:center;gap:0.375rem;padding:0.25rem 0.5rem;border-radius:var(--rs-r-xs);background:var(--rs-surface-1);border:1px solid var(--rs-border);font-size:0.75rem;color:var(--rs-text);">
+                            <span style="color:var(--rs-text-3);font-weight:500;">{{ $ref['dataset'] }}</span>
+                            <span class="font-mono" style="font-weight:600;overflow-wrap:anywhere;">{{ $ref['code'] }}</span>
+                        </span>
+                    @endif
                 @endforeach
             </div>
             @endif
 
-            {{-- Konsensus footer --}}
-            <div style="display:flex;align-items:center;justify-content:space-between;padding-top:0.5rem;border-top:1px solid var(--rs-border);">
-                <div style="display:flex;align-items:center;gap:0.5rem;">
-                    @if($agreement)
-                        <div style="display:flex;align-items:center;gap:0.375rem;color:var(--rs-success);font-size:0.75rem;font-weight:500;">
-                            <svg style="width:0.875rem;height:0.875rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            LLM &amp; ML Sepakat
-                        </div>
-                    @else
-                        <div style="display:flex;align-items:center;gap:0.375rem;color:var(--rs-warning);font-size:0.75rem;font-weight:500;">
-                            <svg style="width:0.875rem;height:0.875rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
-                            Prediksi Berbeda
-                        </div>
-                    @endif
+            @if(count($ragChips) > 0)
+            <div style="display:flex;flex-direction:column;gap:0.5rem;padding-top:0.5rem;border-top:1px solid var(--rs-border-subtle);">
+                <span style="font-size:0.6875rem;color:var(--rs-text-3);">Dokumen RAG yang mendasari analisis (klik untuk melihat kutipan):</span>
+                <div style="display:flex;flex-wrap:wrap;gap:0.375rem;">
+                    @foreach($ragChips as $rIdx => $rc)
+                    <button type="button"
+                            @click="activeRag = (activeRag === {{ $rIdx }} ? null : {{ $rIdx }})"
+                            style="display:inline-flex;align-items:center;gap:0.375rem;padding:0.25rem 0.5rem;border-radius:var(--rs-r-xs);background:var(--rs-surface-1);border:1px solid var(--rs-border);font-size:0.75rem;color:var(--rs-text-2);cursor:pointer;">
+                        <span style="font-weight:600;color:var(--rs-text);">{{ $rc['label'] }}</span>
+                        <span class="font-mono" style="color:var(--rs-text-3);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $rc['id'] }}</span>
+                        @if($rc['score'] !== null)
+                            <span class="font-mono" style="font-size:0.6875rem;color:var(--rs-success);">{{ $rc['score'] }}%</span>
+                        @endif
+                    </button>
+                    @endforeach
                 </div>
-                @if($temuan->konsensus_severity)
-                <div style="display:flex;align-items:center;gap:0.375rem;">
-                    <span style="font-size:0.625rem;color:var(--rs-text-3);">Konsensus:</span>
-                    <x-rs-severity-chip :severity="$temuan->konsensus_severity" />
+                @foreach($ragChips as $rIdx => $rc)
+                <div x-show="activeRag === {{ $rIdx }}" style="display:none;padding:0.625rem 0.75rem;border-radius:var(--rs-r-sm);background:var(--rs-surface-1);border:1px solid var(--rs-border);font-size:0.75rem;line-height:1.55;color:var(--rs-text-2);overflow-wrap:anywhere;">
+                    <div style="font-weight:600;color:var(--rs-text);margin-bottom:0.25rem;">{{ $rc['label'] }} — {{ $rc['id'] }}</div>
+                    {{ $rc['excerpt'] ?: 'Kutipan ringkas tidak tersedia.' }}
                 </div>
-                @endif
+                @endforeach
             </div>
+            @endif
         </div>
         @endif
-        {{-- ══════════════════════════════ END ML VERDICT CARD ══════════════════════════════ --}}
+        {{-- ══════════════════════════════ END RUJUKAN STANDAR & RAG ══════════════════════════════ --}}
 
         @if($temuan->kode_rentan || $temuan->kode_aman)
         <div style="display:grid;gap:0.75rem;" class="md:grid-cols-2">
@@ -685,6 +673,9 @@
                 },
 
                 async generate(regenerate = false) {
+                    if ((!this.hasCache || regenerate) && window.rsRequireAiConfig && !window.rsRequireAiConfig('AI Fix / Panduan Remediasi')) {
+                        return;
+                    }
                     this.loading  = true;
                     this.errorMsg = '';
 
@@ -1078,7 +1069,7 @@
 /* ── Grid ── */
 .ev-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
     gap: 10px;
 }
 .ev-item {
@@ -1261,7 +1252,7 @@
 }
 .rs-cvss-subscores {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
     gap: 0.5rem;
     margin-top: 0.75rem;
     padding-top: 0.625rem;

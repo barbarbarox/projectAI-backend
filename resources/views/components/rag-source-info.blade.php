@@ -125,7 +125,7 @@
     {{-- ── State 3: RAG with refs ── --}}
     @else
         {{-- Stats row --}}
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">
+        <div class="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5 mb-4">
             <div style="
                 background:var(--rs-surface-2);border:1px solid var(--rs-border);
                 border-radius:var(--rs-r-md);padding:12px;text-align:center;

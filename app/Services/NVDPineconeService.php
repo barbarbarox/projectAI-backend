@@ -134,27 +134,28 @@ class NVDPineconeService
     }
 
     /**
-     * Embed teks via ML service Python lokal (multilingual-e5-base, 768-dim).
+     * Embed teks via layanan Embedding lokal (intfloat/multilingual-e5-base, 768-dim)
+     * untuk query dense index RAG #2 (redsim-nvd-cve).
      *
      * @param string $text
-     * @return float[]|null  null jika gagal
+     * @return float[]|null  null jika layanan embedding lokal tidak aktif
      */
-    protected function embedViaMLService(string $text): ?array
+    protected function embedViaEmbeddingService(string $text): ?array
     {
-        if (!config('services.ml_service.enabled', true)) {
+        if (!config('services.embedding_service.enabled', true)) {
             return null;
         }
 
-        if (self::$embedUnavailable || Cache::get('nvd_ml_embed_unavailable')) {
+        if (self::$embedUnavailable || Cache::get('nvd_embed_service_unavailable')) {
             return null;
         }
 
-        $mlServiceUrl = config('services.ml_service.url') ?: env('ML_SERVICE_URL', 'http://127.0.0.1:5001');
+        $embedUrl = config('services.embedding_service.url') ?: env('EMBEDDING_SERVICE_URL', 'http://127.0.0.1:5001');
 
         try {
             $response = Http::connectTimeout(1.5)
                 ->timeout(2.5)
-                ->post("{$mlServiceUrl}/embed", [
+                ->post("{$embedUrl}/embed", [
                     'text'   => $text,
                     'prefix' => 'query',   // "query: " prefix untuk multilingual-e5
                 ]);
@@ -165,14 +166,14 @@ class NVDPineconeService
 
             if ($response->status() === 503) {
                 self::$embedUnavailable = true;
-                Cache::put('nvd_ml_embed_unavailable', true, 45);
+                Cache::put('nvd_embed_service_unavailable', true, 45);
             }
-            Log::warning("[NVD Pinecone] ML embed error: {$response->status()}");
+            Log::warning("[NVD Pinecone] Embedding service error: {$response->status()}");
             return null;
         } catch (\Exception $e) {
             self::$embedUnavailable = true;
-            Cache::put('nvd_ml_embed_unavailable', true, 45);
-            Log::warning("[NVD Pinecone] ML embed failed: " . $e->getMessage());
+            Cache::put('nvd_embed_service_unavailable', true, 45);
+            Log::warning("[NVD Pinecone] Embedding service tidak terjangkau: " . $e->getMessage());
             return null;
         }
     }
@@ -193,7 +194,7 @@ class NVDPineconeService
             return ['status' => 'cached', 'matches' => $cached];
         }
 
-        $vector = $this->embedViaMLService($queryText);
+        $vector = $this->embedViaEmbeddingService($queryText);
         if (!$vector) {
             return ['status' => 'unavailable', 'matches' => []];
         }

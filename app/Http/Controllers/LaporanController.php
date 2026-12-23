@@ -25,6 +25,7 @@ class LaporanController extends Controller
 
         SimulasiScenarioEnsureService::ensureForScan($scan);
         $scan->load(['temuan.evidence', 'temuan.simulasiSerangan', 'simulasiSerangan.temuan']);
+        $scan->temuan->each(fn ($t) => $t->setRelation('scan', $scan));
 
         // Jika scan tipe log, gunakan view khusus
         if ($scan->tipe_scan === 'url' && in_array($scan->mode_scan, ['biasa', 'intens'])) {
@@ -75,6 +76,7 @@ class LaporanController extends Controller
 
         SimulasiScenarioEnsureService::ensureForScan($scan);
         $scan->load(['temuan.evidence', 'temuan.simulasiSerangan', 'simulasiSerangan.temuan']);
+        $scan->temuan->each(fn ($t) => $t->setRelation('scan', $scan));
 
         // Redirect URL scans ke hasil-url view
         if ($scan->tipe_scan === 'url' && in_array($scan->mode_scan, ['biasa', 'intens'])) {

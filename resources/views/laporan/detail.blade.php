@@ -59,6 +59,7 @@
         @if($isUrlScan)
         <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
             <button @click="
+                    if (window.rsRequireAiConfig && !window.rsRequireAiConfig('Analisis Ulang AI')) { return; }
                     retrying = true; errMsg = '';
                     fetch('{{ route('laporan.retry-ai', $scan->id) }}', {
                         method: 'POST',

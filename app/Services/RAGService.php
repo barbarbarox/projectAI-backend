@@ -223,7 +223,10 @@ class RAGService
 
         // Hitung rata-rata similarity score dari semua chunks yang digunakan
         $avgSimilarity = null;
-        $allScores = array_filter(array_map(fn($c) => $c['score'] ?? null, $finalChunks));
+        $allScores = array_values(array_filter(
+            array_map(fn($c) => $c['final_score'] ?? $c['sem_score'] ?? $c['score'] ?? null, $finalChunks),
+            fn($s) => is_numeric($s) && (float) $s > 0
+        ));
         if (!empty($allScores)) {
             $avgSimilarity = round(array_sum($allScores) / count($allScores), 3);
         }
@@ -292,7 +295,10 @@ class RAGService
 
             // Hitung metadata eksperimen setelah semua chunks terkumpul
             $ragChunksUsed = count($allChunks);
-            $allScores = array_filter(array_map(fn($c) => $c['score'] ?? null, $allChunks));
+            $allScores = array_values(array_filter(
+                array_map(fn($c) => $c['final_score'] ?? $c['sem_score'] ?? $c['score'] ?? null, $allChunks),
+                fn($s) => is_numeric($s) && (float) $s > 0
+            ));
             if (!empty($allScores)) {
                 $ragAvgSimilarity = round(array_sum($allScores) / count($allScores), 3);
             }

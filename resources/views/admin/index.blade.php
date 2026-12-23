@@ -8,9 +8,46 @@
 <div class="w-full max-w-7xl mx-auto space-y-6 min-w-0">
 
     {{-- Heading --}}
-    <div>
-        <h1 class="font-semibold tracking-tight" style="font-size:clamp(22px,1.2rem+0.8vw,28px);color:var(--rs-text);">Dashboard Admin</h1>
-        <p class="text-sm mt-1" style="color:var(--rs-text-2);">Pantau aktivitas pengguna, pemindaian, dan kesehatan layanan platform RedSim.</p>
+    <div class="flex items-start justify-between flex-wrap gap-3">
+        <div>
+            <h1 class="font-semibold tracking-tight" style="font-size:clamp(22px,1.2rem+0.8vw,28px);color:var(--rs-text);">Dashboard Admin</h1>
+            <p class="text-sm mt-1" style="color:var(--rs-text-2);">Pantau aktivitas pengguna, pemindaian, dan kesehatan layanan platform RedSim.</p>
+        </div>
+    </div>
+
+    {{-- Strip Status Mode Pemeliharaan --}}
+    @php $maintActive = (bool) ($maintenance['enabled'] ?? false); @endphp
+    <div class="rs-panel p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0"
+         style="{{ $maintActive ? 'border-color:var(--rs-warning-border);' : '' }}">
+        <div class="flex items-start sm:items-center gap-3 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5 sm:mt-0"
+                  style="background:{{ $maintActive ? 'var(--rs-warning)' : 'var(--rs-success)' }};"
+                  aria-hidden="true"></span>
+            <div class="min-w-0">
+                <p class="text-sm font-semibold" style="color:var(--rs-text);">
+                    {{ $maintActive ? 'Mode pemeliharaan sedang aktif' : 'Status akses publik: Normal (terbuka)' }}
+                </p>
+                <p class="text-xs mt-0.5" style="color:var(--rs-text-2);">
+                    {{ $maintActive
+                        ? 'Landing page dan seluruh fitur pengguna biasa ditutup. Akun Admin tetap dapat mengakses penuh.'
+                        : 'Seluruh halaman publik dan fitur pengguna aktif seperti biasa.' }}
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <a href="{{ route('admin.pemeliharaan.pratinjau') }}" target="_blank" rel="noopener"
+               class="inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium rounded-md no-underline"
+               style="background:var(--rs-surface-2);border:1px solid var(--rs-border);color:var(--rs-text-2);min-height:36px;">
+                Pratinjau
+            </a>
+            <a href="{{ route('admin.kesehatan-sistem') }}"
+               class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-medium rounded-md no-underline"
+               style="{{ $maintActive
+                    ? 'background:var(--rs-warning-bg);border:1px solid var(--rs-warning-border);color:var(--rs-warning);'
+                    : 'background:var(--rs-surface-2);border:1px solid var(--rs-border);color:var(--rs-text);' }}min-height:36px;">
+                {{ $maintActive ? 'Kelola / Nonaktifkan' : 'Atur pemeliharaan' }}
+            </a>
+        </div>
     </div>
 
     {{-- Stats Row (2 kolom di ponsel, 4 di desktop) --}}

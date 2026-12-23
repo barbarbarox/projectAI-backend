@@ -114,7 +114,7 @@ class AuthController extends Controller
             // Kirim notifikasi login via WhatsApp (async, tidak block response)
             $this->kirimNotifikasiLogin($user, 'Email & Password');
 
-            return redirect()->intended('/dashboard');
+            return redirect()->intended('/dashboard')->with('just_authenticated', true);
         }
 
         return back()->withErrors(['email' => 'Email atau kata sandi salah.'])->onlyInput('email');
@@ -338,7 +338,7 @@ class AuthController extends Controller
         // Kirim notifikasi login
         $this->kirimNotifikasiLogin($user, 'WhatsApp (Tanpa OTP)');
 
-        return redirect('/dashboard')->with('success', 'Berhasil masuk.');
+        return redirect('/dashboard')->with('success', 'Berhasil masuk.')->with('just_authenticated', true);
     }
 
     public function formVerifikasiOtp(Request $request)
@@ -397,7 +397,7 @@ class AuthController extends Controller
         // Kirim notifikasi login via WhatsApp
         $this->kirimNotifikasiLogin($user, 'OTP WhatsApp');
 
-        return redirect('/dashboard');
+        return redirect('/dashboard')->with('just_authenticated', true);
     }
 
     // ========== GOOGLE OAUTH ==========
@@ -502,7 +502,7 @@ class AuthController extends Controller
                 ]);
 
                 $this->kirimNotifikasiLogin($user, 'Google OAuth');
-                return redirect('/dashboard');
+                return redirect('/dashboard')->with('just_authenticated', true);
             }
 
             // Jika user sudah punya WA tapi belum diverifikasi

@@ -829,3 +829,75 @@ html[data-theme="light"] .text-blue-400,
 html[data-theme="light"] .text-cyan-400 {
     color: var(--rs-info) !important;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   KETAHANAN LAYOUT RESPONSIF GLOBAL (Mobile-First, 320px - 2560px)
+   Mencegah overflow horizontal, form terpotong, dan kontrol terlalu kecil
+   ═══════════════════════════════════════════════════════════════════════════ */
+#main-content {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+#main-content img,
+#main-content video,
+#main-content canvas,
+#main-content iframe {
+    max-width: 100%;
+}
+
+#main-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+#main-content select,
+#main-content textarea {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.rs-table-wrap,
+#main-content .overflow-x-auto {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 767.98px) {
+    #main-content .rs-panel,
+    #main-content .rs-panel-highlight {
+        padding: 16px;
+    }
+
+    #main-content .rs-panel.p-0 {
+        padding: 0;
+    }
+
+    #main-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+    #main-content select,
+    #main-content textarea {
+        font-size: 16px;
+    }
+
+    .rs-toast-container {
+        left: 12px;
+        right: 12px;
+        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .rs-toast {
+        min-width: 0;
+        max-width: 100%;
+        width: 100%;
+    }
+}
+
+@media (pointer: coarse) {
+    .btn-primary,
+    .btn-secondary,
+    .btn-security,
+    .btn-ai {
+        min-height: 44px;
+    }
+
+    .btn-ghost {
+        min-height: 40px;
+    }
+}

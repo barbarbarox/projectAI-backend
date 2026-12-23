@@ -160,7 +160,7 @@
                 <span style="color:{{ $c }};font-weight:600;opacity:.7">{{ $lbl }}</span>
                 <div class="flex items-center gap-3">
                     @php $pctB2=$totalB>0?($countB[$k]/$totalB*100):0; $diffK=$countA[$k]-$countB[$k]; @endphp
-                    <div class="h-2 rounded-full overflow-hidden" style="width:100px;background:var(--rs-surface-2)"><div class="h-2 rounded-full" style="width:{{ $pctB2 }}%;background:{{ $c }};opacity:.55"></div></div>
+                    <div class="h-2 rounded-full overflow-hidden w-16 sm:w-24" style="background:var(--rs-surface-2)"><div class="h-2 rounded-full" style="width:{{ $pctB2 }}%;background:{{ $c }};opacity:.55"></div></div>
                     <span class="font-bold" style="color:var(--rs-text-3);min-width:24px;text-align:right">{{ $countB[$k] }}</span>
                     @if($diffK<0)<span class="text-xs" style="color:var(--rs-success)">▼{{ abs($diffK) }}</span>@elseif($diffK>0)<span class="text-xs" style="color:var(--rs-red-300)">▲{{ $diffK }}</span>@endif
                 </div>
@@ -176,7 +176,8 @@
     {{-- Metrik Kunci --}}
     <div class="compare-card mb-6">
         <div class="text-xs font-bold mb-4" style="color:var(--rs-text-2);letter-spacing:1px">PERBANDINGAN METRIK KUNCI</div>
-        <table style="width:100%;border-collapse:collapse">
+        <div class="overflow-x-auto">
+        <table style="width:100%;min-width:520px;border-collapse:collapse">
             <thead><tr style="border-bottom:1px solid var(--rs-border-strong)">
                 <th class="text-left py-2 px-3 text-xs font-semibold" style="color:var(--rs-text-3)">METRIK</th>
                 <th class="text-center py-2 px-3 text-xs font-semibold" style="color:var(--rs-red-400)">SCAN TERPILIH</th>
@@ -233,6 +234,7 @@
             @endforeach
             </tbody>
         </table>
+        </div>
     </div>
 
     {{-- Temuan Kritis Side-by-Side --}}

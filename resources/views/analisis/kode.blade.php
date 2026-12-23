@@ -409,7 +409,10 @@
 
             {{-- Aksi utama (lengket di bawah pada layar kecil) --}}
             <div class="ak-action">
-                <button type="submit" class="btn-primary ak-submit" :disabled="!canSubmit">
+                <button type="submit"
+                        @click="if (modeAi === 'dengan_ai' && window.rsRequireAiConfig && !window.rsRequireAiConfig('Analisis Kode berbasis AI')) { $event.preventDefault(); }"
+                        class="btn-primary ak-submit"
+                        :disabled="!canSubmit">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" x-show="!submitting">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
@@ -494,7 +497,7 @@
   font-size: 12px; font-weight: 500; white-space: nowrap;
 }
 .analisis-kode .ak-quota {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px;
   padding: 7px 14px;
   background: var(--rs-surface-2);
   border: 1px solid var(--rs-border);
@@ -679,8 +682,8 @@
   padding: 10px 14px; border: 1px solid; border-radius: var(--rs-r-sm);
 }
 .analisis-kode .ak-status-text {
-  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: var(--rs-font-mono); font-size: 12px;
+  flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere;
+  font-family: var(--rs-font-mono); font-size: 12px; line-height: 1.45;
 }
 .analisis-kode .ak-status-state { flex-shrink: 0; font-size: 11px; font-weight: 600; }
 
@@ -748,11 +751,29 @@
 .analisis-kode .ak-action-note { margin: 0; text-align: center; font-size: 11px; line-height: 1.5; color: var(--rs-text-4); }
 @media (max-width: 1023.98px) {
   .analisis-kode .ak-action {
-    position: sticky; bottom: 0; z-index: 20;
-    margin-inline: calc(-1 * clamp(16px, 2vw, 28px));
-    padding: 10px calc(clamp(16px, 2vw, 28px) + 64px) calc(10px + env(safe-area-inset-bottom)) clamp(16px, 2vw, 28px);
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin-inline: calc(-1 * clamp(14px, 2vw, 28px));
+    padding: 12px clamp(14px, 2vw, 28px) calc(12px + env(safe-area-inset-bottom));
     background: var(--rs-surface-1);
     border-top: 1px solid var(--rs-border);
+  }
+}
+@media (max-width: 767.98px) {
+  .analisis-kode {
+    padding: 14px;
+    border-radius: var(--rs-r-md);
+  }
+  .analisis-kode .ak-action {
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    margin-inline: -14px;
+    padding: 10px 14px;
+  }
+}
+@media (max-height: 500px) and (max-width: 1279px) {
+  .analisis-kode .ak-action {
+    bottom: 0;
   }
 }
 

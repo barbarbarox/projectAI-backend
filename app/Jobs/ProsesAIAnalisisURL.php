@@ -10,8 +10,8 @@ use App\Models\SimulasiSerangan;
 use App\Jobs\GenerateAiFixTemuan;
 use App\Services\RAGService;
 use App\Services\CvssCalculatorService;
-use App\Services\MLPredictionService;
 use App\Services\SimulasiScenarioEnsureService;
+use App\Traits\NotifyScanComplete;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Log;
 
 class ProsesAIAnalisisURL implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, NotifyScanComplete;
 
     public int $tries = 2;
     public int $timeout = 180;
@@ -31,7 +31,7 @@ class ProsesAIAnalisisURL implements ShouldQueue
         $this->onQueue('default');
     }
 
-    public function handle(RAGService $ragService, MLPredictionService $mlService): void
+    public function handle(RAGService $ragService): void
     {
         try {
             $dataMentah = $this->scan->data_mentah ?? [];
@@ -206,7 +206,7 @@ TUGAS;
                 $teknis = implode("\n", array_map(fn($t) => is_array($t) ? json_encode($t) : (string)$t, $teknis));
             }
 
-            $this->scan->update(['progress_step' => 'Menyimpan Temuan & Prediksi ML...', 'progress_persen' => 94, 'pipeline_stage' => 6]);
+            $this->scan->update(['progress_step' => 'Menyimpan Temuan & Kalkulasi CVSS v3.1...', 'progress_persen' => 94, 'pipeline_stage' => 6]);
 
             // Bersihkan temuan & simulasi lama lalu simpan hasil baru SEBELUM status = 'selesai'
             $this->scan->temuan()->delete();
@@ -223,23 +223,16 @@ TUGAS;
                     }
                 }
 
-                $mlResult = $mlService->predict($t);
                 $cvssData = CvssCalculatorService::resolveFromRawFinding($t);
 
                 $temuan = Temuan::create(array_merge(
                     ['scan_id' => $this->scan->id],
                     array_intersect_key($t, array_flip([
                         'tipe','tingkat_keparahan','judul','deskripsi','lokasi','nomor_baris',
-                        'kode_rentan','kode_aman','cve_id','cwe_id','teknik_attck',
+                        'kode_rentan','kode_aman','cve_id','cwe_id','capec_id','teknik_attck',
                         'remediasi','estimasi_usaha','tingkat_kepercayaan',
                     ])),
-                    $cvssData,
-                    [
-                        'ml_predicted_severity'   => $mlResult['ml_predicted_severity'] ?? null,
-                        'ml_confidence'           => $mlResult['ml_confidence'] ?? null,
-                        'konsensus_severity'      => $mlResult['konsensus'] ?? null,
-                        'ml_class_probabilities'  => $mlResult['class_probabilities'] ?? null,
-                    ]
+                    $cvssData
                 ));
 
                 $createdTemuanIds[] = $temuan->id;
@@ -273,6 +266,8 @@ TUGAS;
                 'confidence_score'    => $hasil['confidence_score'] ?? null,
                 'skor_keamanan'       => $hasil['skor_keamanan'] ?? $this->scan->skor_keamanan,
                 'rag_references'      => $hasil['rag_references'] ?? null,
+                'rag_chunks_used'     => $hasil['_experiment_meta']['rag_chunks_used'] ?? null,
+                'rag_avg_similarity'  => $hasil['_experiment_meta']['rag_avg_similarity'] ?? null,
                 'progress_step'       => 'Selesai!',
                 'progress_persen'     => 100,
                 'pipeline_stage'      => 6,
@@ -295,6 +290,8 @@ TUGAS;
                 'ip_address'  => null,
                 'user_agent'  => 'Queue Worker',
             ]);
+
+            $this->notifyCriticalFindingsViaWa($this->scan, $createdTemuanModels);
 
         } catch (\Exception $e) {
             Log::error("AI Analisis URL gagal at " . $e->getFile() . ":" . $e->getLine() . ": " . $e->getMessage() . "\n" . $e->getTraceAsString());

@@ -167,10 +167,29 @@
 .fs-root .fs-note { margin: 0; text-align: center; font-size: 11px; line-height: 1.5; color: var(--rs-text-4); }
 @media (max-width: 1023.98px) {
   .fs-root .fs-action {
-    position: sticky; bottom: 0; z-index: 20;
-    margin-inline: calc(-1 * clamp(16px, 2vw, 28px));
-    padding: 10px calc(clamp(16px, 2vw, 28px) + 64px) calc(10px + env(safe-area-inset-bottom)) clamp(16px, 2vw, 28px);
-    background: var(--rs-surface-1); border-top: 1px solid var(--rs-border);
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin-inline: calc(-1 * clamp(14px, 2vw, 28px));
+    padding: 12px clamp(14px, 2vw, 28px) calc(12px + env(safe-area-inset-bottom));
+    background: var(--rs-surface-1);
+    border-top: 1px solid var(--rs-border);
+  }
+}
+@media (max-width: 767.98px) {
+  .fs-root {
+    padding: 14px;
+    border-radius: var(--rs-r-md);
+  }
+  .fs-root .fs-action {
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    margin-inline: -14px;
+    padding: 10px 14px;
+  }
+}
+@media (max-height: 500px) and (max-width: 1279px) {
+  .fs-root .fs-action {
+    bottom: 0;
   }
 }
 

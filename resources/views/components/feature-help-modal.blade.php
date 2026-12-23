@@ -18,14 +18,14 @@
      x-cloak
      @open-help.window="openModal($event.detail.feature)"
      @keydown.escape.window="close()"
-     class="fixed inset-0 z-[999] flex items-center justify-center p-4"
+     class="fixed inset-0 z-[999] flex items-end md:items-center justify-center p-0 md:p-4"
      style="display:none;">
 
     {{-- Backdrop --}}
-    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" @click="close()"></div>
+    <div class="absolute inset-0 bg-black/75" @click="close()"></div>
 
     {{-- Panel --}}
-    <div class="relative z-10 w-full max-w-3xl rounded-lg overflow-hidden shadow-2xl"
+    <div class="rs-help-sheet relative z-10 w-full md:max-w-3xl rounded-t-2xl md:rounded-xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]"
          style="background:var(--rs-surface-1); border:1px solid var(--rs-border-subtle);"
          x-transition:enter="transition ease-out duration-220"
          x-transition:enter-start="opacity-0 scale-95 translate-y-4"
@@ -38,49 +38,50 @@
         <div style="height:3px; background:linear-gradient(90deg,var(--rs-red-500) 0%,var(--rs-red-500) 50%,var(--rs-red-500) 100%);"></div>
 
         {{-- ── HEADER BAR ── --}}
-        <div class="flex items-center justify-between px-6 py-3" style="border-bottom:1px solid var(--rs-border-subtle);">
-            <div class="flex items-center gap-2.5">
+        <div class="flex items-center justify-between px-4 sm:px-6 py-3 shrink-0" style="border-bottom:1px solid var(--rs-border-subtle);">
+            <div class="flex items-center gap-2.5 min-w-0">
                 <span style="color:var(--rs-red-500); font-weight:800; font-size:0.72rem; letter-spacing:0.12em;">REDSIM</span>
                 <span style="color:var(--rs-border); font-size:0.85rem; line-height:1;">|</span>
-                <span style="color:var(--rs-text-4); font-size:0.65rem; letter-spacing:0.18em; text-transform:uppercase;"
-                      x-text="currentFeatureKey === 'welcome' ? 'SELAMAT DATANG' : 'PANDUAN FITUR'"></span>
+                <span class="truncate" style="color:var(--rs-text-3); font-size:0.7rem; font-weight:600;"
+                      x-text="currentFeatureKey === 'welcome' ? 'Selamat datang' : 'Panduan fitur'"></span>
             </div>
             <button @click="close()"
-                    style="color:var(--rs-text-4); width:26px; height:26px; border:1px solid var(--rs-border-subtle); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:1rem; line-height:1; background:transparent; cursor:pointer;"
-                    onmouseover="this.style.color='#fff'; this.style.borderColor='#444';"
-                    onmouseout="this.style.color='#555'; this.style.borderColor='var(--rs-border-subtle)';">
+                    type="button"
+                    aria-label="Tutup panduan"
+                    class="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
+                    style="color:var(--rs-text-2); border:1px solid var(--rs-border); font-size:1.1rem; line-height:1; background:var(--rs-surface-2); cursor:pointer;">
                 &#215;
             </button>
         </div>
 
         {{-- ── TITLE SECTION ── --}}
-        <div class="px-6 py-5" style="border-bottom:1px solid var(--rs-border-subtle);">
-            <h2 class="font-bold text-white" style="font-size:1.6rem; line-height:1.2; margin-bottom:0.3rem;"
+        <div class="px-4 sm:px-6 py-4 shrink-0" style="border-bottom:1px solid var(--rs-border-subtle);">
+            <h2 class="font-bold" style="color:var(--rs-text); font-size:clamp(1.15rem, 1rem + 0.8vw, 1.5rem); line-height:1.25; margin-bottom:0.25rem;"
                 x-text="current?.title || 'Panduan Fitur'"></h2>
-            <p style="color:var(--rs-text-3); font-size:0.82rem;" x-text="current?.subtitle || ''"></p>
+            <p style="color:var(--rs-text-3); font-size:0.82rem; margin:0;" x-text="current?.subtitle || ''"></p>
         </div>
 
         {{-- ══ BODY ══ --}}
-        <div class="px-6 py-5" style="max-height:calc(90vh - 220px); overflow-y:auto;">
+        <div class="px-4 sm:px-6 py-4 sm:py-5 overflow-y-auto flex-1 min-h-0">
 
             {{-- Description paragraph --}}
             <p x-show="current?.description"
-               style="color:var(--rs-text-3); font-size:0.82rem; line-height:1.75; margin-bottom:1.4rem;"
+               style="color:var(--rs-text-2); font-size:0.84rem; line-height:1.65; margin-bottom:1.25rem;"
                x-text="current?.description"></p>
 
             {{-- ── WELCOME: Feature grid ── --}}
             <template x-if="currentFeatureKey === 'welcome' && current?.featureGrid">
                 <div>
-                    <p style="color:var(--rs-text-4); font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; margin-bottom:0.9rem;">FITUR UNGGULAN</p>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--rs-border-subtle); border:1px solid var(--rs-border-subtle); border-radius:6px; overflow:hidden; margin-bottom:1.25rem;">
+                    <p style="color:var(--rs-text-3); font-size:0.72rem; font-weight:600; margin-bottom:0.75rem;">Fitur unggulan</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-px rounded-lg overflow-hidden mb-5" style="background:var(--rs-border-subtle); border:1px solid var(--rs-border-subtle);">
                         <template x-for="(item, i) in current.featureGrid" :key="i">
-                            <div style="background:var(--rs-surface-1); padding:1rem 1.1rem; display:flex; align-items:center; gap:0.75rem;">
+                            <div style="background:var(--rs-surface-1); padding:0.9rem 1rem; display:flex; align-items:center; gap:0.75rem; min-width:0;">
                                 {{-- SVG Icon slot: rendered via icon key --}}
-                                <div style="width:30px; height:30px; border:1.5px solid var(--rs-border-subtle); border-radius:5px; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--rs-red-500);"
+                                <div style="width:32px; height:32px; border:1px solid var(--rs-border); border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--rs-text-2); background:var(--rs-surface-2);"
                                      x-html="getFeatureIcon(item.iconKey)"></div>
-                                <div>
-                                    <p style="color:var(--rs-text); font-size:0.82rem; font-weight:600; line-height:1.2;" x-text="item.title"></p>
-                                    <p style="color:var(--rs-text-4); font-size:0.72rem; margin-top:2px;" x-text="item.desc"></p>
+                                <div class="min-w-0">
+                                    <p style="color:var(--rs-text); font-size:0.84rem; font-weight:600; line-height:1.25; margin:0;" x-text="item.title"></p>
+                                    <p style="color:var(--rs-text-3); font-size:0.75rem; margin:2px 0 0;" x-text="item.desc"></p>
                                 </div>
                             </div>
                         </template>
@@ -90,7 +91,7 @@
 
             {{-- ── FEATURE: Two-column (Steps | Benefits) ── --}}
             <template x-if="currentFeatureKey !== 'welcome' && current?.steps?.length">
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; margin-bottom:1.25rem;">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 mb-5">
 
                     {{-- Left: CARA MENGGUNAKAN --}}
                     <div>
@@ -147,35 +148,35 @@
         </div>
 
         {{-- ── FOOTER ── --}}
-        <div class="flex items-center justify-between px-6 py-4" style="border-top:1px solid var(--rs-border-subtle);">
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-3.5 shrink-0"
+             style="border-top:1px solid var(--rs-border-subtle); padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));">
 
             {{-- Checkbox (non-welcome) --}}
             <label x-show="currentFeatureKey && currentFeatureKey !== 'welcome'"
-                   style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; user-select:none;">
+                   style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; user-select:none; min-height:36px;">
                 <input type="checkbox"
                        x-model="dontShowAgain"
                        @change="saveDontShow()"
-                       style="width:13px; height:13px; cursor:pointer; accent-color:var(--rs-red-500);">
-                <span style="color:var(--rs-text-4); font-size:0.73rem;">Jangan tampilkan otomatis lagi</span>
+                       style="width:16px; height:16px; cursor:pointer; accent-color:var(--rs-red-500);">
+                <span style="color:var(--rs-text-3); font-size:0.78rem;">Jangan tampilkan otomatis lagi</span>
             </label>
 
             {{-- Welcome: checkbox "Jangan tampilkan lagi" --}}
             <label x-show="currentFeatureKey === 'welcome'"
-                   style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; user-select:none;">
+                   style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; user-select:none; min-height:36px;">
                 <input type="checkbox"
                        x-model="dontShowAgain"
                        @change="saveDontShow()"
-                       style="width:13px; height:13px; cursor:pointer; accent-color:var(--rs-red-500);">
-                <span style="color:var(--rs-text-4); font-size:0.73rem;">Jangan tampilkan lagi</span>
+                       style="width:16px; height:16px; cursor:pointer; accent-color:var(--rs-red-500);">
+                <span style="color:var(--rs-text-3); font-size:0.78rem;">Jangan tampilkan lagi</span>
             </label>
 
             {{-- Close / CTA button --}}
             <button @click="close()"
-                    style="background:linear-gradient(135deg,var(--rs-red-500),var(--rs-red-500)); color:var(--rs-text); padding:0.5rem 1.3rem; border-radius:5px; font-size:0.82rem; font-weight:600; border:none; cursor:pointer; display:flex; align-items:center; gap:0.4rem; letter-spacing:0.01em;"
-                    onmouseover="this.style.opacity='0.9'"
-                    onmouseout="this.style.opacity='1'">
-                <span x-text="currentFeatureKey === 'welcome' ? 'Mulai Eksplorasi' : 'Mengerti, Tutup'"></span>
-                <span x-show="currentFeatureKey === 'welcome'" style="font-size:0.9rem;">→</span>
+                    type="button"
+                    class="w-full sm:w-auto justify-center"
+                    style="background:var(--rs-red-500); color:var(--rs-on-red, #ffffff); min-height:42px; padding:0.5rem 1.25rem; border-radius:6px; font-size:0.84rem; font-weight:600; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:0.4rem;">
+                <span x-text="currentFeatureKey === 'welcome' ? 'Mulai eksplorasi' : 'Mengerti, tutup'"></span>
             </button>
 
         </div>
@@ -292,29 +293,29 @@
 
                 // ─── CVE INTEL ───────────────────────────────────────────
                 'cve-intel': {
-                    title: 'CVE Intelligence Dashboard',
-                    subtitle: 'Analisis ancaman dengan Ensemble AI · Random Forest + XGBoost',
-                    description: 'CVE Intelligence menggunakan dua model Machine Learning—Random Forest dan XGBoost—secara bersamaan untuk memprediksi tingkat bahaya kerentanan secara instan, bahkan sebelum penilaian resmi NIST tersedia. CVE (Common Vulnerabilities and Exposures) adalah daftar kerentanan keamanan yang diidentifikasi secara global.',
+                    title: 'CVE Intelligence — AI & RAG Triage',
+                    subtitle: 'Data live NVD NIST · CISA KEV · Dual-RAG · FIRST CVSS v3.1',
+                    description: 'CVE Intelligence menggabungkan data resmi NVD API v2.0, status eksploitasi aktif CISA KEV, serta konteks CWE, CAPEC, OWASP, dan MITRE ATT&CK dari Dual-RAG RedSim untuk membedah mekanisme celah, dampak nyata, prioritas patching, dan langkah mitigasi spesifik.',
                     stepTitles: [
-                        'Mode "CVE ID": ambil data dari NVD',
-                        'Mode "Manual": analisis tanpa ID CVE',
-                        'Jalankan analisis ensemble',
-                        'Tinjau prediksi dan rekomendasi',
+                        'Mode "CVE ID (NVD)": tarik data live resmi',
+                        'Mode "Triage Manual": analisis temuan tanpa CVE',
+                        'Jalankan triage AI + RAG',
+                        'Tinjau skor CVSS v3.1, KEV & mitigasi',
                     ],
                     steps: [
-                        'Masukkan ID kerentanan, misalnya CVE-2024-12345. Sistem otomatis mengambil data detail dari NIST NVD.',
-                        'Isi jenis kerentanan, tingkat keparahan awal, dan kode CWE secara manual untuk analisis cepat tanpa ID CVE.',
-                        'Klik "Analisis dengan AI Ensemble" dan tunggu prediksi dari kedua model ML.',
-                        'Lihat tingkat bahaya (Low/Medium/High/Critical), persetujuan antar model, distribusi probabilitas, dan rekomendasi waktu mitigasi.',
+                        'Masukkan nomor CVE seperti CVE-2024-4577. Sistem menarik deskripsi, CPE produk terdampak, dan status CISA KEV secara real-time.',
+                        'Atau gunakan tab Triage Manual untuk memasukkan kategori kerentanan, CWE, deskripsi, serta vektor CVSS v3.1 opsional.',
+                        'Klik "Mulai Triage AI + RAG". Jika CVE belum memiliki skor resmi di NVD (Awaiting Analysis), vektor diturunkan lewat AI + RAG lalu dihitung deterministik via rumus FIRST CVSS v3.1.',
+                        'Tinjau prioritas patching, rincian 8 metrik CVSS v3.1, langkah mitigasi konkret, serta kutipan sumber pengetahuan RAG.',
                     ],
                     benefits: [
-                        'Prediksi instan tanpa menunggu penilaian NIST yang bisa memakan berhari-hari.',
-                        'Ensemble RF + XGBoost memberi akurasi lebih tinggi (Macro F1 > 0.95).',
-                        'Distribusi probabilitas memperlihatkan keyakinan AI untuk setiap tingkat bahaya.',
-                        'Batas waktu mitigasi otomatis membantu memprioritaskan respons tim keamanan.',
+                        'Status eksploitasi aktif langsung tervalidasi terhadap katalog resmi CISA KEV.',
+                        'Perhitungan skor CVSS v3.1 deterministik mengikuti spesifikasi resmi FIRST.',
+                        'Bedah teknis, skenario serangan, dan langkah patching spesifik berbahasa Indonesia berbasis Dual-RAG.',
+                        'Terhubung langsung ke Threat Hunt untuk memeriksa paparan aset Anda.',
                     ],
-                    tips: 'Jika kedua model berbeda pendapat, sistem menggunakan Soft Voting dengan bobot XGBoost 60% untuk keputusan akhir. Selalu validasi hasil AI dengan konteks lingkungan sistem Anda.',
-                    tipsLabel: 'CARA KERJA AI',
+                    tips: 'CVE yang terdaftar di CISA KEV atau memiliki skor CVSS v3.1 >= 9.0 otomatis memperoleh prioritas patching DARURAT (24 jam).',
+                    tipsLabel: 'PRIORITAS PATCHING',
                 },
 
                 // ─── THREAT HUNT ─────────────────────────────────────────

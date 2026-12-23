@@ -15,6 +15,9 @@
         error: null,
 
         async runHunt(customQuery = null) {
+            if (window.rsRequireAiConfig && !window.rsRequireAiConfig('Threat Hunt (AI + RAG)')) {
+                return;
+            }
             if (customQuery) {
                 this.query = customQuery;
             }
@@ -125,10 +128,10 @@
 
     {{-- ===== TRENDING THREAT PRESETS ===== --}}
     <div>
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 class="text-xs font-bold uppercase tracking-wider text-[--rs-text-3] flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-                <span>Trending CVE & Exploits (1-Click Hunt)</span>
+                <span class="w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0"></span>
+                <span>Trending CVE &amp; Exploits (1-Click Hunt)</span>
             </h3>
             <span class="text-[11px] text-[--rs-text-4]">Klik salah satu kartu di bawah untuk auto-hunting</span>
         </div>
@@ -169,13 +172,22 @@
                             <span class="text-sm font-mono font-bold text-red-400" x-text="results.cve_info.cve_id"></span>
                             <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded"
                                   :class="results.cve_info.severity === 'CRITICAL' ? 'bg-red-500/20 text-red-400 border border-red-500/30' : (results.cve_info.severity === 'HIGH' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' : 'bg-[--rs-surface-2] text-[--rs-text-2] border border-[--rs-border]')"
-                                  x-text="results.cve_info.cvss !== null && results.cve_info.cvss !== undefined ? (results.cve_info.severity + ' (CVSS ' + results.cve_info.cvss + ')') : (results.cve_info.ml_prediction?.severity ? (results.cve_info.severity + ' · ML ' + Math.round((results.cve_info.ml_prediction.confidence || 0) * 100) + '%') : results.cve_info.severity)"></span>
+                                  x-text="results.cve_info.cvss !== null && results.cve_info.cvss !== undefined ? (results.cve_info.severity + ' · CVSS ' + Number(results.cve_info.cvss).toFixed(1) + (results.cve_info.cvss_source && results.cve_info.cvss_source !== 'nvd_official' ? ' (AI + RAG)' : '')) : results.cve_info.severity"></span>
+                            <template x-if="results.cve_info.cisa_kev?.is_kev">
+                                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded"
+                                      style="background:var(--rs-danger-bg);border:1px solid var(--rs-danger-border);color:var(--rs-danger);">
+                                    CISA KEV · Eksploitasi Aktif
+                                </span>
+                            </template>
                             <template x-if="results.cve_info.source_label">
                                 <span class="text-[10px] font-mono px-2 py-0.5 rounded border"
                                       style="background:var(--rs-surface-2);border-color:var(--rs-border);color:var(--rs-text-3);"
                                       x-text="results.cve_info.source_label + (results.cve_info.vuln_status ? ' · ' + results.cve_info.vuln_status : '')"></span>
                             </template>
                         </div>
+                        <template x-if="results.cve_info.cvss_vector">
+                            <div class="mt-1 mb-1 text-[11px] font-mono break-all" style="color:var(--rs-text-3);" x-text="results.cve_info.cvss_vector"></div>
+                        </template>
                         <h3 class="text-base font-bold text-white" x-text="results.cve_info.title"></h3>
                         <p class="text-xs text-[--rs-text-2] mt-1.5 leading-relaxed" x-text="results.cve_info.description"></p>
 
@@ -208,25 +220,25 @@
                     </div>
 
                     {{-- Metrics Pill Row --}}
-                    <div class="flex items-center gap-3">
-                        <div class="px-4 py-2.5 rounded-xl bg-[--rs-canvas] border border-[--rs-border] text-center">
-                            <div class="text-xl font-bold font-mono text-white" x-text="results.total_scanned"></div>
-                            <div class="text-[10px] uppercase tracking-wider text-[--rs-text-4]">Aset Dicek</div>
+                    <div class="grid grid-cols-3 gap-2 w-full sm:w-auto shrink-0">
+                        <div class="px-3 sm:px-4 py-2.5 rounded-xl bg-[--rs-canvas] border border-[--rs-border] text-center min-w-0">
+                            <div class="text-lg sm:text-xl font-bold font-mono text-white" x-text="results.total_scanned"></div>
+                            <div class="text-[10px] uppercase tracking-wider text-[--rs-text-4] truncate">Aset Dicek</div>
                         </div>
-                        <div class="px-4 py-2.5 rounded-xl bg-red-950/40 border border-red-500/30 text-center">
-                            <div class="text-xl font-bold font-mono text-red-400" x-text="results.affected_count"></div>
-                            <div class="text-[10px] uppercase tracking-wider text-red-300">Terindikasi Rentan</div>
+                        <div class="px-3 sm:px-4 py-2.5 rounded-xl bg-red-950/40 border border-red-500/30 text-center min-w-0">
+                            <div class="text-lg sm:text-xl font-bold font-mono text-red-400" x-text="results.affected_count"></div>
+                            <div class="text-[10px] uppercase tracking-wider text-red-300 truncate">Rentan</div>
                         </div>
-                        <div class="px-4 py-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-center">
-                            <div class="text-xl font-bold font-mono text-emerald-400" x-text="results.clean_count"></div>
-                            <div class="text-[10px] uppercase tracking-wider text-emerald-300">Aman</div>
+                        <div class="px-3 sm:px-4 py-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-center min-w-0">
+                            <div class="text-lg sm:text-xl font-bold font-mono text-emerald-400" x-text="results.clean_count"></div>
+                            <div class="text-[10px] uppercase tracking-wider text-emerald-300 truncate">Aman</div>
                         </div>
                     </div>
                 </div>
 
-                <div class="text-[11px] text-[--rs-text-4] font-mono flex items-center justify-between border-t border-[--rs-border] pt-3">
-                    <span>Komponen Target: <span class="text-[--rs-text-2]" x-text="results.cve_info.component"></span></span>
-                    <span>Waktu Eksekusi: <span class="text-[--rs-text-2]" x-text="results.hunting_time_ms + ' ms'"></span></span>
+                <div class="text-[11px] text-[--rs-text-4] font-mono flex flex-wrap items-center justify-between gap-2 border-t border-[--rs-border] pt-3">
+                    <span class="min-w-0 break-words">Komponen Target: <span class="text-[--rs-text-2]" x-text="results.cve_info.component"></span></span>
+                    <span class="shrink-0">Waktu Eksekusi: <span class="text-[--rs-text-2]" x-text="results.hunting_time_ms + ' ms'"></span></span>
                 </div>
             </div>
 
@@ -270,15 +282,15 @@
                                     </div>
 
                                     {{-- Actions --}}
-                                    <div class="flex items-center gap-2 shrink-0">
+                                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
                                         <a :href="'/laporan/' + asset.scan_id"
-                                           class="px-3 py-2 rounded-xl bg-[--rs-surface-2] hover:bg-[--rs-border-strong] text-xs font-semibold text-[--rs-text] transition-colors flex items-center gap-1.5 border border-[--rs-border-strong]">
-                                            <svg class="w-3.5 h-3.5 text-[--rs-text-2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                           class="flex-1 sm:flex-none justify-center px-3 py-2.5 sm:py-2 rounded-xl bg-[--rs-surface-2] hover:bg-[--rs-border-strong] text-xs font-semibold text-[--rs-text] transition-colors flex items-center gap-1.5 border border-[--rs-border-strong] no-underline">
+                                            <svg class="w-3.5 h-3.5 text-[--rs-text-2] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                             <span>Lihat Laporan</span>
                                         </a>
                                         <a :href="'/analisis/url?target=' + encodeURIComponent(asset.target)"
-                                           class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-semibold text-white transition-colors flex items-center gap-1.5 shadow-[0_0_12px_rgba(220,38,38,0.3)]">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                           class="flex-1 sm:flex-none justify-center px-3 py-2.5 sm:py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-semibold text-white transition-colors flex items-center gap-1.5 no-underline">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                                             <span>Pindai Ulang</span>
                                         </a>
                                     </div>

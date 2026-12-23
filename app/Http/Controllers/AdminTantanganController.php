@@ -234,6 +234,16 @@ class AdminTantanganController extends Controller
      */
     public function generateAi(Request $request)
     {
+        $userConfig = \App\Models\UserAiConfig::getActiveForUser((int) auth()->id());
+        if (!$userConfig || empty($userConfig->getActiveKey())) {
+            return response()->json([
+                'success'   => false,
+                'code'      => 'AI_NOT_CONFIGURED',
+                'setup_url' => route('profile.ai'),
+                'message'   => 'Model AI pribadi Anda belum diatur. Hubungkan terlebih dahulu di menu Model AI sebelum menggunakan Generator Soal AI.',
+            ], 422);
+        }
+
         if ($request->has('payload')) {
             $decoded = json_decode(urldecode(base64_decode($request->payload)), true);
             if (is_array($decoded)) {

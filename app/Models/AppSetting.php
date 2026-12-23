@@ -20,14 +20,17 @@ class AppSetting extends Model
     /**
      * Set/update nilai setting.
      */
-    public static function setValue(string $key, string $value, ?string $description = null): static
+    public static function setValue(string $key, ?string $value, ?string $description = null): static
     {
+        $payload = ['value' => $value ?? ''];
+
+        if ($description !== null) {
+            $payload['description'] = $description;
+        }
+
         return static::updateOrCreate(
             ['key' => $key],
-            array_filter([
-                'value' => $value,
-                'description' => $description,
-            ])
+            $payload
         );
     }
 }

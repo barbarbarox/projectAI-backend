@@ -27,7 +27,7 @@
                 @endif
             </p>
         </div>
-        <a href="{{ route('analisis.url') }}" class="btn-primary flex items-center gap-2 shrink-0">
+        <a href="{{ route('analisis.url') }}" class="btn-primary flex items-center justify-center gap-2 shrink-0 w-full sm:w-auto">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -118,9 +118,9 @@
                 </svg>
                 <div class="min-w-0">
                     <p class="text-sm font-medium" style="color:var(--rs-text);">CVE Intelligence
-                        <span class="rs-tag ml-1">ML</span>
+                        <span class="rs-tag ml-1">RAG</span>
                     </p>
-                    <p class="text-xs" style="color:var(--rs-text-3);">Pencarian CVE dengan skor prioritas ML</p>
+                    <p class="text-xs" style="color:var(--rs-text-3);">Triage CVE berbasis AI, RAG, NVD &amp; CISA KEV</p>
                 </div>
             </a>
 
@@ -187,8 +187,53 @@
             </a>
         </div>
 
-        {{-- Tabel / daftar --}}
-        <div class="overflow-x-auto">
+        {{-- Daftar kartu khusus ponsel (< 640px) agar tidak perlu scroll horizontal --}}
+        <div class="sm:hidden divide-y" style="border-color:var(--rs-border-subtle);">
+            @forelse($scans as $scan)
+            <a href="{{ $scan->status === 'selesai' ? route('laporan.detail', $scan) : '#' }}"
+               class="block px-4 py-3.5 no-underline transition-colors active:opacity-80"
+               style="color:inherit;">
+                <div class="flex items-start justify-between gap-2.5 mb-2">
+                    <div class="min-w-0 flex-1">
+                        <p class="rs-mono text-xs font-medium break-all m-0" style="color:var(--rs-text);">
+                            {{ Str::limit($scan->target ?? $scan->nama_file ?? 'Analisis ' . $scan->tipe_scan, 64) }}
+                        </p>
+                        <div class="flex items-center flex-wrap gap-2 mt-1.5">
+                            <span class="rs-tag uppercase text-[10px]">{{ $scan->tipe_scan }}</span>
+                            <span class="text-[11px]" style="color:var(--rs-text-3);">{{ $scan->created_at->diffForHumans() }}</span>
+                        </div>
+                    </div>
+                    <div class="shrink-0">
+                        <x-rs-score-badge :skor="$scan->skor_keamanan" size="sm" />
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <x-rs-status-chip :status="$scan->status" />
+                    @if($scan->status === 'selesai')
+                    <span class="text-xs font-medium" style="color:var(--rs-text-2);">Lihat detail</span>
+                    @endif
+                </div>
+            </a>
+            @empty
+            <div class="py-10 px-4 text-center">
+                <div class="rs-empty-state">
+                    <svg class="w-6 h-6 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                         style="color:var(--rs-text-disabled);" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                    <h3>Belum ada pemindaian</h3>
+                    <p>Pindai URL pertama Anda untuk melihat skor keamanan.</p>
+                    <a href="{{ route('analisis.url') }}" class="btn-primary mt-3 inline-flex">
+                        Pindai URL
+                    </a>
+                </div>
+            </div>
+            @endforelse
+        </div>
+
+        {{-- Tabel untuk tablet & desktop (>= 640px) --}}
+        <div class="hidden sm:block overflow-x-auto">
             <table class="rs-table w-full">
                 <thead>
                     <tr>

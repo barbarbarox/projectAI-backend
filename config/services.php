@@ -38,11 +38,11 @@ return [
         'max_scans_per_day_free' => max((int) env('MAX_SCANS_PER_DAY_FREE', 10), 1),
     ],
 
-    // Pilar 1 — ML Prediction Service (Python FastAPI)
-    'ml_service' => [
-        'url'     => env('ML_SERVICE_URL', 'http://127.0.0.1:5001'),
-        'enabled' => env('ML_SERVICE_ENABLED', true),
-        'timeout' => env('ML_SERVICE_TIMEOUT', 5),
+    // Layanan Embedding Lokal (opsional untuk RAG #2 NVD CVE dense index 768-dim)
+    'embedding_service' => [
+        'url'     => env('EMBEDDING_SERVICE_URL', env('ML_SERVICE_URL', 'http://127.0.0.1:5001')),
+        'enabled' => env('EMBEDDING_SERVICE_ENABLED', true),
+        'timeout' => env('EMBEDDING_SERVICE_TIMEOUT', 5),
     ],
 
     // Pinecone Vector Database (Triple RAG: General KB, NVD CVE, RedSim Self-Knowledge)

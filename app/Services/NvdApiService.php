@@ -106,6 +106,17 @@ class NvdApiService
 
         $affectedProducts = $this->extractAffectedProducts($vuln['configurations'] ?? []);
 
+        $hasNvdKev = !empty($vuln['cisaExploitAdd']);
+        $cisaKev = $hasNvdKev ? [
+            'is_kev'             => true,
+            'date_added'         => $vuln['cisaExploitAdd'] ?? null,
+            'due_date'           => $vuln['cisaActionDue'] ?? null,
+            'required_action'    => $vuln['cisaRequiredAction'] ?? null,
+            'vulnerability_name' => $vuln['cisaVulnerabilityName'] ?? null,
+            'ransomware_use'     => null,
+            'source'             => 'nvd_api',
+        ] : null;
+
         return [
             'id'                  => $vuln['id'] ?? '',
             'description'         => $description,
@@ -126,7 +137,8 @@ class NvdApiService
             'cwe'                 => $cwes[0] ?? data_get($vuln, 'weaknesses.0.description.0.value'),
             'cwes'                => $cwes,
             'affected_products'   => $affectedProducts,
-            'references'          => collect($vuln['references'] ?? [])->take(3)->pluck('url')->filter()->values()->toArray(),
+            'cisa_kev'            => $cisaKev,
+            'references'          => collect($vuln['references'] ?? [])->take(5)->pluck('url')->filter()->values()->toArray(),
         ];
     }
 
